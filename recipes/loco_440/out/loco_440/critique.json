@@ -41,7 +41,7 @@
     },
     "lod": {
       "score": 7,
-      "reason": "Far wheels are round now and the red name panel stays; bands, brass running-board edge and lettering vanish and the domes go pointed.",
+      "reason": "Far, the red panels and coping, brass board edge, wood stack, sooted roof and grey track bed stay, so the livery holds. Boiler bands and lettering go, and the domes are pointed.",
       "fixes": [
         "keep the boiler bands as a painted stripe",
         "one more ring on the far domes"
@@ -56,7 +56,7 @@
     }
   },
   "renders": {
-    "hero.png": "d4f83833df41015db6b50b09e3d756f8d1b5b0affa76fe21ad57f520d9b589c4",
-    "sheet.png": "f82e482fd4002d9cd895b1e10fcc397859825616b7a4677fc9320f3fb2055fed"
+    "hero.png": "b9399ac17913e2058fe663ffb153795b49697ee20068ae9634bf738f66acea9e",
+    "sheet.png": "e906a520201cd0e3074b2fcd256d58820e0d1a736357cfa3d5d7cd4e541aad1c"
   }
 }

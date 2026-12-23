@@ -10,6 +10,7 @@ import { recipeEntries } from './entries.ts';
 import { usage } from './flags.ts';
 import { type BuiltStats, checkPlan, type PlanFinding, parsePlan } from './plan-template.ts';
 import { envelope, qaFailed } from './report.ts';
+import { runnable } from './runnable.ts';
 import { shellLine, unknownWord } from './suggest.ts';
 
 export interface PlanReport {
@@ -100,7 +101,7 @@ export function planMain(argv: readonly string[], json: boolean): number {
     );
   else {
     for (const f of r.findings)
-      console.log(`✘ ${f.code} ${f.asset} (${f.check}): ${f.message}\n  fix: ${f.fix}`);
+      console.log(`✘ ${f.code} ${f.asset} (${f.check}): ${f.message}\n  fix: ${runnable(f.fix)}`);
     console.log(
       `plan ${r.plan}: ${r.planned} planned, ${r.built} built in ${r.out}/ — ${ok ? 'PASS' : `${r.findings.length} finding(s)`}`,
     );

@@ -9,8 +9,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { playingOnArrival } from './autoplay.ts';
 import { backdrop } from './backdrop.ts';
 import { categoryOf } from './categories.ts';
-import { type BuildRequest, cancelBuild, type Lod, recipe } from './compile.ts';
-import { estimateSeconds } from './lod-policy.ts';
+import { type BuildRequest, cancelBuild, isReady, type Lod, recipe } from './compile.ts';
 import { LOOKS, type Look, lookFor } from './look.ts';
 import { MeasureTools } from './measure-tools.ts';
 import { Particles } from './particles.ts';
@@ -148,12 +147,11 @@ export class Viewer {
     const request = recipe(asset.name, lod, asset.file, asset.neural);
     if (this.pending && other) cancelBuild(this.pending);
     this.pending = request;
-    const verb = asset.neural ? 'Fetching model outputs, compiling' : 'Compiling';
-    const label = `${verb} ${asset.name} at LOD ${lod}…`;
-    this.ui.status.textContent = label;
+    const ready = await isReady(request);
+    if (ticket !== this.token) return false;
     syncLod0(this.ui.lod0, asset, lod, true);
     syncUi(this.ui, lod, this.mode, this.playing);
-    this.progress.start(label, estimateSeconds(asset, lod));
+    this.ui.status.textContent = this.progress.load(asset, lod, ready);
     let staged: Staged;
     try {
       staged = await loadStaged(asset, request, scenic);

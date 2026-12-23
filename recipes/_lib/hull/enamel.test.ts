@@ -4,7 +4,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
   box,
-  compile,
   defineAsset,
   dmath,
   type Mesh,
@@ -12,6 +11,7 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { reproject, restrip, tessellate } from '../finish/finish.ts';
 import { bandCut, cornersOf, cross } from './bands.ts';
 import { enamelOn, HULL_ENAMEL, HULL_ENAMEL_FAR, hullEnamel } from './enamel.ts';
@@ -34,7 +34,7 @@ function built(make: () => Mesh): Mesh {
     budget: { triangles: [4000, 4000, 4000] },
     build: (ctx) => ctx.part('plate', make()),
   });
-  const m = compile(asset, { lod: 0 }).parts[0]?.mesh;
+  const m = compiled(asset, 0).parts[0]?.mesh;
   if (!m) throw new Error('the plate did not build');
   return m;
 }

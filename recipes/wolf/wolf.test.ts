@@ -3,18 +3,12 @@
 // the outline. Heavy-ish (LOD1 compiles): `bun test recipes/wolf`.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  creaturePlan,
-  dmath,
-  massProperties,
-  type Vec3,
-  worldMeshes,
-} from '@developerz.ai/ts23d';
+import { creaturePlan, dmath, massProperties, type Vec3, worldMeshes } from '@developerz.ai/ts23d';
 import {
   assertCentreOfMassInside,
   assertLodSilhouette,
   assertUprightOnGround,
+  compiled,
 } from '@developerz.ai/ts23d/testing';
 import { clawRoots } from '../_lib/creature/claw-fixtures.ts';
 import { REAL, WOLF, wolf } from './wolf.ts';
@@ -50,7 +44,7 @@ describe('real numbers (Wikipedia: Wolf)', () => {
   it(
     'withers in the sourced 0.80–0.85 m (+1 cm mane): the top of the body over the fore paws',
     () => {
-      const c = compile(wolf, { lod: 1 });
+      const c = compiled(wolf, 1);
       const body = worldMeshes(c.parts).get('body');
       const fore = bones.legs.find((l) => l.name === 'fore')?.foot[0] ?? 0;
       let top = 0;
@@ -67,7 +61,7 @@ describe('real numbers (Wikipedia: Wolf)', () => {
   it(
     'volume × furred density weighs 30–60 kg (the sourced adult range)',
     () => {
-      const m = massProperties(compile(wolf, { lod: 1 })).mass;
+      const m = massProperties(compiled(wolf, 1)).mass;
       expect(m).toBeGreaterThan(30);
       expect(m).toBeLessThan(60);
     },
@@ -88,7 +82,7 @@ describe('canid biology (docs/research/animal-anatomy.md)', () => {
   it(
     'the forelegs carry 55–66 % of the standing weight (dogs 60.4 %, PubMed 32363786)',
     () => {
-      const com = massProperties(compile(wolf, { lod: 2 })).centerOfMass;
+      const com = massProperties(compiled(wolf, 2)).centerOfMass;
       const xf = fore?.foot[0] ?? 0;
       const xh = hind?.foot[0] ?? 0;
       const share = (com[0] - xh) / (xf - xh);
@@ -102,7 +96,7 @@ describe('canid biology (docs/research/animal-anatomy.md)', () => {
 describe('coat (WOLF_WILD)', () => {
   /** Widest |y| of a part's world mesh, metres, and its triangle count. */
   const fur = (lod: 0 | 1 | 2): { y: number; tris: number } => {
-    const m = worldMeshes(compile(wolf, { lod }).parts).get('fur');
+    const m = worldMeshes(compiled(wolf, lod).parts).get('fur');
     let y = 0;
     for (let i = 1; i < (m?.positions.length ?? 0); i += 3)
       y = Math.max(y, Math.abs(m?.positions[i] ?? 0));

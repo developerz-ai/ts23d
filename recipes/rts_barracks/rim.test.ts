@@ -2,14 +2,15 @@
 // random notch at each gave the outline metres of ruled edge and spikes a stride long.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type Mesh, type Vec2, worldMeshes } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, type Vec2, worldMeshes } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { onPlinth, topAt } from './fall.ts';
 import * as hall from './rts_barracks.ts';
 
 const STATES = Object.values(hall).filter((a) => typeof a === 'object');
 
 const part = (asset: (typeof STATES)[number], lod: 0 | 1 | 2, name: string): Mesh => {
-  const m = [...worldMeshes(compile(asset, { lod }).parts)].find(([n]) => n === name)?.[1];
+  const m = [...worldMeshes(compiled(asset, lod).parts)].find(([n]) => n === name)?.[1];
   if (!m) throw new Error(`no ${name}`);
   return m;
 };

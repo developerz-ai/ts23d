@@ -95,11 +95,14 @@ function bridges(b: Bones, D: number, coat: number): SculptEdit[] {
   const [S, Hp] = [joint('fore'), joint('hind')];
   const r = b.limbR;
   if (!S || !Hp) return [];
+  // Under fur its edge is lost; on bare skin it showed as a fold from the shoulder up the neck.
+  const blend =
+    coat > 0 ? Math.max(r * 0.5 + coat, 1.4 * softBlend(b)) : Math.max(r * 1.4, 3.4 * softBlend(b));
   const across = (at: Vec3, wide: number, tall: number): SculptEdit => ({
     shape: 'ellipsoid',
     at: [at[0], 0, at[2]],
     size: [r * 1.15, at[1] + wide * r, tall],
-    blend: Math.max(r * 0.5 + coat, 1.4 * softBlend(b)),
+    blend,
     kernel: 'cubic',
   });
   return [

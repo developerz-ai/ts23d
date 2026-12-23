@@ -41,11 +41,15 @@ function besideLimbs(b: Bones): number {
 /** Cells laid over that skin per LOD, at most: with head and coat the default budget of 150 000,
  *  40 000 and 4 000 triangles holds it. */
 const SKIN_CELLS = [20_000, 5_800, 400] as const;
+/** Of them what a far body under open wings leaves to its legs and to a family's measured head, which
+ *  has twice the triangles of a plain one: a winged horse was 344 over. */
+const UNDER_WINGS = 65;
 
 /** The smallest cell the skin beside the limbs (and a serpent's long chain, far off) can pay for. */
 function paidFor(b: Bones, lod: Lod): number {
   const chain = b.skeleton === 'serpent' && lod === 2 ? Math.PI * b.height * pathOf(b) * 0.45 : 0;
-  return Math.sqrt((besideLimbs(b) + chain) / SKIN_CELLS[lod]);
+  const kept = lod === 2 && b.wings.some((w) => !w.folded) ? UNDER_WINGS : 0;
+  return Math.sqrt((besideLimbs(b) + chain) / (SKIN_CELLS[lod] - kept));
 }
 const pathOf = (b: Bones): number => pathLength(b.chain.map((n) => n.at));
 
@@ -108,8 +112,9 @@ const LIPSCHITZ = 2;
  * The body's relief at an LOD. LOD0: the skin's own, gone over the feet and the tail's tip: its
  * depth follows the body's cell, and 11 mm of it tore open a bear's toes, 17 mm thick and meshed at
  * half that cell (a paw's hair is short besides), as 2 mm pinched a fox's tail tip off into a
- * button. LOD2: coarse cells cut convex curves short, so the
- * shell grows back by ⅕ cell, fading to nothing at the soles so the feet stay on z = 0.
+ * button; and gone on an open wing past its elbow, a bare membrane unless it is feathered. LOD2:
+ * coarse cells cut convex curves short, so the shell grows back by ⅕ cell, fading to nothing at the
+ * soles so the feet stay on z = 0.
  */
 export function bodyRelief(
   b: Bones,
@@ -126,7 +131,10 @@ export function bodyRelief(
   const foot = Math.max(0, ...b.legs.map((l) => l.footSize[2]));
   if (!skin) return null;
   const [end, before] = [b.tail[b.tail.length - 1], b.tail[b.tail.length - 2]];
+  const open = surface === 'feathers' ? undefined : b.wings.find((w) => !w.folded);
+  const elbow = open?.arm[1]?.at[1];
   const thin = (q: Vec3): number =>
+    (elbow ? smoothstep(elbow, elbow * 0.5, Math.abs(q[1])) : 1) *
     (foot > 0 ? smoothstep(foot * 1.3, foot * 2.6, q[2]) : 1) *
     (end && before ? smoothstep(before.r, before.r * 3, v3.len(v3.sub(q, end.at))) : 1);
   return { amp: skin.amp, at: (q) => skin.at(q) * thin(q) };

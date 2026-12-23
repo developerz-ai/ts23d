@@ -19,10 +19,9 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Same finish as the 1943: whole matte paint, clean steel and rubber separation, narrow value range.",
+      "reason": "Whole matte paint, dark rubber, worn track steel and rusty exhausts are distinct. The cast turret has a grain and a mould line that the rolled hull does not, and top planes are a step lighter than the sides; the grain is quiet and shows only close up.",
       "fixes": [
-        "rough cast grain on the turret",
-        "lighter top planes"
+        "vary the green a little between hull and turret castings"
       ]
     },
     "detail": {
@@ -49,21 +48,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 70.5k / 15.6k / 1.45k inside the band, 19 draws.",
+      "reason": "QA PASS, 70.9k / 15.6k / 1.45k inside the band, 19 draws.",
       "fixes": [
         "merge the road wheels to one draw a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "fa59d8c81d2679db5c5a18387f5a5a6a2fe9e9fcb60ab79121b875486edfaf47",
-    "sheet.png": "33b3898f7ca04f016cb45a03b909f25f138375b0549d8fc1ca63cd64e9d80d97",
-    "raking.png": "84c912af4603635ff308a13f094ef64f7011d24f138da8d58893550aaf3d7b1b",
-    "raking_detail.png": "9b1a7816f3d4a71e3157039bf879b1e0398aa2890cd3e6d40d8f4cb2ee94cb1a",
-    "lods.png": "a8f11e2685ddbf40e60b0f87457974700f040c2ce98ee2ef88ef872b19071080",
+    "hero.png": "49dc295ac49154ee354ba3b18d490c8771bb5c5fabd59abd1abaa455e6fc8a4e",
+    "sheet.png": "f670195eeb640ac4187bdbf496f5c7599a152dae3f2d56cced6c1028f39995fe",
+    "raking.png": "899684fedfbbc21a828457739cf189a7e405592d677c7d0b3b907d0de87c54f0",
+    "raking_detail.png": "ecbf35aad402f6cef6f1ee708ad5136e507477ba5e0fc3e1d5e81a396cce4de7",
+    "lods.png": "1e84feb389d4ba160544f7767b874aa8cb0bd44842a0ea3d65f07d833a0bb121",
     "silhouette.png": "6281022e7539081947a03097d61133f9a09c31cb00444853bc1d997a908ad94d",
-    "value.png": "831935506ce0dd00f41983aa457b2cb994b3c942d6a9ffafd814db8b49b58690",
-    "detail.png": "b23bb3b408b41ef4a16c21a1d71bdb3b6719caffa1f908b1a6ac757b4f4dcc0f"
+    "value.png": "eb525f47772e0763fd8b35c141d2fdac952728d975bea24caedc6df282949d24",
+    "detail.png": "c41fe68efafaa930708c76fc4e192698836e9e4481261834043e206c152caf73"
   },
   "metrics": {
     "silhouette": [
@@ -83,30 +82,30 @@
     "focal": {
       "peakPart": "fittings",
       "peak": [
-        213,
-        108
+        214,
+        109
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "fittings",
-          "share": 0.456
+          "share": 0.419
         },
         {
           "part": "hull",
-          "share": 0.159
+          "share": 0.225
         },
         {
           "part": "turret_body",
-          "share": 0.119
+          "share": 0.139
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.447,
-      "spread": 0.815,
+      "share": 0.441,
+      "spread": 0.813,
       "min": 0.25
     },
     "shape": {

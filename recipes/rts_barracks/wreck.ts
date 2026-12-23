@@ -513,8 +513,8 @@ export function roofPiece(
       box({
         size: [l, d / boards + 0.012, 0.09],
         at: [x, -d / 2 + ((i + 0.5) * d) / boards, BOARDS - 0.09],
+        // It lies tilted on the heap: its underside shows.
         color: burnt ? CHAR : BOARD,
-        omit: ['bottom'],
       }),
     );
   }

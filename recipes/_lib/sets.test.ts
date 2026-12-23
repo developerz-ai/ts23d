@@ -2,7 +2,8 @@
 // dropped into one is flagged (failure first). Bestiary compiles four creatures: slow-ish.
 
 import { describe, expect, it } from 'bun:test';
-import { type Asset, type CompiledAsset, compile, defineAsset, hex } from '@developerz.ai/ts23d';
+import { type Asset, type CompiledAsset, defineAsset, hex } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { rts_worker } from '../rts_worker/rts_worker.ts';
 import { bestiary, checkSet, rts } from '../sets.ts';
 
@@ -14,7 +15,7 @@ const pink: Asset = defineAsset({
   kind: 'prop',
   budget: { triangles: [99999, 99999, 99999] },
   build(ctx) {
-    const c: CompiledAsset = compile(rts_worker, { lod: ctx.lod });
+    const c: CompiledAsset = compiled(rts_worker, ctx.lod);
     const p = hex('#ff3fb4');
     for (const part of c.parts)
       if (part.mesh)

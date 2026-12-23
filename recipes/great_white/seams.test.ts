@@ -7,11 +7,11 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Clip,
   type CompiledAsset,
-  compile,
   type Mesh,
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { clipPose, jointWorlds } from '../../src/qa/clip-pose.ts';
 import { type Gap, scanGaps } from '../../src/qa/gaps.ts';
 import { posedAsset } from '../../src/render/pose-strip.ts';
@@ -146,7 +146,7 @@ function hitT({ a, b, c }: Tri, o: Vec3, d: Vec3): number | null {
   return t > 1e-6 ? t : null;
 }
 
-const lod0 = compile(great_white, { lod: 0 });
+const lod0 = compiled(great_white, 0);
 const clip = (name: string): Clip => {
   const c = CLIPS.find((x) => x.name === name);
   if (!c) throw new Error(`no clip ${name}`);

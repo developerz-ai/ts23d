@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
-  compile,
   dmath,
   type Mesh,
   merge,
@@ -13,11 +12,14 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { lodColour } from '@developerz.ai/ts23d/qa';
 import {
   assertConnected,
   assertDeterministic,
   assertLodSilhouette,
+  compiled,
 } from '@developerz.ai/ts23d/testing';
+import { stripLeft } from '../_lib/trees/engine-mips.ts';
 import { Cards, cross, dot, fitOf, fitted, sub } from './cards.ts';
 import { HEAD_CELL } from './grass.ts';
 import * as plants from './ground_cover.ts';
@@ -34,7 +36,7 @@ import {
 const all = Object.values(plants);
 const LODS = [0, 1, 2] as const;
 const meshOf = (a: (typeof all)[number], lod: 0 | 1 | 2): Mesh =>
-  merge(compile(a, { lod }).parts.flatMap((p) => (p.mesh ? [p.mesh] : [])));
+  merge(compiled(a, lod).parts.flatMap((p) => (p.mesh ? [p.mesh] : [])));
 const uv = (x: number, y: number): readonly [number, number] => [x, y];
 const white: Vec3 = [1, 1, 1];
 
@@ -167,10 +169,17 @@ describe.each(all.map((a) => [a.name, a] as const))('%s', (_, a) => {
     }
   });
 
+  it('keeps its colour at every LOD', () => {
+    // The dogwoods' twig cards were a third darker than their leaves (10.5), the painted fronds of the
+    // ferns yellower than the pinnae they stand for (6.2).
+    for (const { lod, apart } of lodColour(LODS.map((l) => compiled(a, l))))
+      expect({ lod, near: apart < 4 }).toEqual({ lod, near: true });
+  });
+
   it('grows from any seed, inside its budget, at the published size, and passes QA', () => {
     for (let seed = 1; seed <= 20; seed++)
       for (const lod of LODS) {
-        const c = compile(a, { lod, seed });
+        const c = compiled(a, lod, seed);
         const m = merge(c.parts.flatMap((p) => (p.mesh ? [p.mesh] : [])));
         const at = `seed ${seed} lod ${lod}`;
         expect(m.indices.length / 3, at).toBeLessThanOrEqual(a.budget.triangles[lod]);
@@ -209,6 +218,12 @@ describe('the set', () => {
     expect(new Set(shape).size).toBe(all.length);
   });
 
+  it('keeps the leaf of the twig cards in the plain mips an engine builds', () => {
+    for (const lod of [1, 2] as const)
+      for (const left of stripLeft(compiled(plants.bush_dogwood, lod)))
+        expect(left, `lod ${lod}`).toBeWithin(0.85, 1.15);
+  });
+
   it('joins every shoot to its stem, whatever the seed', () => {
     for (const seed of [3, 8, 11, 16]) assertConnected(plants.bush_dogwood, { seed });
   }, 60_000);
@@ -222,7 +237,7 @@ describe('the set', () => {
   // wide above as at the foot).
   it('keeps the dogwood a vase at LOD2: narrow at the root crown, wide above', () => {
     for (const a of [plants.bush_dogwood, plants.bush_dogwood_fruiting]) {
-      const m = compile(a, { lod: 2 }).parts.find((p) => p.name === 'leaves')?.mesh;
+      const m = compiled(a, 2).parts.find((p) => p.name === 'leaves')?.mesh;
       if (!m) throw new Error('no leaves');
       const tall = boundsOf(m).max[2];
       const spread = (lo: number, hi: number): number => {
@@ -253,7 +268,7 @@ describe('the set', () => {
   // Failure first: heads a fingertip across deep in the leaves, and none at all at LOD2.
   it('shows the berries at every LOD: as white a crop far off as near by', () => {
     const white = (lod: 0 | 1 | 2): number => {
-      const m = compile(plants.bush_dogwood_fruiting, { lod }).parts.find(
+      const m = compiled(plants.bush_dogwood_fruiting, lod).parts.find(
         (p) => p.name === 'stems',
       )?.mesh;
       if (!m) throw new Error('no stems');
@@ -273,7 +288,7 @@ describe('the set', () => {
     for (const lod of [1, 2] as const) expect(white(lod)).toBe(0);
     const rect = stripRect(BERRY_HEAD);
     for (const lod of [1, 2] as const) {
-      const m = compile(plants.bush_dogwood_fruiting, { lod }).parts.find(
+      const m = compiled(plants.bush_dogwood_fruiting, lod).parts.find(
         (p) => p.name === 'leaves',
       )?.mesh;
       if (!m) throw new Error('no leaves');

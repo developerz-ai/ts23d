@@ -4,7 +4,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
   type CompiledAsset,
-  compile,
   createRng,
   defineAsset,
   dmath,
@@ -18,7 +17,7 @@ import {
   treeReal,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { artMetrics } from '@developerz.ai/ts23d/testing';
+import { artMetrics, compiled } from '@developerz.ai/ts23d/testing';
 import { stripLeft } from '../_lib/trees/engine-mips.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
 import { openJoint } from '../_lib/trees/joint.ts';
@@ -64,25 +63,25 @@ function post(c: CompiledAsset): number {
 
 describe('palm stem', () => {
   it('a crown that has come off its stem fails the check, and does not pass for a missing post', () => {
-    const c = compile(palm, { lod: 1 });
+    const c = compiled(palm, 1);
     const parts = c.parts.map((p) => (p.name === 'crown' ? { ...p, at: [9, 0, 17] as const } : p));
     expect(() => post({ ...c, parts })).toThrow('no leaves');
   });
 
   it("the kind's palm fails: its stem stands above the fronds round it", () => {
-    expect(post(compile(kindPalm, { lod: 0 }))).toBeGreaterThan(0.5);
+    expect(post(compiled(kindPalm, 0))).toBeGreaterThan(0.5);
   });
 
   for (const lod of [0, 1] as const)
     it(`LOD${lod}: leaf scars run round the stem (level marks across the strip's grain)`, () => {
-      const trunk = compile(palm, { lod }).parts.find((p) => p.name === 'trunk')?.mesh;
+      const trunk = compiled(palm, lod).parts.find((p) => p.name === 'trunk')?.mesh;
       expect(trunk ? grainShare(trunk, 'bark_birch', [0, 0, 1]) : 0).toBeGreaterThan(0.85);
     });
 
   for (const lod of [0, 1, 2] as const) {
     it(`LOD${lod}: the foot and the stem meet in one ring`, () => {
       const [foot, stem] = ['roots', 'trunk'].map(
-        (name) => compile(palm, { lod }).parts.find((p) => p.name === name)?.mesh,
+        (name) => compiled(palm, lod).parts.find((p) => p.name === name)?.mesh,
       );
       if (!foot || !stem) throw new Error('no stem');
       expect(openJoint(foot, stem)).toBeLessThan(1e-4);
@@ -91,7 +90,7 @@ describe('palm stem', () => {
     // The swollen foot took a whole turn of the strip and the stem above it a quarter of one.
     it(`LOD${lod}: the leaf scars run on from the foot into the stem`, () => {
       const [foot, stem] = ['roots', 'trunk'].map(
-        (name) => compile(palm, { lod }).parts.find((p) => p.name === name)?.mesh,
+        (name) => compiled(palm, lod).parts.find((p) => p.name === name)?.mesh,
       );
       if (!foot || !stem) throw new Error('no stem');
       const row = (([12, 8, 5][lod] ?? 5) + 1) * 2;
@@ -102,7 +101,7 @@ describe('palm stem', () => {
     });
 
     it(`LOD${lod}: the stem ends in the bud the fronds grow from, not above it`, () => {
-      expect(post(compile(palm, { lod }))).toBeLessThan(0.1);
+      expect(post(compiled(palm, lod))).toBeLessThan(0.1);
     });
   }
 });
@@ -178,7 +177,7 @@ describe('palm fronds', () => {
   });
 
   it('LOD2 keeps its leaf area at the box mips an engine builds', () => {
-    for (const left of stripLeft(compile(palm, { lod: 2 }))) {
+    for (const left of stripLeft(compiled(palm, 2))) {
       expect(left).toBeGreaterThan(0.75);
       expect(left).toBeLessThan(1.2);
     }

@@ -51,7 +51,8 @@ export const STYLE = {
   glass: hex('#26313b'),
   // Painted wood / brownstone cornices and lintel bands.
   trim: hex('#d8d0c0'),
-  ground: hex('#8d8a84'),
+  // Weathered concrete: darker than the fronts that stand on it, or the block floats.
+  ground: hex('#77746e'),
   // A light neutral tint: the asphalt strip carries its own dark binder and pale aggregate
   // (a dark tint on it multiplied out to pure black from above).
   road: hex('#d6d4cf'),
@@ -107,9 +108,9 @@ export const city_block = defineAsset({
   },
   // About 47k / 9k / 1.5k of it are the 58 street trees.
   budget: { triangles: [100000, 24000, 8000], draws: 3 },
-  // A street-corner view from three storeys up: the storefronts, kerbs, lane paint, street grime
-  // and cornice soot of the front corner fill the frame instead of a 150 m slab seen whole.
-  hero: { eye: [96, 28, 16], target: [22, 12, 7], fovDeg: 44 },
+  // Down West 10th Street from three storeys up, to its stop line: the worn lanes, storefronts,
+  // tree beds and cornice soot fill the frame instead of a 150 m slab seen whole.
+  hero: { eye: [96, 31, 14], target: [22, 16.5, 5.6], fovDeg: 43 },
   art: { focal: `b${BUILDINGS[0]?.id ?? 0}`, grounded: true },
   build,
 });

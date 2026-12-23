@@ -24,20 +24,23 @@ async function childMain(unit: Unit): Promise<number> {
 /** Folders whose notes are printed in full; a longer run gets the count and how to read them. */
 const NOTED = 3;
 
-/** What does not fail a folder: criteria its critique scored low, a critique older than its renders. */
-function printNotes(proofs: readonly Proof[], json: boolean): void {
-  const noted = proofs.filter((p) => p.result.warnings.length > 0);
-  if (json || noted.length === 0) return;
-  const count = noted.reduce((n, p) => n + p.result.warnings.length, 0);
-  if (proofs.length > NOTED) {
-    console.error(
-      `! ${count} critique notes on ${noted.length} folders; to read one's: bun run recipes <name>`,
-    );
-    return;
-  }
-  console.error(`! ${count} critique notes (what would raise the asset; none fails the gate)`);
-  for (const w of noted.flatMap((p) => p.result.warnings))
-    console.error(`  ${w.file}  ${w.message}\n    fix: ${w.fix}`);
+/**
+ * What does not fail a folder: criteria its critique scored low, a critique older than its renders.
+ * In the gate only the folders that ran have something new to say.
+ */
+export function notes(proofs: readonly Pick<Proof, 'result' | 'reused'>[]): string[] {
+  const asked = proofs.length <= NOTED ? proofs : proofs.filter((p) => !p.reused);
+  const noted = asked.filter((p) => p.result.warnings.length > 0);
+  if (noted.length === 0) return [];
+  const all = noted.flatMap((p) => p.result.warnings);
+  if (asked.length > NOTED)
+    return [
+      `! ${all.length} critique notes on ${noted.length} folders; to read one's: bun run recipes <name>`,
+    ];
+  return [
+    `! ${all.length} critique notes (what would raise the asset; none fails the gate)`,
+    ...all.map((w) => `  ${w.file}  ${w.message}\n    fix: ${w.fix}`),
+  ];
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -66,7 +69,7 @@ async function main(argv: readonly string[]): Promise<number> {
       console.error(`${bad ? '✗' : '✔'} ${p.unit.id} ${p.seconds.toFixed(1)}s`);
     },
   });
-  printNotes(proofs, json);
+  if (!json) for (const line of notes(proofs)) console.error(line);
   if (!json)
     for (const { asset, triangles } of proofs
       .filter((p) => !p.reused)

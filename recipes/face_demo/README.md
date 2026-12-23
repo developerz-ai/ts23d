@@ -113,7 +113,7 @@ dark; lips, brows, hair-coloured scalp under the hairline, the lid's fold in sha
 lash line 3 mm wide on each upper lid, cavity darkening. At LOD0 and LOD1 the brows are hairs on the built skin
 (`../_lib/face/brow-hairs.ts`) over a faint shade: upright at the head, sweeping out to a thin tail, on the edge of the
 ridge (`../_lib/face/brow-line.ts`: at its top where it overhangs, on the orc and the dwarf). At LOD2 they
-are paint alone, and a character without hair has no brow hairs at any LOD. The lashes lie along the lid. Skin tones are linear albedo in skin's
+are paint alone, and a character without hair has no brow hairs at any LOD. The lashes lie along the lid, and at LOD0 a thin rim runs along the lower one. Skin tones are linear albedo in skin's
 measured range. The eyeballs carry the upper lid's shadow (`lidShadow`), so the white and the iris
 do not read as lit stickers. Card tones run dark at the root to light at the tip (0.42–1.18 of the
 hair colour) with the cards laid along the comb; a long cut's scalp cards are short shingles (its

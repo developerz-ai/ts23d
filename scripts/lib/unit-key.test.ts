@@ -45,6 +45,26 @@ describe('codeHash moves with every edit that can change the output', () => {
   });
 });
 
+it('a recipe and its tests are one bundle: an edit to either moves the hash, a comment does not', async () => {
+  const both = (): Promise<string> =>
+    codeHash(['recipes/cart/cart.ts', 'recipes/cart/cart.test.ts'], root);
+  const test = "import { sail } from '../../src/index.ts';\nconsole.log(sail());\n";
+  await write('recipes/cart/cart.test.ts', test);
+  const before = await both();
+  expect(await key()).not.toBe(before);
+  for (const [file, text] of [
+    ['recipes/cart/cart.test.ts', test.replace('sail());', 'sail() + 1);')],
+    ['recipes/cart/cart.ts', (FILES['recipes/cart/cart.ts'] ?? '').replace('1.25', '1.26')],
+    ['src/sail.ts', 'export const sail = () => 8;\n'], // only the test reaches it
+  ] as const) {
+    const was = await Bun.file(join(root, file)).text();
+    await write(file, text);
+    expect([file, (await both()) === before]).toEqual([file, false]);
+    await write(file, `// why\n${was}`);
+    expect([file, (await both()) === before]).toEqual([file, true]);
+  }
+});
+
 describe('codeHash holds through edits that cannot', () => {
   it('a comment, a type, and a module the recipe never reaches', async () => {
     const before = await key();

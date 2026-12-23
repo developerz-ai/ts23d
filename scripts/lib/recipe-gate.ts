@@ -1,6 +1,7 @@
 // The `gate` unit of one recipe folder: its neural cache, its dossier, a compile at LOD 0/1/2 with QA
 // and a second one that must give the same bytes and materials whatever else the process holds
-// (strangers.ts), the committed outputs, the critique, then the folder's own tests.
+// (strangers.ts), far LODs in the colours of the near one, the committed outputs, the critique, then
+// the folder's own tests.
 // Runs in a child process per folder (scripts/lib/unit-run.ts): a recipe's meshes and renders are
 // only freed when its process ends.
 
@@ -10,7 +11,7 @@ import { type Asset, type CompiledAsset, compile, type Lod } from '../../src/cor
 import { toGlb } from '../../src/export/index.ts';
 import { materialsOf } from '../../src/material/index.ts';
 import { customIds, customIndex } from '../../src/material/slots.ts';
-import { clipOffsets, runLodQa, runQa } from '../../src/qa/index.ts';
+import { clipOffsets, lodColourWarnings, runLodQa, runQa } from '../../src/qa/index.ts';
 import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts';
 import { append, type Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
@@ -119,6 +120,15 @@ const advice = (file: string, lods: readonly CompiledAsset[]): Violation[] =>
     fix: f.fix,
   }));
 
+/** What `t3d review` warns of, the gallery may not have: a far LOD in another colour than LOD0. */
+export const farColours = (file: string, lods: readonly CompiledAsset[]): Violation[] =>
+  lodColourWarnings(lods).map(({ message, fix }) => ({
+    file,
+    line: 1,
+    message: `${lods[0]?.name}: ${message}`,
+    fix: `${fix} (bun run t3d review ${file} draws it)`,
+  }));
+
 /** Gate one recipe folder. */
 export async function gateFolder(
   dir: string,
@@ -173,6 +183,7 @@ export async function gateFolder(
     append(violations, qa.enforced);
     append(warnings, qa.warned);
     append(warnings, advice(file, lods));
+    append(violations, farColours(file, lods));
     append(violations, await staleOutputs(dir, file, asset.name, triangles));
     const critique = await critiqueViolations(dir, file, asset.name);
     append(violations, critique.enforced);

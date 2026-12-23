@@ -1,20 +1,14 @@
 // The board exists to be compared by eye. Failure first: on the old flat board the front row stood
 // in front of the back row and of its labels.
 import { describe, expect, it } from 'bun:test';
-import {
-  type Bounds,
-  backViews,
-  boundsOf,
-  compile,
-  dmath,
-  type Lod,
-  type Mesh,
-} from '@developerz.ai/ts23d';
+import { type Bounds, backViews, boundsOf, dmath, type Lod, type Mesh } from '@developerz.ai/ts23d';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { CLEAR, type Exhibit, SOLID } from './exhibits.ts';
 import { pbr_showcase } from './pbr_showcase.ts';
 
 const partsAt = (lod: Lod) =>
-  new Map(compile(pbr_showcase, { lod }).parts.map((p) => [p.name, p.mesh]));
+  new Map(compiled(pbr_showcase, lod).parts.map((p) => [p.name, p.mesh]));
 const parts = partsAt(0);
 const mesh = (name: string, from = parts): Mesh => {
   const m = from.get(name);
@@ -86,12 +80,20 @@ describe('the PBR board', () => {
 
   it('shows no back of a face from any side: the heat-tinted tube has an inside', () => {
     for (const lod of [0, 1, 2] as const)
-      for (const view of backViews(compile(pbr_showcase, { lod })))
+      for (const view of backViews(compiled(pbr_showcase, lod)))
         expect({ lod, view: view.view, back: view.share > 0.0005 }).toEqual({
           lod,
           view: view.view,
           back: false,
         });
+  });
+
+  it('keeps its pale label plates far away: ten of them gone turned the board black', () => {
+    // LOD2 without them stood 11.9 from LOD0.
+    for (const { lod, apart } of lodColour(
+      ([0, 1, 2] as const).map((l) => compiled(pbr_showcase, l)),
+    ))
+      expect({ lod, near: apart < 2 }).toEqual({ lod, near: true });
   });
 
   it('every see-through exhibit has its chequered card behind it', () => {

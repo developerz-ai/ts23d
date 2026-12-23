@@ -106,7 +106,9 @@ export function apron(lod: Lod, rng: Rng, yard: readonly Mesh[], broken?: readon
         (dx) => lumps([x + dx, y + 0.3 - dx, 0]) - lumps([x - dx, y - 0.3 + dx, 0]),
       ) as [number, number];
       const l = dmath.hypot(0.22 * tx, 0.22 * ty, 1);
-      const dry = Math.min(1, Math.max(0, (t - 0.45) * 1.6 + 0.35 * patches([x, y, 3])));
+      // Far, the rim is its only ring and stands for all of the yard: dry as that is on the whole.
+      const outer = lod === 2 ? 0.25 : (t - 0.45) * 1.6;
+      const dry = Math.min(1, Math.max(0, outer + 0.35 * patches([x, y, 3])));
       const worn = Math.min(1, Math.max(0, 0.45 + 0.8 * patches([x, y, 9])));
       return b.vertex({
         p: [x, y, z],

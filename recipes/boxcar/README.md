@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>18.5k / 7.33k / 1.04k triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
-| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>19k / 7.6k / 1.06k triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
+| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>20.5k / 7.47k / 778 triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
+| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>21k / 7.74k / 794 triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -70,7 +70,12 @@ it takes the spans the frame covers at the line's height, places the letters in 
 left and eases each group off its post; a line that cannot fit is an error. Bold roman (LOD0), sans
 at LOD1, one dull block a letter at LOD2. Road name, marks and number stand left of the door, the
 marks and number again on the door. LOD0 has all of it, LOD1 drops the lettering on the door, and
-LOD2 keeps the road name alone.
+LOD2 keeps the road name as a block a letter and the data stacks as a fainter block a row.
+
+Right of the door, one stack a bay, stands what every interchange car carries: `CAPY 100000` (a
+50-ton car), `LT WT 46300` (this model's own light weight, 21 t to the hundred pounds: **unverified**,
+see Mass) and the inside dimensions `IL 40-6`, `IW 8-6`, `IH 8-7` of the table above. Their place
+follows railroad practice; the photo is too small to read them.
 
 ## Liveries (paint slots + `KHR_materials_variants`)
 Two paint slots: `body` (sheathing, steel framing, ends, roof, doors) and `letter` (road name, marks,
@@ -122,6 +127,8 @@ is faded to about three quarters of the chip and a renewed board is a shade less
 The pressed braces stand 32 mm proud of the boards, the end-bay straps 12 mm, the posts 70 mm.
 Door hardware: handle, hasp with staple and seal pin, placard board with a car card, a stop block
 at each end of the bottom track. Trucks: journal-box lids in light rust, 3 cm proud under a hinge bar.
-Triangles (LOD0/1/2): 18.5k / 7.3k / 1,040 (`boxcar`), 19.0k / 7.6k / 1,056 (`boxcar_nw`); 15 / 11 / 11 draws
+Fastenings (`fastenings.ts`, LOD0): a bolt to every second board down the posts, rivet rows down the
+corner angles of the ends, one head in three rusted; the braces have the two flanges of a hat section.
+Triangles (LOD0/1/2): 20.5k / 7.5k / 778 (`boxcar`), 21.0k / 7.8k / 794 (`boxcar_nw`); 15 / 11 / 11 draws
 (the marks slide with their doors).
 Hero camera: `hero: { azDeg: -58, elDeg: 13 }`, the weathered side to the lens.

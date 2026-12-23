@@ -4,6 +4,7 @@
 // the "Load LOD0" button heavy assets get. A failed compile ends the bar in a visible message.
 
 import { dmath } from '@developerz.ai/ts23d/core';
+import { isReady, type Lod, recipe } from './compile.ts';
 import { estimateSeconds, isHeavy } from './lod-policy.ts';
 import type { Subject } from './subject.ts';
 import { clearMessage, endInMessage, type LoadingParts, loadingParts } from './viewer-fallback.ts';
@@ -30,7 +31,7 @@ export class Progress {
   }
 
   /** Show progress for a compile expected to take `estimate` seconds (null: unknown). */
-  start(label: string, estimate: number | null): void {
+  private start(label: string, estimate: number | null): void {
     this.stop();
     clearMessage(this.parts);
     this.root.hidden = false;
@@ -53,6 +54,15 @@ export class Progress {
     };
     step();
     this.timer = window.setInterval(step, 100);
+  }
+
+  /** Show what the page does until a view is there, and return the text: a ready-made one only has to
+   *  be fetched. */
+  load(asset: Subject, lod: Lod, ready: boolean): string {
+    const verb = asset.neural ? 'Fetching model outputs, compiling' : 'Compiling';
+    const label = `${ready ? 'Loading' : verb} ${asset.name} at LOD ${lod}…`;
+    this.start(label, ready ? null : estimateSeconds(asset, lod));
+    return label;
   }
 
   stop(): void {
@@ -92,5 +102,11 @@ export function syncLod0(
   busy: boolean,
 ): void {
   button.hidden = busy || lod === 0 || !isHeavy(asset);
-  button.textContent = lod0Label(asset.triangles[0], estimateSeconds(asset, 0));
+  const [triangles] = asset.triangles;
+  const text = lod0Label(triangles, estimateSeconds(asset, 0));
+  button.textContent = text;
+  // A ready-made one is only fetched: no wait to warn of.
+  void isReady(recipe(asset.name, 0, asset.file, asset.neural)).then((ready) => {
+    if (ready && button.textContent === text) button.textContent = lod0Label(triangles, null);
+  });
 }

@@ -127,6 +127,7 @@
     "!examples/blender",
     "!examples/comfy-workflows",
     "!examples/game-starter",
+    "!**/__pycache__",
     "README.md",
     "CLAUDE.md",
     "llms.txt",
@@ -171,6 +172,7 @@
     "t3d": "bun run src/cli/bin.ts",
     "site:dev": "bun run --filter @ts23d/site dev",
     "site:build": "bun run --filter @ts23d/site build",
+    "site:ready": "bun run apps/site/ready-views.ts",
     "site:shots": "bun run scripts/site-shots.ts",
     "bench": "bun run scripts/bench.ts"
   },

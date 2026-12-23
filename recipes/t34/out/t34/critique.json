@@ -19,10 +19,9 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Whole matte paint now (the black dashes are gone), dark rubber, worn track steel and rusty exhausts are distinct in raking.png. Overall value range is narrow: paint, deck and shadow sit close together, so the hero reads a little flat.",
+      "reason": "Whole matte paint, dark rubber, worn track steel and rusty exhausts are distinct. The cast turret has a grain and a mould line that the rolled hull does not, and top planes are a step lighter than the sides; the grain is quiet and shows only close up.",
       "fixes": [
-        "lift the paint's top planes a step and vary the green a little between hull and turret castings",
-        "a rough cast grain on the turret that the rolled hull does not have"
+        "vary the green a little between hull and turret castings"
       ]
     },
     "detail": {
@@ -51,21 +50,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 73.8k / 16.3k / 1.46k inside the 150k / 25k / 1.5k band, 19 draws.",
+      "reason": "QA PASS, 74.3k / 16.3k / 1.46k inside the 150k / 25k / 1.5k band, 19 draws.",
       "fixes": [
         "merge the ten road wheels to one draw a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "7b6c7eee3eb608770665a26664d9e2da3b09e133794fee8c11009714d25fb3fa",
-    "sheet.png": "55902fc218db09ff152031412754b5e037458934e8e831577bd71e03c5af5b5f",
-    "raking.png": "9d1ef28a88f3ab4367c1d8a0f3178bc55c9ba7ce2acc85202d2965778d95b9a1",
-    "raking_detail.png": "44aa724462a29add7834816ea72745e19aa66c4ab846d4ba77d5f6e5753506a3",
-    "lods.png": "6784e8df64fdfdf06372715fdd574ea6af26033fad8b81b56514910d523d17ea",
+    "hero.png": "cc84479341238d4e45e1bce7b968f020ab5f3ce9eb165a33fa0a7be4cd717f24",
+    "sheet.png": "84ac7283bfb9b1b40b1aa75b9263d91211b19c39e9d9810e173332cbc4fe898e",
+    "raking.png": "72b4afc196dd462b1434072d2c624438a846f04c773cfb6ce4aefe366e750dbd",
+    "raking_detail.png": "bfd12be0bf06c072fed3eade08ade6a12d9a3220067780a712c0944611d6d681",
+    "lods.png": "a62f5a73689afd4d1b56c853b354ed8fb433aacb7f76c20c09ac23ff5a70d0af",
     "silhouette.png": "cdf68229a6a7e45b3ca826fe0a33ff4ef3c4989e694bd834a3db82acd312a714",
-    "value.png": "6fbe1774b4419e9676943c5a5514057e9593d3e599a80421e5c319f061f6456e",
-    "detail.png": "85801e791caedddb2fba1551da353cafa914febd4aeda95c72b4968ac1b8579d"
+    "value.png": "76e9e173af9707ed0b749ac850eb35e25c9e788fd144ffa963834d82973ff42f",
+    "detail.png": "06f71216c863379c288cb326e39c35970c4c5de3f2ee059254527521c73c32c3"
   },
   "metrics": {
     "silhouette": [
@@ -85,30 +84,30 @@
     "focal": {
       "peakPart": "turret_body",
       "peak": [
-        344,
-        117
+        343,
+        116
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "turret_body",
-          "share": 0.394
+          "share": 0.413
         },
         {
           "part": "fittings",
-          "share": 0.328
+          "share": 0.301
         },
         {
           "part": "hull",
-          "share": 0.136
+          "share": 0.173
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.422,
-      "spread": 0.81,
+      "share": 0.413,
+      "spread": 0.806,
       "min": 0.25
     },
     "shape": {

@@ -84,7 +84,9 @@ export const ${IMPORTS.includes(name) ? `${name}_asset` : name} = defineAsset({
     length: LENGTH,
     width: WIDTH,
     height: HEIGHT,
-    measures: [{ label: 'lid thickness', axis: 'z', value: LID, parts: ['lid'], source: 'README.md' }],
+    measures: [
+      { label: 'lid thickness', axis: 'z', value: LID, parts: ['lid'], source: 'README.md' },
+    ],
   },
   budget: { triangles: [600, 200, 24] },
   checks: [touches('lid', 'body')],
@@ -96,7 +98,11 @@ export const ${IMPORTS.includes(name) ? `${name}_asset` : name} = defineAsset({
     // Far away the outline is enough: read ctx.lod and emit less, never decimate.
     if (ctx.lod === 2) return;
     const grip = (side: number) =>
-      box({ size: [0.012, 0.12, 0.03], at: [side * (LENGTH / 2 - 0.008), 0, wall - 0.08], color: DARK });
+      box({
+        size: [0.012, 0.12, 0.03],
+        at: [side * (LENGTH / 2 - 0.008), 0, wall - 0.08],
+        color: DARK,
+      });
     ctx.part('grips', merge([grip(1), grip(-1)]));
   },
 });

@@ -48,7 +48,8 @@ planned clip the build does not have. Exit 0 means plan, recipes and builds agre
 
 ## 3. Build, look, critique
 
-Write each recipe with the recipe loop (`.claude/skills/author-recipe/SKILL.md` in the package):
+Start each planned asset with `bun run t3d new <asset>`, a recipe that builds, and reshape it with the
+recipe loop (`.claude/skills/author-recipe/SKILL.md` in the package):
 real references, `real` + `sources` + `measures`, block-out, QA PASS, then look.
 
 ```sh

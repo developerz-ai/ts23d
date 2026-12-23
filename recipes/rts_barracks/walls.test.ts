@@ -3,7 +3,8 @@
 // where the front or back wall it butts against had been knocked down.
 
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, createRng, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { boundsOf, createRng, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { topAt } from './fall.ts';
 import { type Bay, bays, EAVES, HALF_X, HALF_Y, ROWS, WALL_T, wallCells } from './plan.ts';
@@ -281,7 +282,7 @@ describe('the gable and the porch', () => {
 describe('a hall on fire', () => {
   it('keeps the names of its panes, and none of them glows', () => {
     const of = (a: typeof rts_barracks) => {
-      const { parts, glow } = compile(a, { lod: 0 });
+      const { parts, glow } = compiled(a, 0);
       const lit = (glow ?? []).flatMap((g) => g.parts);
       return ['windows', 'oculus'].map((n) => [parts.some((p) => p.name === n), lit.includes(n)]);
     };

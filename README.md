@@ -28,7 +28,7 @@
   </tr>
 </table>
 
-<sub>Real output: the <code>hero.png</code> committed next to each recipe, rendered on the CPU by <code>t3d hero</code>. The <a href="https://developerz-ai.github.io/ts23d/">gallery</a> compiles every asset live in your browser.</sub>
+<sub>Real output: the <code>hero.png</code> committed next to each recipe, rendered on the CPU by <code>t3d hero</code>. The <a href="https://developerz-ai.github.io/ts23d/">gallery</a> compiles every asset in your browser; the views that would take it seconds are compiled ahead by the same code.</sub>
 
 ## Try it
 
@@ -39,7 +39,7 @@ bun add @developerz.ai/ts23d
 bun run t3d build node_modules/@developerz.ai/ts23d/recipes/water_tower/water_tower.ts
 ```
 
-In about a minute, open `out/water_tower/hero.png`. The GLBs, a six-view contact sheet and a manifest are next to it.
+About ten seconds later, open `out/water_tower/hero.png`. The GLBs, a six-view contact sheet and a manifest are next to it. `bun add` puts `t3d` in the project, not on your PATH: type `bun run t3d`.
 
 `npm install` works too, but the CLI always needs Bun on your PATH.
 

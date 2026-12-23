@@ -2,15 +2,8 @@
 // on the turret's nose with not one bolt on it, and the brass hubs stood 10 cm out of the wheels.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  cylinder,
-  dmath,
-  type Mesh,
-  massProperties,
-  merge,
-  type Vec3,
-} from '@developerz.ai/ts23d';
+import { cylinder, dmath, type Mesh, massProperties, merge, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { cross } from '../_lib/hull/bands.ts';
 import { gun, housing, ROTOR_HALF, ROTOR_R } from './gun.ts';
 import { rts_tank } from './rts_tank.ts';
@@ -124,7 +117,7 @@ describe('gun mount', () => {
 describe('team plates', () => {
   it('weigh as steel, whatever strip their paint is on', () => {
     // On the armour paint, a project strip, they fell to that kind's default: the weight of water.
-    const { parts } = massProperties(compile(rts_tank, { lod: 0 }));
+    const { parts } = massProperties(compiled(rts_tank, 0));
     const plates = parts.filter((p) => /^(deck_panel|turret_roof|fender_mark_[lr])$/.test(p.name));
     expect(plates.length).toBe(4);
     for (const p of plates) expect([p.name, p.mass / p.volume > 7000]).toEqual([p.name, true]);
@@ -133,9 +126,7 @@ describe('team plates', () => {
 
 describe('wheel discs', () => {
   it('face out on both sides of the tank: dish outboard, cone inboard', () => {
-    const wheels = compile(rts_tank, { lod: 0 }).parts.filter((p) =>
-      /^(wheel|idler)_/.test(p.name),
-    );
+    const wheels = compiled(rts_tank, 0).parts.filter((p) => /^(wheel|idler)_/.test(p.name));
     for (const p of wheels) {
       if (!p.mesh) throw new Error(`${p.name} is empty`);
       const at = points(p.mesh);
@@ -163,9 +154,7 @@ describe('wheel discs', () => {
 
 describe('hubs', () => {
   it('sit inside the tyre: nothing stands out of a wheel past its own face', () => {
-    const wheels = compile(rts_tank, { lod: 0 }).parts.filter((p) =>
-      /^(wheel|idler)_/.test(p.name),
-    );
+    const wheels = compiled(rts_tank, 0).parts.filter((p) => /^(wheel|idler)_/.test(p.name));
     expect(wheels.length).toBe(12);
     for (const p of wheels) {
       if (!p.mesh) throw new Error(`${p.name} is empty`);

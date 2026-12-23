@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { compile } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { orc_head } from './orc_head.ts';
 
 describe('orc face rig', () => {
-  const c = compile(orc_head, { lod: 1 });
+  const c = compiled(orc_head, 1);
   it('head and bust hang under one `face` node carrying blink / talk / breathe morphs', () => {
     const head = c.parts.find((p) => p.name === 'head');
     expect(head?.parent).toBe('face');

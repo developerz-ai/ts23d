@@ -59,6 +59,8 @@ export interface BoundSheet {
 }
 
 export interface RunSheets {
+  /** Told when an asset has compiled: a first build then draws and paints for seconds. */
+  soon?(): void;
   /** Bind an asset's GLBs in `dir` to its sheet. The shared sheet shows its rows on return. */
   bind(dir: string, lods: readonly CompiledAsset[]): Promise<BoundSheet>;
 }

@@ -14,14 +14,6 @@ export interface BaselineEntry {
 }
 
 export const BUDGET_BASELINE: Readonly<Record<string, BaselineEntry>> = {
-  boxcar: {
-    triangles: [18534, 7330, 1040],
-    next: 'reduce LOD2 to 800 (trucks as blocks)',
-  },
-  boxcar_nw: {
-    triangles: [19002, 7604, 1056],
-    next: 'reduce LOD2 to 800 (trucks as blocks)',
-  },
   cargo_container_scifi: {
     triangles: [16136, 6712, 170],
     next: 'reduce to 10k/1.5k/40: a container LOD2 is a box',

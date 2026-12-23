@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>149k / 29.4k / 2.98k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
+| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>149k / 29.4k / 3k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
 <!-- /t3d:preview -->
 
 *Panthera tigris altaica* (now *P. t. tigris*, mainland lineage): the largest living cat and the
@@ -143,15 +143,15 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   strip's brown albedo mutes the orange).
 - Whiskers are tapered strands at LOD0/1; LOD2 has none (the pads keep the dark spot rows).
 - Stripe edges stair-step at the 1.5 cm body cell (vertex colour), softened by the undercoat; LOD2
-  carries every second stripe, as a strip laid on the coat (`far-stripes.ts`), and none on the legs
-  or over the spine.
+  carries the near coat's stripes but the finest (`far-stripes.ts`, `far-legs.ts`, `tail.ts`), and none over the spine.
 - The tail and the ears carry no cards (they are parts of their own, and the coat is one part).
 - Face planes: forehead, cheek, bridge, brow and cheekbone blends tightened by about a quarter
-  (2026-11-19); the change is slight at hero distance. LOD2 leg tubes are 8-sided; the far budget
-  (3 000) leaves no room for colour rings; the paws widen out of the leg with a dark gap between the toes
-  (`far-paws.ts`), and the far head carries two dark knobs for eyes; each tube's top node (shoulder, hip)
+  (2026-11-19); the change is slight at hero distance. LOD2 legs are 8-sided
+  sleeves of six rings (`far-legs.ts`), cast on the near leg at elbow, forearm, shaft and wrist, stifle, shank, hock and
+  cannon; the paws widen out of the leg with a dark gap between the toes
+  (`far-paws.ts`), and the far head carries two dark knobs for eyes; each sleeve's top ring (shoulder, hip)
   is 0.7 of the limb's radius, tucked inside the trunk (at full width the flat top stood proud of
-  the far body as a pale slab on the shoulder and hip); every tube vertex takes the coat at
+  the far body as a pale slab on the shoulder and hip); every vertex takes the coat at
   its own point (white inner faces), where one colour per ring painted whole segments dark.
 - Wear is vertex colour only (mud, damp, matting and scars in `field.ts`): no displaced mud
   cake or puckered scar relief.
@@ -187,11 +187,13 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
 - Whiskers: one tapered strand from each follicle spot on the pads, three over each brow.
 - LOD2 stripes are strips draped on the far hide as it is meshed (`far-stripes.ts`), at most seven triangles each,
   rooted in it at both ends and fading into the coat's colour there (tested; laid at one height over the
-  smooth field, 13 hung up to 17 mm off its coarse cells): every
-  second stripe of the near coat on its own line, twice as wide, from beside the spine to the
-  white edge. Painted into the far mesh's cells (8.6 cm then, 10 cm now) a stripe came out as a fat band. A hundred
-  pointed locks (`far-coat.ts`) break the far outline at chest, belly and breeches, and the underside
-  lies in its own shade.
+  smooth field, 13 hung up to 17 mm off its coarse cells): the near coat's stripes on their own lines and
+  about their own width, but for the finest and the shortest, from beside the spine to the
+  white edge (every second one at twice its width read as wedges). Painted into the far mesh's cells (10 cm) a stripe came
+  out as a fat band. The bands of the legs are four triangles each on the sleeve's outer and back faces; the far tail
+  spends its rings on the two edges of every second band, each stretch in one colour. The far colours are brought to
+  LOD0's by a measured factor per body region, LOD1's too (`far-match.ts`). Some seventy
+  pointed locks (`far-coat.ts`) break the far outline at chest, belly and breeches.
 - Ears: a lobe 5.4 cm deep and 8 cm wide opening forward and a little out, a shallow hollow,
   orange fur round the pale furnishings and black only at the very edge: both ears read as
   rounded ears from a 3/4 camera (the 3.4 cm plate was a disc face-on and a spike edge-on).

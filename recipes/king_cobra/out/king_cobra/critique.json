@@ -45,9 +45,8 @@
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 coil is back to a dark olive matching the LOD0 average, so the value pop is gone; but no crossbands are visible on it at sheet size, the coil is visibly octagonal, and the neck is a uniform pale tan.",
+      "reason": "LOD2 wears the near snake's mean: cream throat, dark collar, a dusty bottom turn under a banded top one, and no value pop. The coil is visibly octagonal and its few bands are broader than near.",
       "fixes": [
-        "LOD2 crossbands with enough contrast to show at FAR size",
         "more segments around the LOD2 coil so it stops reading as an octagon",
         "a darker dorsal band on the LOD2 neck sides"
       ]
@@ -62,6 +61,6 @@
   },
   "renders": {
     "hero.png": "a18dce78cb978e5b6752189a925f217cf18211f1c413fb8e8ca658cc25966e2d",
-    "sheet.png": "c4f00c7bf744f140267a236a61609a3ae1123b43579e4aab094fd3c60e2c4d06"
+    "sheet.png": "97397c875f481640097a4956be29d2e2294d76ac22a15552a8a426be2c234d32"
   }
 }

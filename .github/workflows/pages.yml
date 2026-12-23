@@ -2,7 +2,7 @@ name: pages
 
 # The asset gallery at https://developerz-ai.github.io/ts23d/: the grid shows each recipe's committed
 # renders (copied in by the site's media plugin as WebP); opening an asset compiles it live in the
-# browser. Deploys the tip of main once `ci` is green on it, never a red commit, and publishes
+# browser, or fetches the view that this job compiled ahead. Deploys the tip of main once `ci` is green on it, never a red commit, and publishes
 # units.json beside it: which recipe folders main has proven, for `bun run setup` on a fresh clone.
 
 on:
@@ -29,7 +29,7 @@ jobs:
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     outputs:
       deploy: ${{ steps.tip.outputs.deploy }}
     steps:
@@ -66,6 +66,13 @@ jobs:
           command -v cwebp >/dev/null || { echo "::error::cwebp missing after installing webp. fix: check the runner image's webp package"; exit 1; }
       - if: steps.tip.outputs.deploy == 'true'
         run: bun run site:build
+      # Compiles ahead what takes a visitor's browser 5 to 20 s. Without it those pages are slower, not
+      # broken, so it never holds the gallery back.
+      - name: ready-made views of the slow assets
+        if: steps.tip.outputs.deploy == 'true'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: bun run site:ready
       - if: steps.tip.outputs.deploy == 'true'
         run: rm -rf .ts23d # publish what ci recorded, nothing from the checkout
       - if: steps.tip.outputs.deploy == 'true'

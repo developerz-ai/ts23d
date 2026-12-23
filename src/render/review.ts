@@ -18,7 +18,7 @@ import { type BeautyOptions, renderBeauty } from './beauty.ts';
 import { exportedTriangles, lodStrip } from './lod-strip.ts';
 import { exposure, maskIoU, maskStats, poolMask, silhouette, viewFrame } from './metrics.ts';
 import { reviewPrompt } from './review-prompt.ts';
-import { type ReviewMetrics, warningsOf } from './review-warnings.ts';
+import { type ReviewMetrics, type ReviewWarning, warningsOf } from './review-warnings.ts';
 import { contactSheet, VIEWS } from './sheet.ts';
 import { previewSheet } from './sheet-tones.ts';
 
@@ -35,6 +35,8 @@ export interface ReviewOptions {
   readonly fovDeg?: number;
   /** Path of the reference dossier (recipes/<name>/README.md) the prompt points the reviewer at. */
   readonly refs?: string;
+  /** Warnings that belong into the pack and that this module cannot find itself: QA's. */
+  readonly warnings?: readonly ReviewWarning[];
 }
 
 export interface ReviewPack {
@@ -139,7 +141,7 @@ export function reviewPack(asset: Asset, o: ReviewOptions = {}): ReviewPack {
       lod,
       views: views.map((v) => ({ ...v, parts: v.parts.slice(0, 3) })),
     })),
-    warnings: warningsOf(partial),
+    warnings: [...warningsOf(partial), ...(o.warnings ?? [])],
   };
   files.set('review.json', `${JSON.stringify(metrics, null, 2)}\n`);
   files.set('review.md', reviewPrompt(metrics, [...files.keys()], o.refs));

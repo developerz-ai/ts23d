@@ -79,6 +79,9 @@ function cutAlong(o: FormSpec, d: V): number {
     const reach = x > 0 ? o.front : o.back;
     const ex = Math.abs(x) / (o.base.r + (reach - o.base.r) * g);
     const ey = Math.abs(d[1] * r) / (o.base.r + (o.halfWidth - o.base.r) * g);
+    // (One of them past 1, or neither past 0.7: the sum is, or is not, without raising them.)
+    const most = Math.max(ex, ey);
+    if (most >= 1 || most <= 0.7) return most < 1;
     return dmath.pow(ex, 2.3) + dmath.pow(ey, 2.3) < 1;
   };
   let lo = 0;
@@ -108,6 +111,14 @@ function bodyAlong(o: FormSpec, d: V, far: number): number {
     else hi = mid;
   }
   return (lo + hi) / 2;
+}
+
+/** Catmull–Rom weights at `f` between the middle two of four points, into `w`. */
+function weights(w: Float64Array, f: number): void {
+  w[0] = f * (-0.5 + f * (1 - 0.5 * f));
+  w[1] = 1 + f * f * (-2.5 + 1.5 * f);
+  w[2] = f * (0.5 + f * (2 - 1.5 * f));
+  w[3] = f * f * (-0.5 + 0.5 * f);
 }
 
 const ray = (a: number, elev: number): V => {
@@ -178,26 +189,33 @@ export function drapeForm(o: FormSpec): Form {
   );
   const L = ring.map((c) => c.run[NR - 1] ?? 1);
   const P = Float64Array.from(level(ring, NT).flat(2));
-  /** Catmull–Rom between table points, so a grid finer than the table stays smooth. */
-  const w = (f: number): [number, number, number, number] => [
-    f * (-0.5 + f * (1 - 0.5 * f)),
-    1 + f * f * (-2.5 + 1.5 * f),
-    f * (0.5 + f * (2 - 1.5 * f)),
-    f * f * (-0.5 + 0.5 * f),
-  ];
-  const table = (a: number, t: number): V => {
+  // Catmull–Rom between table points, so a grid finer than the table stays smooth. (Skin and hair ask
+  // for a bust's form some million times: a column's weights are kept for the next height on it, and
+  // the sums are written out.)
+  const wx = new Float64Array(4);
+  const rows = new Int32Array(4);
+  let held = Number.NaN;
+  /** Makes `a`'s column of the table the one `along` reads. */
+  const hold = (a: number): void => {
+    if (a === held) return;
+    held = a;
     const x = ((((a / TAU) % 1) + 1) % 1) * NA;
-    const y = clamp(t, 0, 1) * (NT - 1);
     const i = Math.floor(x);
+    weights(wx, x - i);
+    for (let m = 0; m < 4; m++) rows[m] = ((i + m - 1 + NA) % NA) * NT;
+  };
+  const wy = new Float64Array(4);
+  const q: [number, number, number] = [0, 0, 0];
+  /** The held column's point at `t`, in `q`. */
+  const along = (t: number): void => {
+    const y = clamp(t, 0, 1) * (NT - 1);
     const k = Math.min(NT - 2, Math.floor(y));
-    const wx = w(x - i);
-    const wy = w(y - k);
-    // (Three sums, not an array of them: skin and hair ask for a bust's form some million times.)
+    weights(wy, y - k);
     let ox = 0;
     let oy = 0;
     let oz = 0;
     for (let m = 0; m < 4; m++) {
-      const row = ((i + m - 1 + NA) % NA) * NT;
+      const row = rows[m] ?? 0;
       const wm = wx[m] ?? 0;
       for (let n = 0; n < 4; n++) {
         const g = wm * (wy[n] ?? 0);
@@ -207,7 +225,14 @@ export function drapeForm(o: FormSpec): Form {
         oz += g * (P[v + 2] ?? 0);
       }
     }
-    return [ox, oy, oz];
+    q[0] = ox;
+    q[1] = oy;
+    q[2] = oz;
+  };
+  const table = (a: number, t: number): V => {
+    hold(a);
+    along(t);
+    return [q[0], q[1], q[2]];
   };
   const lengthAt = (a: number): number => {
     const x = ((((a / TAU) % 1) + 1) % 1) * NA;
@@ -221,12 +246,14 @@ export function drapeForm(o: FormSpec): Form {
     return add(table(a, 0), [0.22 * up * dmath.cos(b), 0.22 * up * dmath.sin(b), up]);
   };
   // (Rounded where the shoulder turns up into the neck: a collar turned that corner as a slit.)
-  const at = (a: number, t: number): V => {
-    if (Math.abs(t) >= ROOT) return straight(a, t);
+  const rounded = ([p, m, r]: readonly [V, V, V], t: number): V => {
     const k = (t + ROOT) / (2 * ROOT);
-    const [p, q, r] = [straight(a, -ROOT), table(a, 0), straight(a, ROOT)];
-    return lerp(lerp(p, q, k), lerp(q, r, k), k);
+    return lerp(lerp(p, m, k), lerp(m, r, k), k);
   };
+  const at = (a: number, t: number): V =>
+    Math.abs(t) >= ROOT
+      ? straight(a, t)
+      : rounded([straight(a, -ROOT), table(a, 0), straight(a, ROOT)], t);
   const normal = (a: number, t: number): V => {
     // (Read over two fingers' breadth: cloth standing off a hollow follows the lie of the body there,
     // not each turn of it, or its normals run together and it creases in the air.)
@@ -238,16 +265,30 @@ export function drapeForm(o: FormSpec): Form {
   const locate = (p: V): { a: number; t: number; out: number } => {
     const d = sub(p, o.centre);
     const a = unbearing(dmath.atan2(d[1], d[0]));
-    const elev = (q: V): number => {
-      const v = sub(q, o.centre);
-      return dmath.atan2(v[2], dmath.hypot(v[0], v[1]));
+    const elev = (v: V): number => dmath.atan2(v[2], dmath.hypot(v[0], v[1]));
+    const flat = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
+    let corner: readonly [V, V, V] | undefined;
+    /** Whether the form's point at `t` stands at a steeper angle than `p`. (By the cross product, a
+     *  tenth of two arc tangents; so near to level that it could round the other way, by those.) */
+    const over = (t: number): boolean => {
+      if (t >= ROOT) {
+        hold(a);
+        along(t);
+      } else {
+        corner ??= [straight(a, -ROOT), table(a, 0), straight(a, ROOT)];
+        [q[0], q[1], q[2]] = rounded(corner, t);
+      }
+      const [x, y, z] = [q[0] - o.centre[0], q[1] - o.centre[1], q[2] - o.centre[2]];
+      const run = Math.sqrt(x * x + y * y);
+      const side = z * flat - d[2] * run;
+      if (Math.abs(side) > 1e-9) return side > 0;
+      return elev([x, y, z]) > elev(d);
     };
-    const want = elev(p);
     let lo = 0;
     let hi = 1;
     for (let i = 0; i < 16; i++) {
       const mid = (lo + hi) / 2;
-      if (elev(at(a, mid)) > want) lo = mid;
+      if (over(mid)) lo = mid;
       else hi = mid;
     }
     const t = (lo + hi) / 2;

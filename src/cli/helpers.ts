@@ -2,7 +2,7 @@
 // recipe and nothing else from the build, so each can run in a process of its own (part.ts) that
 // starts when the build starts and compiles the recipe again: on a heavy asset that costs a few
 // seconds of another core and saves as much of the agent's waiting. Only on cores the machine queue
-// has free (queue/spare.ts), and never for an asset the last build showed to be small. A helper that
+// has free (queue/spare.ts), and for a small asset only while its trim sheet is painted. A helper that
 // fails costs time only: the build then does that part itself, and reports what goes wrong there. So
 // does one whose recipe changed since this run began: it may have judged another revision.
 
@@ -44,8 +44,21 @@ function lastTriangles(out: string, asset: string): number | undefined {
   }
 }
 
+/** What a run has before it. */
+export interface Work {
+  /** One recipe file. */
+  readonly one?: boolean;
+  /** No trim sheet is kept yet, so the build itself is painting one for seconds. */
+  readonly paints?: boolean;
+}
+
 /** Helpers on `size` cores; `argv` is the build's own line, which every part parses again. */
-export function helpersOn(size: number, args: Args, argv: readonly string[], one = false): Helpers {
+export function helpersOn(
+  size: number,
+  args: Args,
+  argv: readonly string[],
+  { one = false, paints = false }: Work = {},
+): Helpers {
   // Before this run loads any recipe.
   const inputs = inputsOf(entriesOf(args.files));
   const changed = (file: string): boolean => {
@@ -105,21 +118,23 @@ export function helpersOn(size: number, args: Args, argv: readonly string[], one
       ? ['qa', 'looks']
       : ['looks', 'qa'];
   const parts = order.slice(0, args.cmd === 'shot' && one ? 1 : size);
+  let painting = paints; // while the first asset is built; its sheet is kept for the others
   return {
     ahead(file, { name, budget }) {
       const stop = new AbortController();
       // Never built: what it may weigh at most.
       const small = (lastTriangles(args.out, name) ?? budget.triangles[0]) < SMALL;
-      const start = (part: PartName) =>
-        parts.includes(part) && !small ? run(part, file, name, stop.signal) : undefined;
-      const looks = start('looks')?.then((r) =>
+      const start = (part: PartName, worth: boolean) =>
+        parts.includes(part) && worth ? run(part, file, name, stop.signal) : undefined;
+      const looks = start('looks', !small || painting)?.then((r) =>
         r?.looks?.map(({ key, file: f, base64 }) => ({
           key,
           file: f,
           png: new Uint8Array(Buffer.from(base64, 'base64')),
         })),
       );
-      const findings = start('qa')?.then((r) => r?.findings);
+      const findings = start('qa', !small)?.then((r) => r?.findings);
+      painting = false;
       return {
         ...(looks ? { looks } : {}),
         ...(findings ? { findings } : {}),
@@ -146,7 +161,7 @@ export function helpersOn(size: number, args: Args, argv: readonly string[], one
 export async function withHelpers<T>(
   args: Args,
   argv: readonly string[],
-  files: number,
+  { files, paints = false }: { readonly files: number; readonly paints?: boolean },
   task: (helpers: Helpers | undefined) => Promise<T>,
   free: typeof spareCpu = spareCpu,
 ): Promise<T> {
@@ -157,7 +172,7 @@ export async function withHelpers<T>(
   let helpers: Helpers | undefined;
   try {
     try {
-      helpers = helpersOn(spare.weight, args, argv, files === 1);
+      helpers = helpersOn(spare.weight, args, argv, { one: files === 1, paints });
     } catch {
       // An input that cannot be read (a folder without permission): whether one changed could not be
       // told, so the build works alone, and reports the file if it needs it.

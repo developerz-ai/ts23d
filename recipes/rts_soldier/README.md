@@ -24,8 +24,8 @@ moulded (`moulded`): the pauldrons are lit as domes, the breast and the greaves 
 softly. With one flat tone a quad they read as a raw block-out, and before that, bone panels on a bone
 shell, as lumps. Under the visor is a face in its shade: a mouth line between two lips, a chin.
 
-Far away (LOD2) a plate is its face alone. Jacket and plates are one bone body; the red breastplate on it
-is two flat quads up to the collar, without keel, chamfer or return, and the thigh plates a quad with a
+Far away (LOD2) a plate is its face alone. Jacket and plates are one body, bone in front
+and round the neck, jacket at its sides and back; the red breastplate on it is two flat quads up to the collar, without keel, chamfer or return, and the thigh plates a quad with a
 back. A dark belt and straps lie on the body's own flats, the carbine keeps its lit cell, and the greaves
 are the front face of the shin and the gauntlets the forearm, painted edge to edge
 (`../_lib/rts/far-marks.ts`). The skull inside the helmet is left off to pay for them.

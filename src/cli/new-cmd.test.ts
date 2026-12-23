@@ -29,7 +29,7 @@ it('refuses a name that is no asset name, and shows the line with one that is', 
     const r = await t3d('new', ...words, '--dir', dir);
     expect([r.code, r.stderr.split('fix: ')[1]?.trim()]).toEqual([
       2,
-      `t3d new ${good} --dir ${dir}`,
+      `bun run t3d new ${good} --dir ${dir}`,
     ]);
   }
 });
@@ -57,7 +57,7 @@ it('writes a dossier and a recipe whose every LOD passes QA as it is', async () 
   expect(r.code).toBe(0);
   const { data } = JSON.parse(r.stdout) as { data: { recipe: string; next: string } };
   expect(data.recipe).toBe(join(dir, 'oil_drum', 'oil_drum.ts'));
-  expect(data.next).toBe(`t3d build ${data.recipe}`);
+  expect(data.next).toBe(`bun run t3d build ${data.recipe}`);
   expect(await Bun.file(join(dir, 'oil_drum', 'README.md')).text()).toContain('# Oil drum');
   expect(await Bun.file(data.recipe).text()).toBe(starter('oil_drum'));
   const asset = await loaded('oil_drum');
@@ -65,6 +65,22 @@ it('writes a dossier and a recipe whose every LOD passes QA as it is', async () 
   expect(qaOf(asset, lods)).toEqual([]);
   const tris = lods.map((l) => l.parts.reduce((n, p) => n + (p.mesh?.indices.length ?? 0) / 3, 0));
   expect((tris[0] ?? 0) > (tris[2] ?? 0)).toBe(true);
+});
+
+it('writes code that passes this repository’s lint as it is', () => {
+  const root = join(import.meta.dir, '../..');
+  for (const name of ['tin', 'box', 'street_lamp_with_a_long_name']) {
+    const p = Bun.spawnSync(
+      [
+        'node_modules/.bin/biome',
+        'check',
+        '--write',
+        `--stdin-file-path=recipes/${name}/${name}.ts`,
+      ],
+      { cwd: root, stdin: Buffer.from(starter(name)) },
+    );
+    expect(p.stdout.toString()).toBe(starter(name)); // nothing to put right
+  }
 });
 
 it('keeps a dossier written first, and never overwrites a recipe', async () => {

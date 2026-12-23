@@ -21,9 +21,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    136690,
-    29900,
-    3804
+    137178,
+    29732,
+    3786
   ],
   "drawCalls": [
     4,
@@ -273,27 +273,27 @@
   "hitboxes": [
     {
       "bone": "spine_1",
-      "radius": 0.216364,
+      "radius": 0.214023,
       "height": 0,
-      "coverage": 0.9756
+      "coverage": 0.9729
     },
     {
       "bone": "spine_2",
-      "radius": 0.266227,
-      "height": 0.225574,
-      "coverage": 0.9888
+      "radius": 0.26697,
+      "height": 0.225337,
+      "coverage": 0.9902
     },
     {
       "bone": "scapula_l",
-      "radius": 0.051738,
-      "height": 0.088535,
-      "coverage": 0.9604
+      "radius": 0.053304,
+      "height": 0.088075,
+      "coverage": 0.9612
     },
     {
       "bone": "scapula_r",
-      "radius": 0.05121,
-      "height": 0.096975,
-      "coverage": 0.9694
+      "radius": 0.048698,
+      "height": 0.099906,
+      "coverage": 0.95
     },
     {
       "bone": "neck_0",
@@ -303,15 +303,15 @@
     },
     {
       "bone": "neck_1",
-      "radius": 0.130988,
-      "height": 0.03241,
-      "coverage": 0.9788
+      "radius": 0.131008,
+      "height": 0.032391,
+      "coverage": 0.9793
     },
     {
       "bone": "head",
-      "radius": 0.092746,
-      "height": 0.076044,
-      "coverage": 0.9547
+      "radius": 0.092677,
+      "height": 0.078152,
+      "coverage": 0.9551
     },
     {
       "bone": "jaw",
@@ -321,75 +321,75 @@
     },
     {
       "bone": "tail_0",
-      "radius": 0.034731,
-      "height": 0.001557,
+      "radius": 0.034983,
+      "height": 0.000209,
       "coverage": 0.9667
     },
     {
       "bone": "tail_4",
-      "radius": 0.036562,
-      "height": 0.013863,
-      "coverage": 0.9677
+      "radius": 0.037316,
+      "height": 0.013387,
+      "coverage": 0.9844
     },
     {
       "bone": "fore_l_1",
-      "radius": 0.06133,
-      "height": 0.087157,
-      "coverage": 0.9805
+      "radius": 0.061484,
+      "height": 0.087212,
+      "coverage": 0.9688
     },
     {
       "bone": "fore_l_3",
-      "radius": 0.042397,
-      "height": 0.001622,
-      "coverage": 0.9678
+      "radius": 0.041047,
+      "height": 0.004832,
+      "coverage": 0.9745
     },
     {
       "bone": "fore_r_1",
-      "radius": 0.058572,
-      "height": 0.096231,
-      "coverage": 0.9544
+      "radius": 0.057494,
+      "height": 0.093159,
+      "coverage": 0.959
     },
     {
       "bone": "fore_r_3",
-      "radius": 0.040535,
-      "height": 0.003602,
-      "coverage": 0.9822
+      "radius": 0.040218,
+      "height": 0.005661,
+      "coverage": 0.9845
     },
     {
       "bone": "hind_l_1",
-      "radius": 0.059131,
-      "height": 0.029529,
-      "coverage": 0.9865
+      "radius": 0.063716,
+      "height": 0.051072,
+      "coverage": 0.9508
     },
     {
       "bone": "hind_l_2",
-      "radius": 0.032815,
-      "height": 0.035206,
-      "coverage": 0.9548
+      "radius": 0.034313,
+      "height": 0.033394,
+      "coverage": 0.9736
     },
     {
       "bone": "hind_l_3",
-      "radius": 0.04088,
-      "height": 0.014048,
-      "coverage": 0.9703
+      "radius": 0.040541,
+      "height": 0.014303,
+      "coverage": 0.9748
     },
     {
       "bone": "hind_r_1",
-      "radius": 0.055713,
-      "height": 0.027114,
-      "coverage": 0.9514
+      "radius": 0.063566,
+      "height": 0.049419,
+      "coverage": 0.9795
     },
     {
       "bone": "hind_r_2",
-      "radius": 0.0332,
-      "height": 0.034788,
-      "coverage": 0.9816
+      "radius": 0.032609,
+      "height": 0.035296,
+      "coverage": 0.9548
     },
     {
       "bone": "hind_r_3",
-      "radius": 0.04038,
-      "height": 0.014548,
-      "coverage": 0.9792
+      "radius": 0.040206,
+      "height": 0.014638,
+      "coverage": 0.9839
     },
     {
       "bone": "ear_l",
@@ -405,75 +405,75 @@
     },
     {
       "bone": "fore_l_0_mid",
-      "radius": 0.029924,
-      "height": 0.057945,
-      "coverage": 0.9655
+      "radius": 0.032629,
+      "height": 0.056173,
+      "coverage": 0.9677
     },
     {
       "bone": "fore_l_1_mid",
-      "radius": 0.091217,
-      "height": 0.008849,
-      "coverage": 0.966
+      "radius": 0.0896,
+      "height": 0.011352,
+      "coverage": 0.9658
     },
     {
       "bone": "fore_l_2_mid",
-      "radius": 0.042794,
-      "height": 0.071587,
-      "coverage": 0.9921
+      "radius": 0.042971,
+      "height": 0.068705,
+      "coverage": 0.9892
     },
     {
       "bone": "fore_r_0_mid",
-      "radius": 0.031088,
-      "height": 0.051811,
-      "coverage": 0.9667
+      "radius": 0.033028,
+      "height": 0.052173,
+      "coverage": 0.9643
     },
     {
       "bone": "fore_r_1_mid",
-      "radius": 0.088565,
-      "height": 0.01084,
-      "coverage": 0.9592
+      "radius": 0.087977,
+      "height": 0.011506,
+      "coverage": 0.9589
     },
     {
       "bone": "fore_r_2_mid",
-      "radius": 0.040099,
-      "height": 0.074688,
+      "radius": 0.040625,
+      "height": 0.07329,
       "coverage": 0.9942
     },
     {
       "bone": "hind_l_0_mid",
-      "radius": 0.081753,
-      "height": 0.185662,
-      "coverage": 0.9535
+      "radius": 0.082093,
+      "height": 0.161706,
+      "coverage": 0.9545
     },
     {
       "bone": "hind_l_1_mid",
-      "radius": 0.112603,
-      "height": 0.040064,
-      "coverage": 0.9596
+      "radius": 0.098657,
+      "height": 0.052483,
+      "coverage": 0.9635
     },
     {
       "bone": "hind_l_2_mid",
-      "radius": 0.045796,
-      "height": 0.064076,
-      "coverage": 0.973
+      "radius": 0.044736,
+      "height": 0.064002,
+      "coverage": 0.9671
     },
     {
       "bone": "hind_r_0_mid",
-      "radius": 0.087545,
-      "height": 0.154062,
-      "coverage": 0.9535
+      "radius": 0.087932,
+      "height": 0.153985,
+      "coverage": 0.9542
     },
     {
       "bone": "hind_r_1_mid",
-      "radius": 0.109058,
-      "height": 0.046602,
-      "coverage": 0.9579
+      "radius": 0.091843,
+      "height": 0.063653,
+      "coverage": 0.9517
     },
     {
       "bone": "hind_r_2_mid",
-      "radius": 0.047416,
-      "height": 0.06643,
-      "coverage": 0.9737
+      "radius": 0.045118,
+      "height": 0.075778,
+      "coverage": 0.9557
     }
   ],
   "real": {

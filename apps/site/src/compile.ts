@@ -16,7 +16,8 @@ import type {
   SheetSize,
   Target,
 } from './compile-protocol.ts';
-import { WorkerPool } from './worker-pool.ts';
+import { ReadyMade } from './ready-made.ts';
+import { CancelledError, WorkerPool } from './worker-pool.ts';
 
 export type {
   AssetInfo,
@@ -37,8 +38,11 @@ const pool = new WorkerPool();
 
 /** GLBs kept for a revisit or a download, least recent out: LOD0 of a heavy asset is over 30 MB. */
 const builds = new ByteCache<BuildResult>(96 * 1024 * 1024, (b) => b.glb.byteLength);
-/** Pool job ids of the builds still running, by cache key. */
-const running = new Map<string, number>();
+/** How to stop each build still running, by cache key. */
+const running = new Map<string, () => void>();
+const readyMade = new ReadyMade(import.meta.env.BASE_URL);
+/** The materials of the ready-made ones shown, by cache key: the worker has not compiled those. */
+const materials = new Map<string, readonly string[]>();
 
 /** Cache key: asset names are unique, so the entry file is not part of the identity. */
 const targetKey = (t: Target): string =>
@@ -78,26 +82,44 @@ const sheets = new ByteCache<Sheet>(
  * per asset and size while it stays cached). Without `of`, the built-ins only.
  */
 export const trimSheet = (size: SheetSize, of?: BuildRequest): Promise<Sheet> =>
-  sheets.get(
-    `${size}|${of ? `${targetKey(of.target)}@${of.lod}` : ''}`,
-    () => ask({ sheet: true, size, ...(of ? { of } : {}) }) as Promise<Sheet>,
-  );
+  sheets.get(`${size}|${of ? `${targetKey(of.target)}@${of.lod}` : ''}`, () => {
+    const known = of && materials.get(keyOf(of));
+    return ask({
+      sheet: true,
+      size,
+      ...(of ? { of } : {}),
+      ...(known ? { materials: known } : {}),
+    }) as Promise<Sheet>;
+  });
 
-/** Compile in the worker. Recent results are cached per request: asking twice costs nothing. */
+/** Whether the view was built when the site was published: it is there as soon as it is fetched. */
+export const isReady = (request: BuildRequest): Promise<boolean> => readyMade.has(request);
+
+/** The ready-made view, else what the worker compiles. Recent results are cached per request: asking
+ *  twice costs nothing. */
 export function build(request: BuildRequest): Promise<BuildResult> {
   const key = keyOf(request);
-  return builds.get(key, () => {
-    const { id, answer } = pool.ask({ request });
-    running.set(key, id);
-    return (answer as Promise<BuildResult>).finally(() => running.delete(key));
+  return builds.get(key, async () => {
+    const left = new AbortController();
+    running.set(key, () => left.abort());
+    try {
+      const ready = await readyMade.get(request, left.signal);
+      if (left.signal.aborted) throw new CancelledError();
+      if (ready) {
+        materials.set(key, ready.materials);
+        return ready;
+      }
+      const { id, answer } = pool.ask({ request });
+      running.set(key, () => pool.cancel(id));
+      return (await answer) as BuildResult;
+    } finally {
+      running.delete(key);
+    }
   });
 }
 
-/** Stop a build still running in the pool (its promise rejects with `CancelledError`). */
-export function cancelBuild(request: BuildRequest): void {
-  const id = running.get(keyOf(request));
-  if (id !== undefined) pool.cancel(id);
-}
+/** Stop a build still running (its promise rejects with `CancelledError`). */
+export const cancelBuild = (request: BuildRequest): void => running.get(keyOf(request))?.();
 
 /**
  * A recipe build request: the asset `name` of the entry module `file` (e.g. `dragon/dragon.ts`);

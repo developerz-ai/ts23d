@@ -167,6 +167,7 @@ function webSector(
       }),
     );
   const [top, under] = [layer(true), layer(false)];
+  const above = new Set(top.flat());
   const posOf = new Map<number, Vec3>();
   const noteLayer = (ids: number[][], up: boolean): void => {
     ids.forEach((row, i) => {
@@ -178,31 +179,20 @@ function webSector(
   };
   noteLayer(top, true);
   noteLayer(under, false);
-  const normalOf = new Map<number, Vec3>();
-  top.forEach((row, i) => {
-    row.forEach((id, j) => {
-      normalOf.set(id, normalAt(i, j));
-    });
-  });
-  under.forEach((row, i) => {
-    row.forEach((id, j) => {
-      normalOf.set(id, v.mul(normalAt(i, j), -1));
-    });
-  });
   /** One triangle in the grid's own order, the whole sector turned at once: judged one by one by a
    *  vertex normal, those on a steep fold or on the free edge faced inward, and an engine drops them.
    *  `flat` gives it its own facet. */
   const face = (p: number, i: number, j: number): void => {
     const [q, r] = sign > 0 ? [j, i] : [i, j];
     const [a, b, c] = [posOf.get(p), posOf.get(q), posOf.get(r)];
-    const n = normalOf.get(p);
-    if (!a || !b || !c || !n) return;
+    if (!a || !b || !c) return;
     if (!flat) {
       tb.tri(p, q, r);
       return;
     }
     const f = v.norm(v.cross(v.sub(b, a), v.sub(c, a)));
-    const color = skinAt(a, v.dot(n, normalAt(0, 0)) > 0, 0.5);
+    // By its layer: beside the normal at the corner a top face down the fold looks like the underside.
+    const color = skinAt(a, above.has(p), 0.5);
     const [x, y, z] = [a, b, c].map((pos) => tb.vertex({ p: pos, n: f, uv: [0, 0], color }));
     tb.tri(x ?? 0, y ?? 0, z ?? 0);
   };

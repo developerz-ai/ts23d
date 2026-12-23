@@ -147,3 +147,26 @@ export function uncovered(lod: Lod, m: Mesh, z: number): Mesh {
   }
   return { ...m, indices: Uint32Array.from(kept) };
 }
+
+/** What is left of the far plates' tone under the mud, the rain runs and the dust that near have corners
+ *  to lie on: by part, red, green and blue. */
+const FAR_TONE: Readonly<Record<string, Vec3>> = {
+  hull: [0.78, 0.73, 0.68],
+  prow: [0.66, 0.56, 0.46],
+  skirts: [0.7, 0.58, 0.45],
+};
+/** The tail under the two stacks, black with their soot near. */
+const SOOTED: Vec3 = [0.06, 0.052, 0.045];
+
+/** A far plate of the hull as dirty as it is near: fouled all over, its faces that look astern sooted. */
+export function fouled(name: string, m: Mesh): Mesh {
+  const tone = FAR_TONE[name];
+  if (!tone) return m;
+  const colors = m.colors.map((c, i) => {
+    const k = i % 3;
+    const v = i - k;
+    const fallen = name === 'hull' && (m.normals[v] ?? 0) < -0.5 ? 0.85 : 0;
+    return c * (tone[k] ?? 1) * (1 - fallen) + (SOOTED[k] ?? 0) * fallen;
+  });
+  return { ...m, colors };
+}

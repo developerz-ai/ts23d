@@ -46,6 +46,9 @@ shorter so the overall length holds: the gun stands 2.1 m ahead of the trunnion 
 (0.40), inside the light-tank range of the AFV playbook examples.
 
 ## LOD and draws
+LOD2's plates have corners at the fender line only, nothing for mud, rain runs or soot to lie on: `fouled`
+(`hull.ts`) puts their mean into the plates' own tone and blackens the tail.
+
 30.0k / 7.8k / 600 triangles (the team-plate wear and its cut chip borders cost ~2.3k / 0.2k). LOD2 is a closed ribbon of 18 slabs a side (`../_lib/tracks/far-belt.ts`) before a dark sheet, with all seven wheels in
 it as two-polygon discs (dark eight-sided tyre, six-sided slate disc with the near dish's mean
 mud: 10 triangles), a skirt strip a side and two amber hexagons where the headlamps are (plain

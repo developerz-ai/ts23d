@@ -4,13 +4,15 @@
 
 import type { Mesh, SculptEdit, Vec3 } from '@developerz.ai/ts23d';
 import { place } from '@developerz.ai/ts23d';
-import { spline, v3 } from '../_lib/creature/curve.ts';
+import { arcT, pointAt, spline, v3 } from '../_lib/creature/curve.ts';
 import { tubeMesh } from '../_lib/creature/lowpoly.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { type SkinNode, skin } from '../_lib/creature/skin.ts';
+import { facePainted } from '../_lib/surface/face-paint.ts';
 import { tailPaint } from './coat.ts';
 import { C } from './palette.ts';
 import { SK } from './skeleton.ts';
+import { farTailBands, TAIL_TIP } from './stripes.ts';
 
 /** Pivot where the tail hangs from the body. */
 export const TAIL_PIVOT: Vec3 = SK.tailRoot;
@@ -54,14 +56,50 @@ export function tailEdits(lod: number): SculptEdit[] {
 
 export const TAIL_RES = [0.011, 0.025, 0.05] as const;
 
+/** Sides of the far tail. */
+const SIDES = 6;
+
+/** The far tail: a ring at either edge of each dark band and none between, so every stretch between two
+ *  rings is one colour, band or coat. (A colour a ring blended them all to a brown.) */
+function farTail(): Mesh {
+  const path = tailPath(8);
+  const ts = arcT(path);
+  // The share of the real tail at a share of the path, whose first span is inside the stump.
+  const inside = ts[8] ?? 0;
+  const at = (t: number): SkinNode => ({
+    at: pointAt(path, inside + t * (1 - inside)),
+    r: tailRadius(t),
+  });
+  const edges = farTailBands().flatMap(({ t, w }) => [t - w, t + w]);
+  const nodes: SkinNode[] = [
+    { at: path[0] ?? TAIL_PIVOT, r: tailRadius(0) },
+    ...edges.map(at),
+    at(TAIL_TIP),
+    at(0.96),
+    at(1),
+  ];
+  const tube = tubeMesh(nodes, { sides: SIDES, colors: C.orange });
+  const paint = tailPaint(2);
+  return facePainted(tube, (_, corners) => {
+    const mid = v3.mul(
+      corners.reduce(
+        (s, i): Vec3 =>
+          v3.add(
+            s,
+            [0, 1, 2].map((k) => tube.positions[i * 3 + k] ?? 0) as [number, number, number],
+          ),
+        [0, 0, 0] as Vec3,
+      ),
+      1 / 3,
+    );
+    return paint(mid, C.orange);
+  });
+}
+
 /** The tail about its pivot. */
 export function tailMesh(lod: 0 | 1 | 2): Mesh {
   const back: Vec3 = [-TAIL_PIVOT[0], -TAIL_PIVOT[1], -TAIL_PIVOT[2]];
-  if (lod === 2) {
-    const ns = nodes(2);
-    const colors = ns.map((nd) => tailPaint(2)(nd.at, C.orange));
-    return place(tubeMesh(ns, { sides: 6, colors }), { at: back });
-  }
+  if (lod === 2) return place(farTail(), { at: back });
   const m = sculptPart({
     edits: tailEdits(lod),
     res: TAIL_RES[lod],

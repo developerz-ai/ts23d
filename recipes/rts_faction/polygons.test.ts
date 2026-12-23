@@ -2,7 +2,8 @@
 // (1.5 × the crust's light) along every side of every hexagon, and read as a cartoon.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, defineAsset, dmath, hex, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { defineAsset, dmath, hex, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { CREST, cracks, type Field, ridges, shown } from './polygons.ts';
 
 const PLATE = { x0: 0, x1: 24, y0: 0, y1: 24 } as const;
@@ -25,7 +26,7 @@ function net(o: { taken?: Field; buried?: Field } = {}, lod: 0 | 1 = 0): { m: Me
       out.push({ m, all });
     },
   });
-  compile(flat, { lod });
+  compiled(flat, lod);
   const [built] = out;
   if (!built) throw new Error('no ridges built');
   return built;

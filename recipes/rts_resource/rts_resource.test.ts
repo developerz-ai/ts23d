@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   createRng,
   cross,
   cylinder,
@@ -19,6 +18,7 @@ import {
   sub,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { HULL_ENAMEL, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
 import { HULL_RAINED } from '../_lib/hull/rained.ts';
 import { brokenBlock } from '../_lib/rts/facets.ts';
@@ -189,7 +189,7 @@ describe('what stands in the ground', () => {
     it(`${asset.name}: the crystals shade flat where they stand, at every LOD`, () => {
       for (const lod of LODS) {
         const name = asset === rts_resource ? 'crystals' : 'crystal_stubs';
-        const m = compile(asset, { lod }).parts.find((p) => p.name === name)?.mesh;
+        const m = compiled(asset, lod).parts.find((p) => p.name === name)?.mesh;
         if (!m) throw new Error(`no ${name}`);
         expect(roundness(m)).toBeLessThan(1);
       }
@@ -200,7 +200,7 @@ describe('far rubble', () => {
   for (const asset of [rts_resource, rts_resource_depleted])
     it(`${asset.name}: LOD2 spoil lies low, like the near heap`, () => {
       const top = (lod: Lod): number => {
-        const m = compile(asset, { lod }).parts.find((p) => p.name === 'spoil')?.mesh;
+        const m = compiled(asset, lod).parts.find((p) => p.name === 'spoil')?.mesh;
         if (!m || m.indices.length === 0) throw new Error(`no spoil at LOD${lod}`);
         const p = m.positions;
         return Math.max(...Array.from({ length: p.length / 3 }, (_, i) => p[i * 3 + 2] ?? 0));
@@ -241,7 +241,7 @@ describe('far rock value', () => {
   for (const asset of [rts_resource, rts_resource_depleted])
     it(`${asset.name}: LOD2 rock keeps the LOD0 rock's mean value (±15 %)`, () => {
       const rock = (lod: 0 | 2): Mesh => {
-        const m = compile(asset, { lod }).parts.find((p) => p.name === 'rock')?.mesh;
+        const m = compiled(asset, lod).parts.find((p) => p.name === 'rock')?.mesh;
         if (!m) throw new Error('no rock part');
         return m;
       };
@@ -255,7 +255,7 @@ describe('the slabs up close', () => {
   // One row of the library's concrete lay stretched over a slab: 8 texels a metre, blurred streaks.
   for (const asset of [rts_resource, rts_resource_depleted])
     it(`${asset.name}: the rock is painted with over 45 texels a metre`, () => {
-      const m = compile(asset, { lod: 0 }).parts.find((p) => p.name === 'rock')?.mesh;
+      const m = compiled(asset, 0).parts.find((p) => p.name === 'rock')?.mesh;
       if (!m) throw new Error('no rock');
       expect(texelsPerMetre(m)).toBeGreaterThan(45);
     });
@@ -350,7 +350,7 @@ describe('beside the rest of its faction', () => {
   });
 
   it('compiles in the faction scene at every LOD', () => {
-    for (const lod of LODS) expect(() => compile(rts_faction, { lod })).not.toThrow();
+    for (const lod of LODS) expect(() => compiled(rts_faction, lod)).not.toThrow();
   }, 60_000);
 });
 
@@ -360,7 +360,7 @@ describe('the far deposit', () => {
   it('keeps the core under the slabs at every LOD', () => {
     for (const asset of [rts_resource, rts_resource_depleted])
       for (const lod of LODS) {
-        const m = compile(asset, { lod }).parts.find((p) => p.name === 'rock')?.mesh;
+        const m = compiled(asset, lod).parts.find((p) => p.name === 'rock')?.mesh;
         if (!m) throw new Error('no rock');
         const [core, ...slabs] = pieces(triangles(m));
         if (!core) throw new Error('no core');
@@ -383,7 +383,7 @@ describe('the crystals', () => {
       [rts_resource_depleted, 'crystal_stubs'],
     ] as const)
       for (const lod of LODS) {
-        const part = compile(asset, { lod }).parts.find((p) => p.name === name);
+        const part = compiled(asset, lod).parts.find((p) => p.name === name);
         expect(part?.surface ?? 'opaque').toBe('opaque');
         const m = part?.mesh;
         if (!m) throw new Error('no crystals');

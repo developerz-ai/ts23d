@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CompiledAsset,
-  compile,
   defineAsset,
   dmath,
   type Mesh,
@@ -12,7 +11,7 @@ import {
   tree,
   treeReal,
 } from '@developerz.ai/ts23d';
-import { silhouetteReads } from '@developerz.ai/ts23d/testing';
+import { compiled, silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { crownCover } from '../_lib/trees/cover.ts';
 import { cellLeft, stripLeft } from '../_lib/trees/engine-mips.ts';
 import { drawnOut, grainShare } from '../_lib/trees/grain.ts';
@@ -29,7 +28,7 @@ const kindPine = defineAsset({
     tree(ctx, { species: 'pine', ...size });
   },
 });
-const lods = ([0, 1, 2] as const).map((lod) => compile(pine, { lod }));
+const lods = ([0, 1, 2] as const).map((lod) => compiled(pine, lod));
 const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
   const m = c?.parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no part '${name}'`);
@@ -38,7 +37,7 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
 
 describe('pine crown', () => {
   it("the kind's pine fails: hollow, too few needles over a quarter of its crown", () => {
-    expect(crownCover(compile(kindPine, { lod: 0 }))).toBeLessThan(0.75);
+    expect(crownCover(compiled(kindPine, 0))).toBeLessThan(0.75);
   }, 60_000);
 
   for (const lod of [0, 1, 2] as const)

@@ -15,6 +15,7 @@ import {
   sheetFor,
   stripRect,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { uprightShare } from './grain.ts';
 import { LANES, LONG_BOARDS, staved } from './long-boards.ts';
 
@@ -55,7 +56,7 @@ function ends(strip: StripId, boards: number): number {
     budget: { triangles: [20, 20, 20] },
     build: (ctx) => ctx.part('row', box({ size: [1, 1, 0.1], color: [1, 1, 1], strip })),
   });
-  const sheet = sheetFor([compile(asset, { lod: 0 })], { ...DEFAULT_SHEET, size: 2048 });
+  const sheet = sheetFor([compiled(asset, 0)], { ...DEFAULT_SHEET, size: 2048 });
   const rect = compileRect(strip);
   const [y0, y1] = [rect.v0 * sheet.size, rect.v1 * sheet.size];
   const pad = (y1 - y0) / 8;

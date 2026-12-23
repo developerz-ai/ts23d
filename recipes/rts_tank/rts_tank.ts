@@ -64,7 +64,7 @@ import {
 import { boltSide } from './bolt.ts';
 import { hullDressing, turretBolts } from './dressing.ts';
 import { gun, housing, MUZZLE } from './gun.ts';
-import { DECK, fenderUndersides, SOLE, uncovered, upperHull } from './hull.ts';
+import { DECK, fenderUndersides, fouled, SOLE, uncovered, upperHull } from './hull.ts';
 import { STEEL_STRIP, STEEL_TINT } from './metal.ts';
 import { type Add, runningGear, TRACK_W, TRACK_Y } from './running.ts';
 
@@ -156,6 +156,16 @@ function farChevron(at: Vec3, len: number, span: number, arm: number): Mesh {
   );
 }
 
+/** `m` without its upright faces that look astern. */
+function facingAhead(m: Mesh): Mesh {
+  const kept: number[] = [];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const tri = [...m.indices.slice(t, t + 3)];
+    if ((m.normals[(tri[0] ?? 0) * 3] ?? 0) > -0.5) kept.push(...tri);
+  }
+  return { ...m, indices: Uint32Array.from(kept) };
+}
+
 function hull(add: Add, lod: Lod): void {
   // Lower hull between the tracks; the upper one closes it, so far off it has no lid. It closes the
   // upper one in turn, whose underside is open: up to the nose plate's foot, or one looks in there.
@@ -187,7 +197,8 @@ function hull(add: Add, lod: Lod): void {
     centred: false,
     color: BONE_DARK,
   });
-  add('prow', place(prow, { at: [0, 0, 0.66] }));
+  // Far, without the two faces it turns to the hull: they pay for the fenders' undersides.
+  add('prow', place(lod === 2 ? facingAhead(prow) : prow, { at: [0, 0, 0.66] }));
   // Engine deck: one big team panel behind the turret (outside its swept circle).
   // Team marks sit 8 mm proud of the deck: under the turret's swept circle, never z-fighting.
   const panel = pebble(lod, [0.7, 1.9, 0.05], [-1.88, 0, DECK - 0.042], TEAM);
@@ -267,6 +278,7 @@ function hull(add: Add, lod: Lod): void {
         ),
       ),
     );
+    add('fender_soles', fenderUndersides(BELLY, SLATE));
     return;
   }
   const detail: Mesh[] = [fenderUndersides(BELLY, SLATE)];
@@ -568,8 +580,8 @@ export const rts_tank = defineAsset({
       // is bare and stays black in every livery); lenses glow; other team plates stay clean here.
       if (name === 'deck_panel') return grade(painted, { soot });
       if (opts?.paint !== undefined || name === 'headlamps' || name === 'sensor') return painted;
-      if (HULL_SPACE.test(name))
-        return grade(painted, {
+      if (HULL_SPACE.test(name)) {
+        const graded = grade(painted, {
           // Far: the hull's only corners are at the fender line, so the band ends under them
           // (the skirt strip and the prow carry the mud, as up close) instead of browning the side.
           mud: lod === 2 ? 0.98 : 1.22,
@@ -578,6 +590,8 @@ export const rts_tank = defineAsset({
           dust: 0.5,
           soot,
         });
+        return lod === 2 ? fouled(name, graded) : graded;
+      }
       // The turret rides high: dust on what faces the sky, no mud. Its bolt heads are rubbed bright.
       if (opts?.parent === 'turret' && name !== 'turret_bolts')
         return grade(painted, { at: [TURRET_X, 0, DECK + 0.005], dust: 0.5 });

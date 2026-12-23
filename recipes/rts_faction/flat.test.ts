@@ -3,16 +3,8 @@
 // rim drawn at its own steps left the sheet's edge in the air.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  defineAsset,
-  type Lod,
-  type Mesh,
-  merge,
-  tiled,
-  valueNoise,
-} from '@developerz.ai/ts23d';
-import { assertClosed, assertManifold } from '@developerz.ai/ts23d/testing';
+import { defineAsset, type Lod, type Mesh, merge, tiled, valueNoise } from '@developerz.ai/ts23d';
+import { assertClosed, assertManifold, compiled } from '@developerz.ai/ts23d/testing';
 import { drift } from './drifts.ts';
 import { brokenPlate, PLATE, ragged, SALT, sheet } from './flat.ts';
 import { DRIFTS, taken } from './ground.ts';
@@ -78,7 +70,7 @@ describe('salt flat', () => {
         ctx.part('slab', m);
       },
     });
-    compile(asset, { lod });
+    compiled(asset, lod);
     return m ?? merge([]);
   };
 
@@ -117,7 +109,7 @@ describe('salt flat', () => {
         ctx.part('bank', m);
       },
     });
-    compile(bank, { lod: 0 });
+    compiled(bank, 0);
     expect(m && faceDown(m)).toBe(0);
   });
 });

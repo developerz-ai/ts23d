@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>74k / 20k / 3.51k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
+| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>73.2k / 20k / 3.51k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -90,7 +90,7 @@ dark mass cards under narrow clumped locks 1.8 cm across in tones 0.8–1.04 of 
 colour, so the fall reads as a mass of straight strands; the longest lock is 24.5 cm, to the shoulders); the skin's detail is the shared tiling pore strip
 (`pores: true`: true-scale pores and micro-relief; `complexion: { freckles: 0.85, fine: true }`: freckles gathered over the bridge and cheekbones on `face_skin_freckled`, the coarse pores only on the nose and the cheeks' centres, the clear strip `face_skin_clear` elsewhere, D520; a glossier T-zone, fine thin skin and lines round the eyes, wet lips; `translucent`: thin ear rims and tips painted a red-orange glow, D522) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a
 per-face texture. The crown's
-short locks end in dark tips, and a shallow shade lies under each cheekbone.
+short locks end in dark tips against the sky, on the side turned from the light.
 
 ## Triangle budget (As of 2026-12-22)
 Over the bust band of 60k / 12k / 1.5k at every LOD (the preview has the counts). The head is one sculpt, with finer boxes only round the eyes, ears and mouth.

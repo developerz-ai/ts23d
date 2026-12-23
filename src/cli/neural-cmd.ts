@@ -26,6 +26,7 @@ import { absentInputNotice, absentInputs } from './neural-local.ts';
 import { type SpendGuard, spendGuard } from './neural-spend.ts';
 import { loadNeuralEntries, neuralDirOf } from './neural-store.ts';
 import { envelope, printError } from './report.ts';
+import { runnable } from './runnable.ts';
 import { unknownWord } from './suggest.ts';
 
 export interface ListedModel {
@@ -284,7 +285,8 @@ export async function neuralMain(
             `${f.cached ? '=' : '+'} ${r.recipe} ${f.task} ${f.model} → ${f.dir}${f.absent ? ' (local output, not on this machine)' : ''}${f.warning ? `\n  ! ${f.warning}` : ''}`,
           );
         for (const n of r.notices) console.log(`notice: ${n}`);
-        for (const m of r.missing) console.log(`T3D_NEURAL_MISSING: ${m.message}\n  fix: ${m.fix}`);
+        for (const m of r.missing)
+          console.log(`T3D_NEURAL_MISSING: ${m.message}\n  fix: ${runnable(m.fix)}`);
         if (r.filled.length === 0 && r.missing.length === 0)
           console.log(`${r.recipe}: asks for no neural outputs`);
       }

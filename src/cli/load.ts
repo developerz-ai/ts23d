@@ -84,7 +84,7 @@ export async function loadAssets(file: string): Promise<Asset[]> {
     const near = nearestRecipe(file);
     throw new Ts23dError('T3D_RECIPE_NOT_FOUND', {
       cause: `no recipe file at ${file}${resolve(file) === file ? '' : ` (${resolve(file)})`}`,
-      fix: `${near ? `did you mean ${near}? ` : 'check the path: '}recipes are <folder>/<name>/<name>.ts — recipes/ in the ts23d repo, assets/ in a t3d init project (ts23d/ for Unity); t3d list <folder> lists every recipe in it`,
+      fix: `${near ? `did you mean ${near}? ` : 'check the path: '}recipes are <folder>/<name>/<name>.ts — recipes/ in the ts23d repo, assets/ in your project (ts23d/ for Unity); t3d list <folder> lists every recipe in it`,
     });
   }
   let mod: Record<string, unknown>;

@@ -1,20 +1,23 @@
 // The grey wolf's season outdoors (`Wild`, recipes/_lib/creature/wild.ts): thaw mud, wet fur,
-// matted flanks, bite scars, the LOD2 colour blocks, the coat card layers and the face's velvet.
+// matted flanks, bite scars, the far saddle, the coat card layers and the face's velvet.
 
 import { hex, type Vec3 } from '@developerz.ai/ts23d';
-import { farOutline, farShade } from '../_lib/creature/far-locks.ts';
+import { farOutline } from '../_lib/creature/far-locks.ts';
+import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { faceFur } from '../_lib/creature/wild-head.ts';
 import { legHair } from '../_lib/creature/wild-legs.ts';
 import { grizzle, mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
 import { WOLF } from '../_lib/creature/wolf-spec.ts';
+import { WOLF_MATCH } from './match.ts';
 
 /**
  * The wolf's season outdoors: thaw mud caked on the paws and splashed up the cannons, wet darker
  * fur to the hocks and under the belly, the flank and breeches matted into clumps, the coat parted
- * over an old bite across the right shoulder. At LOD2 the coarse cells lose the saddle: it is painted back as one dark block.
+ * over an old bite across the right shoulder.
  */
 export const WOLF_WILD: Wild = {
+  match: WOLF_MATCH,
   wear: (info) => {
     const H = info.bones.height;
     const fore = info.bones.legs.find((l) => l.name === 'fore');
@@ -97,74 +100,23 @@ export const WOLF_WILD: Wild = {
       ],
     };
   },
+  // Two marks the far mesh loses. The saddle's edge: the kind paints it hair by hair, and evened out over
+  // cells of 5 cm it runs down to a haze over the hip. And the dark line down the front of the forelegs:
+  // the kind colours a far leg a ring at a time, as its outer face is, and the wolf came on pale legs.
   base: (info) => {
     const H = info.bones.height;
-    const col = WOLF.colours;
-    const [back, belly, legs] = [col.back ?? col.coat, col.belly ?? col.coat, col.legs ?? col.coat];
-    // The tail chain (its paint and dark tip stay): a cut at the rump's x also handed the back of
-    // the thighs the sculpt's pale tawny, a flat pale slab on the far hip (D482).
-    const tail = info.bones.tail;
-    const girth = Math.max(...tail.map((t) => t.r), 0.01);
-    const near = nearChain(
-      tail.map((t) => t.at),
-      girth * 1.6,
-    );
-    const root = info.bones.tailRoot[0];
-    // Behind the root and inside the tail's own girth, not the buttocks either side of it.
-    const onTail = (p: Vec3): number =>
-      near(p) * smooth(root, root - 0.04, p[0]) * smooth(girth * 1.1, girth * 0.7, Math.abs(p[1]));
-    // The near coat's value under its cards and locks: the far mesh has neither, so its blocks
-    // are painted at the shade the LOD0 coat reads at (a plain `coat` read pale tan at the switch).
-    const shade = (c: Vec3, k: number): Vec3 => [c[0] * k, c[1] * k, c[2] * k];
-    const fx = info.bones.legs.find((l) => l.name === 'fore')?.joints[0]?.[0] ?? 0.38;
-    const under = farShade(H, 0.42);
-    return ({ p, n, c, lod, part }) => {
-      // The near face is greyed by the grizzled cards over it.
-      if (lod === 2 && part === 'head') return shade(c, 0.8);
-      if (lod !== 2 || part !== 'body') return c;
-      // The far mesh's cells are 6 cm: the sculpt's per-vertex grizzle and cavity tone land on
-      // it as checkers. Its coat is painted as the animal's blocks instead: the dark grizzled
-      // saddle over the back and down the upper flanks, the shaded tawny lower flanks, the cream
-      // underside and chest, the legs darkening to the mud on the paws.
-      // The saddle: the near coat's dark grizzle (back × 0.42) over the back and the top of the
-      // flanks, the same reach as at LOD0. Below it the tawny flank and thigh at the shade the near
-      // cards give them.
-      let k = mix(
-        shade(col.coat, 0.56),
-        shade(back, 0.42),
-        smooth(-0.3, 0.45, n[2]) * smooth(H * 0.55, H * 0.78, p[2]),
-      );
-      // The cream underside, shaded as the near belly fringe reads (× 0.7 the far groin and inner
-      // thighs, flat cells facing down and back, read as a pale slab behind the hip).
-      k = mix(k, shade(belly, 0.5), smooth(-0.35, -0.8, n[2]) * smooth(H * 0.36, H * 0.5, p[2]));
-      // The cream chest, half strength: full cream on the far mesh's flat brisket cells read as a
-      // pale slab before the near shoulder.
-      // Forward of the shoulder joint only: every front-facing cell took it before, the far
-      // thigh tube's front face and the foreleg tube's top among them (pale slabs on hip and
-      // shoulder, D482).
-      const chest =
-        smooth(0.3, 0.8, n[0]) *
-        smooth(H * 0.42, H * 0.56, p[2]) *
-        smooth(fx - 0.02, fx + 0.06, p[0]);
-      k = mix(k, shade(belly, 0.68), chest * smooth(H * 0.92, H * 0.76, p[2]) * 0.5);
-      // The breeches' back face, under the tail: the far mesh's flat cells there face the key
-      // and read as a pale slab behind the hip; the long dark guard hair of the breeches instead.
-      k = mix(
-        k,
-        shade(back, 0.4),
-        smooth(-0.45, -0.85, n[0]) * smooth(H * 0.4, H * 0.55, p[2]) * 0.7,
-      );
-      // The legs take their tawny below the elbow and stifle only: from the body down, the far
-      // leg tubes' flat tops in the leg colour read as pale slabs on hip and shoulder (D482).
-      const leg = smooth(H * 0.46, H * 0.3, p[2]) * smooth(0.02, 0.05, Math.abs(p[1]));
-      k = mix(k, shade(legs, 0.38), leg);
-      // The brush: the saddle's grizzle over its paint (its own pale tawny on the far tube's
-      // flat faces read as a pale slab behind the hip), the dark tip still showing through.
-      const brush = mix(shade(back, 0.5), [c[0] * 0.7, c[1] * 0.7, c[2] * 0.7], 0.4);
-      k = mix(k, brush, onTail(p));
-      // A tenth of the sculpt's own tone stays (form shading), more on the paws: the gaps between
-      // the toes are in it.
-      return shade(mix(k, c, 0.1 + 0.6 * smooth(H * 0.07, H * 0.05, p[2])), under(p, n));
+    const rump = info.bones.tailRoot[0];
+    const back = WOLF.colours.back ?? WOLF.colours.coat;
+    const dark: Vec3 = [back[0] * 0.6, back[1] * 0.6, back[2] * 0.6];
+    const line = WOLF.colours.foreline ?? back;
+    const fore = info.bones.legs.find((l) => l.name === 'fore');
+    const shin = nearChain(fore?.joints.slice(1) ?? [], (fore?.radii[1] ?? 0.04) * 1.6);
+    return ({ p, n, c: given, lod, part }) => {
+      if (lod !== 2 || part !== 'body') return given;
+      const front = smooth(0.1, 0.75, n[0]) * smooth(H * 0.5, H * 0.42, p[2]) * shin(p);
+      const c = mix(given, line, front * 0.85);
+      const saddle = smooth(0, 0.5, n[2]) * smooth(H * 0.7, H * 0.84, p[2]);
+      return mix(c, dark, saddle * smooth(rump - 0.02, rump + 0.06, p[0]) * 0.6);
     };
   },
   coat: (info) => {
@@ -216,6 +168,11 @@ export const WOLF_WILD: Wild = {
   // A velvet of short cards over the face, so it reads as fur and not as painted plastic.
   groom: (info, lod) =>
     faceFur(info, lod, { density: 9000, length: [0.013, 0.03], width: 0.0065, grizzle: 0.3 }),
+  far: {
+    limbs: { marks: limbMarks({ bone: 1.4, waist: 1.3 }), hair: [0.012, 0.005], sole: 0.8 },
+    even: 2,
+    locks: { size: 0.09, strength: 0.4, stretch: 3, seed: 41 },
+  },
   // Locks 3.2 cm across (2.5 body cells), 6× as long, along the coat's lie.
   locks: { size: 0.032, strength: 0.4, seed: 41 },
   // The sourced 0.29 m coated width: no lock past 0.148 m off the midline.

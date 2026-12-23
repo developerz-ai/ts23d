@@ -23,7 +23,7 @@ import {
   skinPositions,
   toGlb,
 } from '@developerz.ai/ts23d';
-import { compileLods } from '@developerz.ai/ts23d/testing';
+import { compiled, compileLods } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { BOX, dragon_hybrid, measured, SOURCED } from './dragon_hybrid.ts';
 import { TRIANGLES, WING_SCALE, WING_TILT } from './steps.ts';
@@ -36,8 +36,7 @@ const cached = async (): Promise<void> => {
   clearNeuralSources();
   await provideRecipeNeural(file, ['dragon_hybrid'], true);
 };
-const textured = (lod: 0 | 1 | 2) =>
-  compile(dragon_hybrid, { lod }).parts.filter((p) => p.textures);
+const textured = (lod: 0 | 1 | 2) => compiled(dragon_hybrid, lod).parts.filter((p) => p.textures);
 
 afterEach(() => clearNeuralSources());
 
@@ -46,7 +45,7 @@ describe('dragon_hybrid, CPU tier (no neural cache)', () => {
     'is the code quadruped: trim-sheet parts, no texture set, the creature clips',
     () => {
       clearNeuralSources();
-      const a = compile(dragon_hybrid, { lod: 2 });
+      const a = compiled(dragon_hybrid, 2);
       expect(a.parts.some((p) => p.textures)).toBe(false);
       expect(a.parts.length).toBeGreaterThan(1);
       expect((a.clips ?? []).map((c) => c.name)).toContain('walk');
@@ -59,7 +58,7 @@ describe('dragon_hybrid, model tier (committed cache)', () => {
   it('a build with an empty cache (the npm package) stops with T3D_NEURAL_MISSING, no CPU stand-in', () => {
     clearNeuralSources();
     provideNeural(neuralCache({ recipe: 'dragon_hybrid', offline: true }));
-    expect(() => compile(dragon_hybrid, { lod: 2 })).toThrow('T3D_NEURAL_MISSING');
+    expect(() => compiled(dragon_hybrid, 2)).toThrow('T3D_NEURAL_MISSING');
   });
 
   it(
@@ -87,7 +86,7 @@ describe('dragon_hybrid, model tier (committed cache)', () => {
     async () => {
       await cached();
       for (const lod of [0, 1, 2] as const) {
-        const a = compile(dragon_hybrid, { lod });
+        const a = compiled(dragon_hybrid, lod);
         const body = textured(lod);
         expect(body).toHaveLength(1);
         const mesh = body[0]?.mesh;
@@ -105,7 +104,7 @@ describe('dragon_hybrid, model tier (committed cache)', () => {
     'measures as the design spec: shoulder, head and body, tail',
     async () => {
       await cached();
-      const m = measured(compile(dragon_hybrid, { lod: 0 }));
+      const m = measured(compiled(dragon_hybrid, 0));
       expect(m).not.toBeNull();
       for (const k of Object.keys(SOURCED) as (keyof typeof SOURCED)[]) {
         const [lo, hi] = SOURCED[k];
@@ -188,7 +187,7 @@ describe('dragon_hybrid, model tier (committed cache)', () => {
     '≤ 64 bones, the plan’s and three a wing; clips idle, look, walk, flap; trot, gallop, bite and blink absent',
     async () => {
       await cached();
-      const a = compile(dragon_hybrid, { lod: 2 });
+      const a = compiled(dragon_hybrid, 2);
       const names = new Set((a.skeleton?.bones ?? []).map((b) => b.name));
       expect(names.size).toBeGreaterThan(20);
       expect(names.size).toBeLessThanOrEqual(64);
@@ -227,7 +226,7 @@ describe('dragon_hybrid, model tier (committed cache)', () => {
     'flap: each wing tip travels over 1.5 m and the membrane stays whole',
     async () => {
       await cached();
-      const a = compile(dragon_hybrid, { lod: 1 });
+      const a = compiled(dragon_hybrid, 1);
       const [sk, mesh] = [a.skeleton, textured(1)[0]?.mesh];
       const flap = a.clips?.find((c) => c.name === 'flap');
       if (!sk || !mesh?.joints || !mesh.weights || !flap) throw new Error('no skinned flap');

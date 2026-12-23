@@ -14,7 +14,8 @@ import {
   translate,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { BEAM, BOILER_Z, bx, F, type Layout, pipe, RAIL_TOP } from './shared.ts';
+import { facePainted } from '../_lib/surface/face-paint.ts';
+import { BEAM, BOILER_Z, BRASS, blended, bx, F, type Layout, pipe, RAIL_TOP } from './shared.ts';
 
 /** Bars per side at each LOD, their width across the engine, and where the outermost stands. */
 export const PILOT = {
@@ -64,6 +65,8 @@ export function buildPilot(ctx: BuildContext, L: Layout): void {
   const face = L.beamX + BEAM.front;
   const n = ctx.pick([...PILOT.bars] as [number, number, number]);
   const width = PILOT.width[lod] ?? 0.052;
+  // Far, a bar has no lining on its front: the gold is in the blue of that face.
+  const gilt = blended(F.blue, BRASS, 0.2).color;
   const zs = RAIL_TOP + SHOE.top;
   /** Middle of the shoe's plank at |y|: from its rear corners forward to the point. */
   const shoeX = (y: number): number =>
@@ -102,8 +105,12 @@ export function buildPilot(ctx: BuildContext, L: Layout): void {
       const foot = y + 0.05;
       const from: Vec3 = [face + 0.01, s * y, BEAM.z1 - 0.05];
       const to: Vec3 = [shoeX(foot), s * foot, zs - 0.01];
-      m.push(beam({ from, to, width: 0.08, height: width, up: [0, 1, 0], ...F.blue }));
-      if (lod === 2) continue;
+      const bar = beam({ from, to, width: 0.08, height: width, up: [0, 1, 0], ...F.blue });
+      if (lod === 2) {
+        m.push(facePainted(bar, (_t, [v]) => ((bar.normals[v * 3] ?? 0) > 0.5 ? gilt : undefined)));
+        continue;
+      }
+      m.push(bar);
       // The bar's front face: square to it, in the plane it slopes in.
       const l = dmath.hypot(to[0] - from[0], to[2] - from[2]);
       const nrm: Vec3 = [(from[2] - to[2]) / l, 0, (to[0] - from[0]) / l];

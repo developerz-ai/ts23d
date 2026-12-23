@@ -8,8 +8,12 @@ import { FAMILIES, type Family, type Hoof } from './creature-family.ts';
 
 export type Skeleton = 'quadruped' | 'biped' | 'bird' | 'fish' | 'serpent' | 'winged';
 export type Stance = 'digitigrade' | 'plantigrade' | 'unguligrade';
-export type EarShape = 'erect' | 'round' | 'none';
-export type Surface = 'fur' | 'scales' | 'feathers' | 'skin';
+export const EARS = ['erect', 'round', 'none'] as const;
+export type EarShape = (typeof EARS)[number];
+export const SURFACES = ['fur', 'scales', 'feathers', 'skin'] as const;
+export type Surface = (typeof SURFACES)[number];
+export const PUPILS = ['round', 'slit'] as const;
+export const TAILS = ['hang', 'level', 'up'] as const;
 export const PATTERNS = ['stripes', 'spots', 'rosettes', 'patches', 'agouti'] as const;
 export type PatternKind = (typeof PATTERNS)[number];
 /** Head proportions by family: fills muzzle, width, nose size, stop and cheek fur defaults. */
@@ -113,7 +117,7 @@ export interface CreatureSpec {
     readonly orbit?: number;
     /** How far the eyes sit toward the front of the skull, 0..1 (default orbit ÷ 90). */
     readonly forward?: number;
-    readonly pupil?: 'round' | 'slit';
+    readonly pupil?: (typeof PUPILS)[number];
     /** Upper canines showing below the lip. */
     readonly fangs?: boolean;
   };
@@ -133,7 +137,7 @@ export interface CreatureSpec {
     readonly head?: number;
     /** Neck angle above level, degrees (default 40). */
     readonly neck?: number;
-    readonly tail?: 'hang' | 'level' | 'up';
+    readonly tail?: (typeof TAILS)[number];
   };
   /** Wingspan for `winged` / `bird`, metres (default per type). */
   readonly wingspan?: number;

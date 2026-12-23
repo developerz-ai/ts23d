@@ -49,15 +49,21 @@
     },
     "technical": {
       "score": 6.5,
-      "reason": "QA PASS at 34.2k / 6.45k / 540, a little lighter than before with the ground and tones added, still 1.7 times the building band.",
+      "reason": "QA PASS at 33.5k / 5.91k / 560, a little lighter than before with the ground and tones added, still 1.7 times the building band.",
       "fixes": [
         "fewer slate triangles on the rear slope"
       ]
     }
   },
   "renders": {
-    "hero.png": "7891d474d7b48c856a2b78f08201f840d2a5de50bacd9a3a739db8159bfbedca",
-    "sheet.png": "661c3260a05c44ceb8c3875175373d61b869e6a28488955b0b57b319dd52c9cb"
+    "hero.png": "2bf39eeb90e409375bb608160621033f25389e975230c4e1287f1e58143a245f",
+    "sheet.png": "df00a843150e719c7ee7dcd36cc6b8f3d7e9c87a44ee6a6f4d3a3f25322aa58b",
+    "raking.png": "701268cf86bb1931e1618c461d34e1ac43a2e6cef22bb033a830da0a11e0ed8c",
+    "raking_detail.png": "d14baf57a06c0f3e5de5b43ec9f07c2bcc8138dd3567379ac064eee379a3735e",
+    "lods.png": "f8c951a665bab20d4b31c8806fbc5c2d3f769c772031fde9a51837fbffc79956",
+    "silhouette.png": "d58ef2809403b9c03c0119ec76c606d7631dcdc5443286fb8dbbf5e0730ade1a",
+    "value.png": "807aaa8f26b5f38409d16cdbfd088c09769c5bb001512eb753b291ee1ba8a865",
+    "detail.png": "cb880b9c7a27a8a9818629c2dbc3d982feaf622e32c5d521fe1426e0e8f9fcf9"
   },
   "metrics": {
     "silhouette": [
@@ -85,11 +91,11 @@
       "top": [
         {
           "part": "apron",
-          "share": 0.467
+          "share": 0.468
         },
         {
           "part": "walls",
-          "share": 0.096
+          "share": 0.083
         },
         {
           "part": "plinth",

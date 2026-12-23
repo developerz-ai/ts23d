@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.4k / 6.02k / 534 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
+| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.3k / 6.01k / 546 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -46,12 +46,19 @@ benches against the wall, oil/gas lamps and a black running-in name board.
 - Roof: slate courses laid over the library roof slab (`slates.ts`), 0.24 m gauge, each course a
   shallow wedge whose 12 mm butt casts the course line, split into runs of slates with their own
   tone; lichen on the shaded (−X) slope, engine soot on the lowest track-side courses. LOD1 keeps
-  courses at double gauge; LOD2 the slab.
+  courses at double gauge; LOD2 the bare slopes, each in the mean of its near slates (`FAR_SLATES`), with
+  the cream boards as a quad along every edge.
 - Brick (`brickwork.ts`): one red with a small per-brick spread and a faint tone per course, as on
   the photos (a wide spread plus a tone hashed onto the wall's vertices read as a dark and light
   checker). The strip holds nine courses and a wall row shows five from its middle, because the
   first and last ten texel rows of any strip are a smear that swallowed one bed joint in six and
   made the wall look boarded. Each row starts at its own brick.
+- Openings (`walls.ts`): a segmental arch one brick deep over every window and door, bricks on end with
+  radial joints (`station_arch_brick`), 11 cm of rise with a painted board under it; the rise is an
+  **estimate** from the photos. Sills are one plain dressed stone each. A stone lintel box with stretched
+  block joints stood there before.
+- Poster boards: six framed boards, two on each gable and two on the road side, each with two faded
+  pictorial posters (invented, no lettering).
 - Canopy (`canopy.ts`): corrugated sheets with the ribs down the fall and a band of patent glazing
   against the wall with cream bars, a lead flashing and a roll between the two, as in the
   along-the-platform photo; the glazing is a part of its own that exports as glass
@@ -73,7 +80,8 @@ benches against the wall, oil/gas lamps and a black running-in name board.
   The two stacks go plain. The
   far windows and doors keep only their face, 3 mm off the brick, which pays for it.
 - Hero: the default 3/4 orbit at 12° elevation, low enough to see under the canopy.
-- Triangles: 11.4k / 6.0k / 534 (budget 11.5k / 6.2k / 550).
+- Triangles: 11.3k / 6.0k / 534 (budget 11.5k / 6.2k / 550). The columns' ten sides and the valance's
+  18 cm pitch (12 and 16 cm before) pay for the arches.
 
 ## Open questions
 - Toddington's canopy is cantilevered from the wall on brackets; this model carries its front edge on

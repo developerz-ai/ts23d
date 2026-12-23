@@ -5,7 +5,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   backViews,
   boundsOf,
-  compile,
   depthView,
   dmath,
   type Mesh,
@@ -13,6 +12,7 @@ import {
   type Vec2,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { farBelt, farStations } from '../_lib/tracks/far-belt.ts';
 import { tiger_1 } from './tiger_1.ts';
 
@@ -34,7 +34,7 @@ const inside = (loop: readonly Vec2[], x: number, z: number): boolean => {
 describe('tiger_1 as an engine draws it', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: no view shows more than half a percent of backs`, () => {
-      for (const { view, share } of backViews(compile(tiger_1, { lod })))
+      for (const { view, share } of backViews(compiled(tiger_1, lod)))
         expect({ view, ok: share <= 0.005 }).toEqual({ view, ok: true });
     });
 });
@@ -80,7 +80,7 @@ function daylight(
 }
 
 describe('tiger_1 from far away', () => {
-  const built = compile(tiger_1, { lod: 2 });
+  const built = compiled(tiger_1, 2);
   const belt = built.parts.find((p) => p.name === 'track_l');
   // The belt as drawn: chords between its 28 stations, not the smooth line they lie on.
   const y0 = belt?.motion?.kind === 'tread' ? (belt.motion.path[0]?.[1] ?? 0) : 0;

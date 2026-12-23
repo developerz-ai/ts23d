@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   createRng,
   dmath,
   type Mesh,
@@ -13,6 +12,8 @@ import {
   triangleCount,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { bodyChain, measureWave } from '../../src/qa/chain-wave.ts';
 import { clipPose, jointWorlds } from '../../src/qa/clip-pose.ts';
 import {
@@ -47,7 +48,7 @@ import { REST_GAPE, TUCK_BAND } from './mouth-skin.ts';
 import { PORE_COUNT, SCAR_COUNT, scars } from './skin-detail.ts';
 import { eyeMesh, faceDetail } from './trunk.ts';
 
-const lod0 = compile(great_white, { lod: 0 });
+const lod0 = compiled(great_white, 0);
 const mesh = (name: string): Mesh => {
   const m = lod0.parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no part ${name}`);
@@ -108,7 +109,7 @@ describe('sourced dimensions', () => {
   });
 
   it('keeps LOD2 to a few hundred triangles', () => {
-    const c = compile(great_white, { lod: 2 });
+    const c = compiled(great_white, 2);
     const n = c.parts.reduce((t, p) => t + (p.mesh ? triangleCount(p.mesh) : 0), 0);
     expect(n).toBeLessThan(800);
   });
@@ -167,7 +168,7 @@ describe('close-up detail', () => {
     expect(faceDetail(0, rng()).length).toBeGreaterThan(PORE_COUNT);
     expect(faceDetail(2, rng()).length).toBe(0);
     expect(scars(rng()).length).toBeGreaterThanOrEqual(SCAR_COUNT);
-    const far = compile(great_white, { lod: 2 }).parts.find((p) => p.name === 'body')?.mesh;
+    const far = compiled(great_white, 2).parts.find((p) => p.name === 'body')?.mesh;
     expect(far ? triangleCount(far) : Infinity).toBeLessThan(triangleCount(mesh('body')) / 50);
   });
 
@@ -296,5 +297,19 @@ describe('bite', () => {
     const [lo, hi] = span(mesh('jaw_lower'), 1);
     expect(hi - lo).toBeGreaterThan(2 * MOUTH.half);
     expect(hi - lo).toBeLessThan(2 * (MOUTH.half + TUCK_BAND));
+  });
+});
+
+describe('pectoral fins far away', () => {
+  it('stay grey above: a leading edge as white as the belly bled over half of the upper face', () => {
+    for (const name of ['pectoral_fin_l', 'pectoral_fin_r']) {
+      const fin = ([0, 1, 2] as const).map((lod) => {
+        const a = compiled(great_white, lod);
+        return { ...a, parts: a.parts.filter((p) => p.name === name) };
+      });
+      // It stood 15 to 22 off. Near, the right fin alone has its pale bite scar: that is 5 to 6 by itself.
+      for (const { lod, apart } of lodColour(fin))
+        expect({ name, lod, near: apart < 7 }).toEqual({ name, lod, near: true });
+    }
   });
 });

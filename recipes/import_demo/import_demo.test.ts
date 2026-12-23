@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   importGlb,
   jointFit,
   type Mesh,
@@ -8,6 +7,7 @@ import {
   triangleCount,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { BROWS, FRONT, farHead, inkedHead } from './far.ts';
 import { hairDepth, splitHair } from './hair.ts';
 import { import_demo } from './import_demo.ts';
@@ -65,7 +65,7 @@ describe('import_demo', () => {
     // Thinned only, no triangle of it is a lip.
     expect(wearing(farHead(headLod(2)), TONE.lips)).toBe(0);
     // The head that ships: the triangles it draws, not the vertices it carries.
-    const mesh = compile(import_demo, { lod: 2 }).parts.find((p) => p.name === 'head')?.mesh;
+    const mesh = compiled(import_demo, 2).parts.find((p) => p.name === 'head')?.mesh;
     if (!mesh) throw new Error('no far head');
     const drawn = (c: Vec3): number => {
       let n = 0;
@@ -100,7 +100,7 @@ describe('import_demo', () => {
       return n;
     };
     // The head that ships. (One lies along the line itself.)
-    const head = compile(import_demo, { lod: 2 }).parts.find((p) => p.name === 'head')?.mesh;
+    const head = compiled(import_demo, 2).parts.find((p) => p.name === 'head')?.mesh;
     if (!head) throw new Error('no far head');
     expect(lost(head)).toBeLessThanOrEqual(1);
     // (Split 4 mm inside it, as the near head is, narrow triangles along the line stayed skin.)
@@ -125,12 +125,12 @@ describe('import_demo', () => {
   });
 
   it('seats the scan in the collar (joint fits)', () => {
-    const c = compile(import_demo, { lod: 1 });
+    const c = compiled(import_demo, 1);
     expect((c.joints ?? []).flatMap((j) => jointFit(c, j).findings)).toEqual([]);
   });
 
   it('fails if the hair renders as a plain scalp: a dark hair part, unsheened, with streaks', () => {
-    const c = compile(import_demo, { lod: 0 });
+    const c = compiled(import_demo, 0);
     const part = (n: string) => c.parts.find((p) => p.name === n);
     const hair = part('hair');
     const head = part('head');

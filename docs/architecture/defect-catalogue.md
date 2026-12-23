@@ -1140,6 +1140,53 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1257 | The tier switch says CPU and the model tier runs, after a click made while the page loads | nobody listened until the script was there | opened in Chrome on a line with 1.2 s of delay (`apps/site/src/main.ts`) | shipped |
 | D1258 | An asset fails in the gallery when a second worker cannot be started, though the first is alive | `pick` let the error out | `apps/site/src/worker-pool.test.ts` | shipped |
 | D1259 | 9,500 folders of test runs lie in the system's temp folder | most tests never removed theirs | `scripts/test-setup.ts` gives a run one folder and removes it | shipped |
+| D1260 | Testing one asteroid recipe takes 75 s of building the same rock | every case compiled the asset for itself | `scripts/conventions-compile.test.ts`, `src/testing/compiled.test.ts` (build once, read many) | shipped |
+| D1261 | A street the camera stands on is half missing: a white wedge for its pavement | a triangle with one corner behind the eye was dropped whole | `src/render/near-clip.test.ts` (every pixel against its exact ray) | shipped |
+| D1262 | The gallery's dragon, wolf and heads take 5 to 12 s to open on a desktop, longer on a busy one | every visitor's browser compiled what comes out the same everywhere | `apps/site/src/ready-views.test.ts`, `ready-made.test.ts` (same bytes, and a live compile when no file arrives) | shipped |
+| D1263 | An animal turns another colour when an engine switches to its far mesh, and nothing says so | no check compared the LODs' colours | `src/qa/lod-colour.test.ts` (`T3D_REVIEW_LOD_COLOUR`, a warning) | shipped |
+| D1264 | A wheel inside an off-centre wheel is moved twice by the two fixes | each fix ignored what its parent's does | `src/qa/spin-centre-nested.test.ts` | shipped |
+| D1265 | A bent pipe slit along its length passes `inside-out` while it looks inward | one long rim swamped the estimate | `src/qa/inside-out-nested.test.ts` | shipped |
+| D1266 | A misspelt `surface`, `face.ears`, `face.pupil` or `pose.tail` builds the default animal | the names were never checked | `src/kinds/creature-defaults.test.ts` | shipped |
+| D1267 | Winged, goblin-sized and ogre-sized animals fail QA from their defaults: over budget, creased, off balance | shares, blends and the contact line were set for a wolf's size | `src/kinds/creature-defaults-sizes.test.ts` | shipped |
+| D1268 | Far wolf, fox, bear and tiger differ in colour from the near ones | their blocks were painted by hand | `recipes/wolf/far.test.ts`, and the same file of fox, brown bear and tiger | shipped |
+| D1269 | Far animals stand on pipes: no wrist, no hock, a bear's ring under the ground | the rings ignored the recipe's own landmarks | `recipes/_lib/creature/far-limbs.test.ts` | shipped |
+| D1270 | The far tiger has no stripes on legs and tail | one colour per ring | `recipes/amur_tiger/far.test.ts` | shipped |
+| D1271 | The fox's trunk is a tube | the tuck was set at 0.84 of the chest | `recipes/fox/far.test.ts` | shipped |
+| D1272 | Half of a boxcar's side is bare, and the far one is over its band | no data stencils; hidden faces and a card for each letter at LOD2 | `recipes/boxcar/boxcar.test.ts` | shipped |
+| D1273 | The dropship's portholes lie under a plate and its door stands 16 cm off the hull | both were placed beside the hull, not on it | `recipes/dropship/plating.test.ts` | shipped |
+| D1274 | Kerbs of the city block have gaps and its asphalt is bare | the runs stopped short of the joints | `recipes/city_block/roadworks.test.ts` | shipped |
+| D1275 | The roadster's sill stands 6 mm in its door at LOD1 and LOD2 | no gap was left there | `recipes/roadster_v10/body/sill.test.ts` | shipped |
+| D1276 | A slate course runs across the barracks' breach; pieces of its fallen roof are open below | the course was not cut at its butt; undersides were left out | `recipes/rts_barracks/breach.test.ts`, `recipes/rts_barracks/wreck.test.ts` | shipped |
+| D1277 | The far tank is open under its fenders, the far worker's thighs are shaded wrong | no undersides at LOD2; normals kept from before the bend | `recipes/rts_tank/hull.test.ts`, `recipes/rts_worker/far.test.ts` | shipped |
+| D1278 | The T-34's cast turret is as smooth as glass, the Tiger's bin and visor are plain, the station has stone lintels where the real one has arches | the cast skin, the fittings and the arches were not modelled | `recipes/t34/casting.test.ts`, `recipes/tiger_1/fittings.test.ts`, `recipes/station_halt/walls.test.ts` | shipped |
+| D1279 | Lips end in teeth or melt at the corners | a 1 mm slit under a 3 mm sculpt cell; the colour reached 7 mm deep | `recipes/_lib/bust/face-check-human.test.ts`, `recipes/_lib/bust/face-check-elf.test.ts` | shipped |
+| D1280 | A ragged lower lid | the lid's edge follows the sculpt cells | `recipes/_lib/face/lashes.test.ts` | shipped |
+| D1281 | White noodles on the goblin's scalp | the wisps bent off the dome | `recipes/goblin_head/hair-lod.test.ts` | shipped |
+| D1282 | The orc's topknot is a hose and its beard a flat board | equal rings round a smooth core; one tone and one length | `recipes/orc_head/topknot.test.ts` | shipped |
+| D1283 | The elf's far hair is orange | only its brightness was compared with LOD0 | `recipes/elf_head/hair-lod.test.ts` | shipped |
+| D1284 | The king cobra's bands blaze up when LOD1 takes over | the tube wore the scales' colour without the dark skin that shows between them | `recipes/king_cobra/king_cobra.test.ts` | shipped |
+| D1285 | Dogwoods turn dark at LOD1 and LOD2 | the library's twig card is 1.7 times darker than the bush's own leaves | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D1286 | The showcase board turns black far away | its label plates were dropped with their text | `recipes/pbr_showcase/pbr_showcase.test.ts` | shipped |
+| D1287 | The far locomotive loses its livery | wood, panels, soot and gravel were dropped, not averaged | `recipes/loco_440/loco_440.test.ts` | shipped |
+| D1288 | The far axe has a dark haft and the round shield a striped back | one corner's shadow spread over a long face | `recipes/medieval_arms/medieval_arms.test.ts` | shipped |
+| D1289 | The octopus' web is pink on top at LOD1 | top faces were taken for the underside | `recipes/common_octopus/common_octopus.test.ts` | shipped |
+| D1290 | The far shark's fins are white above | an edge corner was shared by both sides | `recipes/great_white/great_white.test.ts` | shipped |
+| D1291 | The chest is too light at LOD1 | the stain of its straps was read at the plank ends only | `recipes/treasure_chest/treasure_chest.test.ts` | shipped |
+| D1292 | A fix pasted from the CLI answers "command not found" | the messages said `t3d …`, which is in the project and not on the PATH | `src/cli/runnable.test.ts` | shipped |
+| D1293 | A first build says nothing for seconds | it spoke only after it had drawn | `src/cli/first-build.test.ts` | shipped |
+| D1294 | A first build of a small asset paints its sheet and draws one after the other | small assets never got a helper process | `src/cli/helpers.test.ts` | shipped |
+| D1295 | The recipe that `t3d new` writes fails lint | its template was not formatted | `src/cli/new-cmd.test.ts` | shipped |
+| D1296 | One lint error drowns in 176 lines of warnings | the gate printed them all | `scripts/verify.test.ts` | shipped |
+| D1297 | `assertPartMotionClear` fails for a part that LOD2 leaves out | it asked for the part at every LOD | `src/testing/stability.test.ts` | shipped |
+| D1298 | A build over its budget does not say which part is heavy; a small size miss reads "0.08 m vs real 0.08 m" | only the sum was named; sizes were rounded to a centimetre | `src/qa/gates.test.ts` | shipped |
+| D1299 | A material that needs Node only while its texture is painted passes the browser check | the check compiled and never painted | `scripts/lib/unit-browser.test.ts` | shipped |
+| D1300 | The npm package carries a compiled Python file from the packer's machine | `files` took the whole folder | `scripts/pack-budget.test.ts` | shipped |
+| D1301 | The burnt hall is clean far away, the far tank has neither mud nor soot | dirt is laid on corners, and a far face has none where the dirt lies | `recipes/rts_barracks/far-colour.test.ts`, `recipes/rts_tank/far-colour.test.ts` | shipped |
+| D1302 | The far type board is pale all over | the fade of its lower edge spread over one box | `recipes/type_specimen/far-colour.test.ts` | shipped |
+| D1303 | Far signal arms are red behind, the far soldier's jacket white behind | one colour for all sides of a body | `recipes/signal_gantry/far-colour.test.ts`, `recipes/rts_soldier/far-colour.test.ts` | shipped |
+| D1304 | The joint demo's base turns brown and the station's roof loses its boards at LOD2 | pale trim was dropped, not averaged | `recipes/joint_demo/far-colour.test.ts`, `recipes/station_halt/far-colour.test.ts` | shipped |
+| D1305 | The dragon's tail and the T-34's tracks change tone at LOD2 | the far mesh went past the paint of the near one | `recipes/dragon/far-colour.test.ts`, `recipes/t34/far-colour.test.ts` | shipped |
+| D1306 | A distant signal arm has no notch from behind | its white back was a plain plate | `recipes/signal_gantry/signal_gantry.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

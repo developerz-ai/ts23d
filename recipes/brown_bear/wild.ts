@@ -1,11 +1,12 @@
 // The boar bear's season (`Wild`, recipes/_lib/creature/wild.ts): river mud, wet fur, the rubbed
-// shoulder, fight scars, matted flanks, the face's colour and the LOD2 colour blocks.
+// shoulder, fight scars, matted flanks, the face's colour, the far legs and locks.
 
 import { dmath, hex, onEar, type Vec3 } from '@developerz.ai/ts23d';
-import { farShade } from '../_lib/creature/far-locks.ts';
+import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { mix, smooth } from '../_lib/creature/wild-paint.ts';
 import { bearGroom } from './groom.ts';
+import { BEAR_MATCH } from './match.ts';
 import { BEAR } from './spec.ts';
 
 /** The dark fur round a brown bear's eye. */
@@ -20,6 +21,7 @@ const EAR = hex('#5a3d26');
  * matted. The coat itself is groom.ts.
  */
 export const BEAR_WILD: Wild = {
+  match: BEAR_MATCH,
   wear: (info) => {
     const H = info.bones.height;
     const fore = info.bones.legs.find((x) => x.name === 'fore');
@@ -91,14 +93,11 @@ export const BEAR_WILD: Wild = {
     };
   },
   base: (info) => {
-    const H = info.bones.height;
     const col = BEAR.colours;
-    const [back, belly, legs] = [col.back ?? col.coat, col.belly ?? col.coat, col.legs ?? col.coat];
     const h = info.bones.head;
     const [cs, sn] = [dmath.cos(h.pitch), dmath.sin(h.pitch)];
     const { lc, eye } = info.head;
-    const under = farShade(H, 0.5);
-    return ({ p, n, c, lod, part }) => {
+    return ({ p, c, part }) => {
       if (part === 'head' || part === 'jaw' || part === 'head_fur') {
         // The face is the coat's brown; only the muzzle is paler (the kind's pale cheek and
         // brow zones made the whole head one tan). Head-local x: along the skull from the atlas.
@@ -122,22 +121,18 @@ export const BEAR_WILD: Wild = {
         // The ears are furred inside and out: left at the hollow's own dark skin they read as holes.
         return mix(f, EAR, onEar(info.bare, [x, d[1], z]) * 0.65);
       }
-      if (lod !== 2 || part !== 'body') return c;
-      // The far mesh's cells are 16 cm: the sculpt's per-vertex tone lands as angular light and
-      // dark patches. Its coat is the bear's blocks: the grizzled back and hump, brown flanks,
-      // the darker underside, near-black legs from the elbow and stifle down.
-      let k = mix(col.coat, back, smooth(0.1, 0.6, n[2]) * smooth(H * 0.78, H * 0.92, p[2]));
-      k = mix(k, belly, smooth(-0.1, -0.6, n[2]));
-      const leg = smooth(H * 0.58, H * 0.4, p[2]) * smooth(0.05, 0.12, Math.abs(p[1]));
-      k = mix(k, [legs[0] * 0.6, legs[1] * 0.6, legs[2] * 0.6], leg);
-      const s = under(p, n);
-      return mix([k[0] * s, k[1] * s, k[2] * s], c, 0.08);
+      return c;
     };
   },
   groom: bearGroom,
   // The groom's locks carry the wear: clotted short in the river clay, parted to the skin along
   // the scars (matted locks stay full length: shortened, they stood off the coat as dark stubs).
   cardWear: { mud: 0.8, scar: 0.12 },
+  far: {
+    limbs: { marks: limbMarks({ bone: 1, waist: 1 }), hair: [0.032, 0], sole: 0.9 },
+    even: 2,
+    locks: { size: 0.12, strength: 0.6, stretch: 3, seed: 36341 },
+  },
   // Locks 6 cm across (2.5 body cells), along the coat's lie, under the cards.
   locks: { size: 0.06, strength: 0.45, seed: 36341 },
   // The cards back at the coat's value in the path-traced hero: the strand texture averages

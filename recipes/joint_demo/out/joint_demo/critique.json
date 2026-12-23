@@ -41,9 +41,9 @@
     },
     "lod": {
       "score": 6.5,
-      "reason": "LOD2 keeps the arm, both colours, the bar and a grained block in 300 triangles; the socket closes, the drum turns six-sided, the plates go and the far grain on the slope is soft.",
+      "reason": "LOD2 keeps the arm, both colours, the bar, a grained block and its pale plates as three blank quads in 300 triangles; the socket closes, the drum turns six-sided and the far grain on the slope is soft.",
       "fixes": [
-        "one blank pale strip for the four plates at LOD2"
+        "paint the socket's red window on the closed drum"
       ]
     },
     "technical": {
@@ -55,8 +55,8 @@
     }
   },
   "renders": {
-    "hero.png": "268f771cd3fb2c99268ae99f815a70b16c22f8d34a1851ccddf5c1bd5f5c5bb0",
-    "sheet.png": "f57bbb8c4c0eaababc6cb3767a6e67f15e5b9cc8ceca8dcb880c21546b03e2c1"
+    "hero.png": "718f4d5c5908b9eab1ff31b39c40526e574ddacf5a2f407f91cda8a737e938af",
+    "sheet.png": "9f58ef784bbe25e09a07d2e52c2256bbad985a8cd38195d12c5796648d419bda"
   },
   "metrics": {
     "silhouette": [
@@ -66,7 +66,7 @@
       },
       {
         "view": "side",
-        "iou": 0.941
+        "iou": 0.939
       },
       {
         "view": "3/4",
@@ -77,22 +77,22 @@
       "peakPart": "stand_base",
       "peak": [
         599,
-        351
+        352
       ],
       "focalShare": 0,
       "focalArea": 0.05,
       "top": [
         {
           "part": "stand_base",
-          "share": 0.725
+          "share": 0.723
         },
         {
           "part": "forearm",
-          "share": 0.165
+          "share": 0.166
         },
         {
           "part": "upper_arm",
-          "share": 0.11
+          "share": 0.111
         }
       ],
       "declared": [
@@ -101,7 +101,7 @@
     },
     "rest": {
       "share": 0.62,
-      "spread": 0.723,
+      "spread": 0.722,
       "min": 0.25
     },
     "shape": {

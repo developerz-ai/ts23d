@@ -4,7 +4,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
   CELLS,
-  compile,
   DEFAULT_SHEET,
   type Lod,
   type Mesh,
@@ -12,6 +11,7 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import {
   CAP,
   FAMILIES,
@@ -23,7 +23,7 @@ import {
 } from './material_swatches.ts';
 
 const partsAt = (lod: Lod) =>
-  new Map(compile(material_swatches, { lod }).parts.map((p) => [p.name, p.mesh]));
+  new Map(compiled(material_swatches, lod).parts.map((p) => [p.name, p.mesh]));
 const parts = partsAt(0);
 const mesh = (name: string, from = parts): Mesh => {
   const m = from.get(name);

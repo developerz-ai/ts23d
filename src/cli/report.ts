@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { formatCount, type Lod, Ts23dError } from '../core/index.ts';
 import type { Finding } from '../qa/index.ts';
 import type { AssetManifest } from './manifest.ts';
+import { runnable } from './runnable.ts';
 
 export type ErrorJson = ReturnType<Ts23dError['toJSON']>;
 
@@ -86,7 +87,10 @@ export function jsonStdout(): () => void {
 /** The one stdout line under --json. */
 export function envelope(ok: boolean, data: unknown, error?: ErrorJson): void {
   stdout(
-    JSON.stringify(error ? { ok, error, ...(data === undefined ? {} : { data }) } : { ok, data }),
+    JSON.stringify(
+      error ? { ok, error, ...(data === undefined ? {} : { data }) } : { ok, data },
+      (key, value) => (key === 'fix' && typeof value === 'string' ? runnable(value) : value),
+    ),
   );
 }
 
@@ -118,13 +122,13 @@ export function finish<T>(
 /** Print one coded error: the envelope under --json, `CODE: cause` + `fix:` on stderr otherwise. */
 export function printError(e: Ts23dError, json: boolean): number {
   if (json) envelope(false, undefined, e.toJSON());
-  else console.error(`${e.message}\n  fix: ${e.fix}`);
+  else console.error(`${e.message}\n  fix: ${runnable(e.fix)}`);
   return exitOf(e);
 }
 
 /** Human line for a failure inside a run (the run goes on). */
 export function printFailed(f: Failed): void {
-  console.error(`✘ ${f.asset ?? f.file}  ${f.error.message}\n  fix: ${f.error.fix}`);
+  console.error(`✘ ${f.asset ?? f.file}  ${f.error.message}\n  fix: ${runnable(f.error.fix)}`);
 }
 
 /** [0, 1, 2] → "0-2", [0, 2] → "0,2", [1] → "1". */
@@ -163,7 +167,7 @@ export function findingLine(f: Finding): string {
     ...(f.gap !== undefined ? [`gap ${f.gap.toFixed(3)} m`] : []),
     ...(f.nearest !== undefined ? [`nearest ${f.nearest}`] : []),
   ];
-  return `  ✗ ${f.code} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}${extra.length ? ` (${extra.join(', ')})` : ''}\n    fix: ${f.fix}`;
+  return `  ✗ ${f.code} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}${extra.length ? ` (${extra.join(', ')})` : ''}\n    fix: ${runnable(f.fix)}`;
 }
 
 /** `3.4 kB`, `12.1 MB`; empty when the file is not there (a stubbed run). */

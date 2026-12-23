@@ -43,7 +43,7 @@
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps crest, red shoulders, breastplate and pale shins in 380 triangles; the face is a bare wedge and the carbine a plank.",
+      "reason": "LOD2 keeps crest, red shoulders, breastplate, pale shins, the olive jacket behind the plates and the pale gorget over it in 380 triangles; the face is a bare wedge and the carbine a plank.",
       "fixes": [
         "shade the far face under the visor"
       ]
@@ -58,11 +58,11 @@
   },
   "renders": {
     "hero.png": "e50c754d15d98ca0c07b3d547f50087e37d1159c0321dcdf86e5653ff52f33e4",
-    "sheet.png": "56f249bc7c5259af86fcabc0cac9c06adf1d99c49795df5e56bff12ba2462e9f",
+    "sheet.png": "3188cc124a56194dc2c2dc50ff8da36eab03d8260d3590d12eb4dc7e811c19f9",
     "raking.png": "b95ce349b9db73b5b79f5c1c71560ffa0719dc217129c72d350c2c080cf2237b",
     "raking_detail.png": "a0c0a0747bf11fef60f6c874e8d36b4b40e5aa956017cdcb3e39265455d31e92",
-    "lods.png": "17e2583bb4b204ac81e449cdebf8ffd2085007170af6b728b4b10410b17635c5",
-    "silhouette.png": "787ead73c2c41bbf2fbda37a3532fceef7ea0302f892445fb2633a530f278d71",
+    "lods.png": "cdb786b2e31ac7d01b20425d68453ac064e54071ade907b07785df4715b640e9",
+    "silhouette.png": "ea50377fc38dd026d3ea9e5638ebc090102b5db6cd30e0fde058c41d656801d0",
     "value.png": "8169fd86052dd9775ddf7737166c2d7e6986f0f3e5a31f917227750aea386b17",
     "detail.png": "f3205236838c15fbaedd336293c1386b0d9d8b20cfc28747bc5684e681a54fc8"
   },
@@ -74,11 +74,11 @@
       },
       {
         "view": "side",
-        "iou": 0.851
+        "iou": 0.853
       },
       {
         "view": "3/4",
-        "iou": 0.913
+        "iou": 0.914
       }
     ],
     "focal": {

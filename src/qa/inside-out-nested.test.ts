@@ -140,7 +140,8 @@ describe('inside-out, tubes open at both ends', () => {
       }),
     });
     const hose = coil(pipe(0.01, 16, 12));
-    for (const m of [wire(1, 1), wire(30, 1), wire(3, 20), slit(wire(1, 1)), hose]) {
+    const slitHoses = [hose, coil(pipe(0.01, 64, 12)), coil(pipe(0.05, 16, 12))].map(slit);
+    for (const m of [wire(1, 1), wire(30, 1), wire(3, 20), slit(wire(1, 1)), hose, ...slitHoses]) {
       expect(insideOut(build([['wire', m]]))).toEqual([]);
       expect(insideOut(build([['wire', inward(m)]]))).toHaveLength(1);
     }

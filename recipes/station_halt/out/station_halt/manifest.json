@@ -21,14 +21,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    11402,
-    6019,
-    534
+    11312,
+    6011,
+    546
   ],
   "trianglesCompiled": [
-    11402,
-    6024,
-    534
+    11312,
+    6016,
+    546
   ],
   "drawCalls": [
     3,

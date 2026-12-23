@@ -3,7 +3,7 @@
 // throws the T3D_ART_* finding with the measured value and a fix.
 //   it('reads as art', () => assertArt(orcHead));
 
-import { type Asset, compile, Ts23dError } from '../core/index.ts';
+import { type Asset, Ts23dError } from '../core/index.ts';
 import {
   ART_RENDER,
   type ArtFinding,
@@ -14,6 +14,7 @@ import {
   measureArt,
 } from '../qa/index.ts';
 import { type BeautyOptions, cameraFor, renderBeauty } from '../render/index.ts';
+import { compiled } from './compiled.ts';
 
 export interface ReadabilityOptions {
   /** Override (or supply) the asset's `art` intent for this check. */
@@ -28,8 +29,6 @@ const cache: Cache<{ metrics: ArtMetrics; maps: ArtMaps }> = new WeakMap();
 /** What the metrics read, whatever the intent: an asset judged by several `art`s is drawn once. */
 type Views = Omit<Parameters<typeof measureArt>[0], 'art'>;
 const drawn: Cache<Views> = new WeakMap();
-/** Compiled near and far, by seed: every camera looks at the same two. */
-const compiled: Cache<Pick<Views, 'lod0' | 'lod2'>> = new WeakMap();
 /** Entries kept per asset, the last asked for: a picture is megabytes, and a sweep takes hundreds. */
 const KEPT = 8;
 
@@ -66,13 +65,7 @@ function renderKey(r: BeautyOptions = {}): string {
 /** `asset` compiled near and far, and its beauty render. */
 const viewsOf = (asset: Asset, o: ReadabilityOptions): Views =>
   once(drawn, asset, `${o.seed ?? ''}|${renderKey(o.render)}`, () => {
-    const lods = once(compiled, asset, `${o.seed ?? ''}`, () => {
-      const seed = o.seed !== undefined ? { seed: o.seed } : {};
-      return {
-        lod0: compile(asset, { lod: 0, ...seed }),
-        lod2: compile(asset, { lod: 2, ...seed }),
-      };
-    });
+    const lods = { lod0: compiled(asset, 0, o.seed), lod2: compiled(asset, 2, o.seed) };
     const bo: BeautyOptions = { ...o.render, ...ART_RENDER };
     return { ...lods, beauty: renderBeauty(lods.lod0, bo), camera: cameraFor(lods.lod0, bo) };
   });

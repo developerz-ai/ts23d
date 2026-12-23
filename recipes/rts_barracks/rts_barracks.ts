@@ -47,6 +47,7 @@ import { apron, EARTH } from './apron.ts';
 import { BANKS, BLAST, BREACH_X, roofGap, SMOKE } from './blow.ts';
 import { fallOf, topAt } from './fall.ts';
 import { farFall } from './far-fall.ts';
+import { meanSoot } from './far-soot.ts';
 import { mound } from './mound.ts';
 import {
   type Bay,
@@ -207,6 +208,9 @@ function burntTops(list: readonly Bay[], rng: Rng): GrimeZone[] {
   return out;
 }
 
+/** Far, these are a few big flat faces: soot between their corners would be lost (far-soot.ts). */
+const FAR_SOOTED = /^(walls|pilasters|window_frames)$/;
+
 /** Soot zones (applied after weathering): fans over shell holes, blast marks on a raided site,
  *  burnt ruins (see `burntTops` for the walls' broken tops). */
 function scorchZones(stage: Stage, damage: Damage): GrimeZone[] {
@@ -361,7 +365,10 @@ const hall = defineFamily({
         burn.length || after
           ? (x: Mesh): Mesh => {
               const y = after ? after(x) : x;
-              return burn.length ? soot(y, burn) : y;
+              if (burn.length === 0) return y;
+              return lod === 2 && FAR_SOOTED.test(name)
+                ? meanSoot(y, (part) => soot(part, burn))
+                : soot(y, burn);
             }
           : undefined;
       if (m && !UPSTAIRS.test(name)) yard.push(m);

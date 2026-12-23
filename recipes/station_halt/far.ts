@@ -7,8 +7,10 @@
 // or door plate on the wall are not a pixel at that distance.
 
 import {
+  dmath,
   type Mesh,
   merge,
+  planar,
   type RoofMeshOptions,
   roofMesh,
   type StripId,
@@ -67,9 +69,18 @@ const on =
  * The far roof: LOD2's trims and stacks, its slopes tiled in slates, and the gable infill (the
  * brick in the end-wall planes y = ±`gableY`) taken from the LOD1 roof, which cuts brick into
  * true-scale course bands. The stacks go plain: one band up a 2 m stack is a streak, and courses
- * on two stacks cost more than the rest of the roof.
+ * on two stacks cost more than the rest of the roof. `slopes` is the mean of the near slates on the
+ * slope toward −X and on the one toward +X, lichen and all. The cream boards round the roof hang under
+ * the slopes' edge, a quad each: the far slope has no thickness.
  */
-export function farRoof(o: RoofMeshOptions, brick: StripId, gableY: number): Mesh {
+export function farRoof(
+  o: RoofMeshOptions,
+  brick: StripId,
+  gableY: number,
+  slopes: readonly [Vec3, Vec3],
+): Mesh {
+  /** The near roof's thickness, upright. */
+  const slab = (o.thickness ?? 0.18) / dmath.cos(((o.pitchDeg ?? 0) * Math.PI) / 180);
   const far = roofMesh(o, 2);
   const mid = roofMesh(o, 1);
   const [farBrick, midBrick, slope] = [
@@ -88,12 +99,15 @@ export function farRoof(o: RoofMeshOptions, brick: StripId, gableY: number): Mes
     filterTriangles(far, (...t) => !farBrick(...t) && !slope(...t)),
     { ...stacks, uvs: stacks.uvs.map((v, i) => (i % 2 ? (plain.v0 + plain.v1) / 2 : v)) },
     filterTriangles(mid, (...t) => midBrick(...t) && midGable(...t)),
-    ...[-1, 1].map((s) => slates(filterTriangles(far, slope), s, o.color)),
+    ...([-1, 1] as const).map((s) =>
+      slates(filterTriangles(far, slope), s, slopes[s < 0 ? 0 : 1], o.trim ?? o.color, slab),
+    ),
   ]);
 }
 
-/** One slope (s = the side it falls to) in slate courses at true scale, over the same corners. */
-function slates(tops: Mesh, s: number, color: Vec3): Mesh {
+/** One slope (s = the side it falls to) in slate courses at true scale, over the same corners, with the
+ *  boards along its eave and up its two gables, `deep` metres of them, in `trim`. */
+function slates(tops: Mesh, s: 1 | -1, color: Vec3, trim: Vec3, deep: number): Mesh {
   let [eave, ridge, y] = [-Infinity, Infinity, 0];
   let [eaveZ, ridgeZ] = [0, 0];
   for (let i = 0; i < tops.positions.length; i += 3) {
@@ -107,15 +121,26 @@ function slates(tops: Mesh, s: number, color: Vec3): Mesh {
     if (px * s < ridge) [ridge, ridgeZ] = [px * s, pz];
     y = Math.max(y, Math.abs(py));
   }
-  return tiled({
-    origin: [eave * s, -y * s, eaveZ],
-    u: [0, 2 * y * s, 0],
-    v: [(ridge - eave) * s, 0, ridgeZ - eaveZ],
-    color,
-    strip: 'slate',
-    // From across the ridge one looks up under the overhang at the gables.
-    doubleSided: true,
-  });
+  const low = (p: Vec3): Vec3 => [p[0], p[1], p[2] - deep];
+  const board = (a: Vec3, b: Vec3): Mesh =>
+    planar({ points: [low(a), low(b), b, a], color: trim, strip: 'plain' });
+  /** A corner of the slope: at its eave or its ridge, `end` the gable. */
+  const at = (up: boolean, end: number): Vec3 =>
+    up ? [ridge * s, end * y, ridgeZ] : [eave * s, end * y, eaveZ];
+  return merge([
+    tiled({
+      origin: [eave * s, -y * s, eaveZ],
+      u: [0, 2 * y * s, 0],
+      v: [(ridge - eave) * s, 0, ridgeZ - eaveZ],
+      color,
+      strip: 'slate',
+      // From across the ridge one looks up under the overhang at the gables.
+      doubleSided: true,
+    }),
+    board(at(false, -s), at(false, s)),
+    board(at(false, s), at(true, s)),
+    board(at(true, -s), at(false, -s)),
+  ]);
 }
 
 /** Only the triangles of `m` facing `out` (a plate's front face, without its thin sides). */

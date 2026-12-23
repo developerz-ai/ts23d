@@ -3,7 +3,7 @@
 // that shifted or mis-scaled the box fails here before it reaches a render.
 
 import { describe, expect, test } from 'bun:test';
-import { compile, createRng, type Mesh, sampler } from '@developerz.ai/ts23d';
+import { createRng, type Mesh, sampler } from '@developerz.ai/ts23d';
 import {
   crossCheck,
   decodeDem,
@@ -11,6 +11,7 @@ import {
   quantity,
   readWikidata,
 } from '@developerz.ai/ts23d/data';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { pieceSizes } from '../_lib/terrain/pieces.ts';
 import { woodedShare } from '../_lib/terrain/woods.ts';
 import glacierPointJson from './data/wikidata-Q3108318.json';
@@ -61,7 +62,7 @@ describe('real_valley data', () => {
 
 test('the far forest covers over half of what is wood near by', () => {
   const forest = (lod: 0 | 2): Mesh => {
-    const m = compile(real_valley, { lod }).parts.find((p) => p.name === 'forest')?.mesh;
+    const m = compiled(real_valley, lod).parts.find((p) => p.name === 'forest')?.mesh;
     if (!m) throw new Error('no forest part');
     return m;
   };

@@ -2,7 +2,8 @@
 // its collar and the shirt one looked down into a hollow one, near and far.
 
 import { describe, expect, it } from 'bun:test';
-import { backViews, compile, type Lod } from '@developerz.ai/ts23d';
+import { backViews, type Lod } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { backOf } from '../_lib/backs.ts';
 import { import_demo } from './import_demo.ts';
 
@@ -15,7 +16,7 @@ const PARTS: readonly [Lod, string, number][] = [
 describe('no hole where an engine draws one side of a face', () => {
   for (const [lod, part, most] of PARTS)
     it(`LOD${lod}: ${part}`, () => {
-      const asset = compile(import_demo, { lod });
+      const asset = compiled(import_demo, lod);
       for (const v of backViews(asset)) expect([v.view, v.share < 0.005]).toEqual([v.view, true]);
       expect(backOf(asset, part, 0.001) * 1e4).toBeLessThan(most);
     }, 120_000);

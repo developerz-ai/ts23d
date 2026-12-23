@@ -47,29 +47,35 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 11k / 3.11k / 668, inside the band.",
+      "reason": "QA PASS at 12.4k / 3.27k / 782, inside the band.",
       "fixes": [
         "a second torn board by the pallet"
       ]
     }
   },
   "renders": {
-    "hero.png": "947acf28421ad8c06d4e684de6d11b1909cab672b4396abe0de270d1e9ed5b85",
-    "sheet.png": "0511834c289d93005b7034e45e5d7dfdda45f95eaaed18cf4678b6d962a0f4cf"
+    "hero.png": "243268966a9f31f64f6797def8615d34053fa3b74c9130fef7404bf34ca95e2e",
+    "sheet.png": "f298b84d85eb1d565ae70c9277af5e1565d682234730460a7116dc72aa13ff1a",
+    "raking.png": "ea9c041d3537e624da336456d8c5e1fde4d3ca1550d2298a3ec1ed9c6b6863b7",
+    "raking_detail.png": "4823b9e13e5509f92d7e86e50b4a3f978d7164d9394f0ba4027b40c211cc3a9e",
+    "lods.png": "2cdecd2c0f22c8ffe7f02cf3ab91f6fdea2b0261c8d61289cc292b21546c098b",
+    "silhouette.png": "3629d33485f8929f7163a18164100e0d28f2b5808d7dfb01fa2c793269cc4d0c",
+    "value.png": "4e8b3310f7897a6d0470be12b7be6472aec8f21fc3676e4f75c56bbe043dea0b",
+    "detail.png": "d9dd9fea9a472400660591f510f9f99ca87d0e4b96a42c5a0b73e6494891e523"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.892
+        "iou": 0.905
       },
       {
         "view": "side",
-        "iou": 0.817
+        "iou": 0.82
       },
       {
         "view": "3/4",
-        "iou": 0.915
+        "iou": 0.905
       }
     ],
     "focal": {
@@ -83,28 +89,28 @@
       "top": [
         {
           "part": "apron",
-          "share": 0.376
+          "share": 0.306
         },
         {
           "part": "tarps",
-          "share": 0.179
+          "share": 0.203
         },
         {
           "part": "debris",
-          "share": 0.095
+          "share": 0.132
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.464,
-      "spread": 0.686,
+      "share": 0.465,
+      "spread": 0.696,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.164,
-      "straightShare": 0.771,
-      "taper": 0.784,
+      "straightShare": 0.681,
+      "taper": 0.788,
       "shape": "stable"
     }
   }

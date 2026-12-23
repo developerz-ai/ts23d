@@ -5,31 +5,21 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type Clip,
-  compile,
   dmath,
   type Mesh,
   quatRotate,
   triangleCount,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { clipPose, jointWorlds } from '../../src/qa/clip-pose.ts';
 import { posedMesh } from '../../src/render/pose-strip.ts';
 import { mixRgb, norm } from '../_lib/body-plan-kit.ts';
 import { REAR, rearHinge } from './clips.ts';
 import { IDLE_GROUND, jointArcs } from './ground.ts';
 import { CLIPS, king_cobra, PLAN, RIG } from './king_cobra.ts';
-import {
-  DUST,
-  dustAt,
-  dusted,
-  FAR_DUST,
-  marked,
-  NEAR_DUST,
-  SCAR_AT,
-  SHED_AT,
-  scarAt,
-  shedAt,
-} from './material.ts';
+import { DUST, dustAt, dusted, marked, SCAR_AT, SHED_AT, scarAt, shedAt } from './material.ts';
 import {
   bellyHalf,
   COIL_TOP,
@@ -71,8 +61,7 @@ const restHeads: Vec3[] = RIG.spine.map(
 const bodies = new Map<number, Mesh>();
 /** The body at `lod`, compiled once: the near one takes seconds on a busy machine. */
 const body = (lod: 0 | 1 | 2): Mesh => {
-  const m =
-    bodies.get(lod) ?? compile(king_cobra, { lod }).parts.find((p) => p.name === 'body')?.mesh;
+  const m = bodies.get(lod) ?? compiled(king_cobra, lod).parts.find((p) => p.name === 'body')?.mesh;
   if (!m) throw new Error('no body');
   bodies.set(lod, m);
   return m;
@@ -168,9 +157,9 @@ describe('ventral scutes', () => {
     expect(triangleCount(scutes()) / plateTriangles).toBeGreaterThan(241);
   });
 
-  it("carry the near coil's dust on the ground, not the far tube's hint of it", () => {
-    // LOD0 plates (no story marks): at FAR_DUST the ground plates came out 0.50 from the loam on
-    // average, at NEAR_DUST 0.28 (the dark rear edges of each plate keep the average off 0).
+  it('carry the dust of the ground they lie on', () => {
+    // Under a hint of dust (0.04 of it) the ground plates came out 0.50 from the loam on average,
+    // as dusty as the scales 0.28 (the dark rear edges of each plate keep the average off 0).
     const m = scutes();
     let [n, d] = [0, 0];
     for (let v = 0; v < m.positions.length / 3; v++) {
@@ -324,9 +313,8 @@ describe('story marks by LOD', () => {
       [SHED_AT, 0.3],
       [SCAR_AT, 0],
     ] as const) {
-      expect(marked(c, s, a)).not.toEqual(marked(c, s, a, true));
-      expect(marked(c, s, a, true)).toEqual(mixRgb(c, DUST, dustAt(s, a) * FAR_DUST));
-      expect(dusted(c, s, a, NEAR_DUST)).toEqual(mixRgb(c, DUST, dustAt(s, a) * NEAR_DUST));
+      expect(marked(c, s, a)).not.toEqual(dusted(c, s, a));
+      expect(dusted(c, s, a)).toEqual(mixRgb(c, DUST, dustAt(s, a) * 0.75));
     }
   });
 });
@@ -394,6 +382,17 @@ describe('LOD2 coil (D480)', () => {
       .slice(1, 11)
       .flatMap((l, i) => (3 * l < Math.min(light[i] ?? 0, light[i + 2] ?? 0) ? [i + 1] : []));
     expect(dark).toHaveLength(1);
+  });
+});
+
+describe('colour across LODs', () => {
+  it('keeps the colour of the scaled snake when an engine switches to a far tube', () => {
+    // The tube of LOD1 in the colour of the scales alone, without the dark skin that shows between
+    // them, stood 11.9 from LOD0 and the bands blazed; LOD2, darkened by eye, 6.7.
+    for (const { lod, apart } of lodColour(
+      ([0, 1, 2] as const).map((l) => compiled(king_cobra, l)),
+    ))
+      expect({ lod, near: apart < 2 }).toEqual({ lod, near: true });
   });
 });
 
@@ -491,7 +490,7 @@ describe('clips', () => {
   });
 
   it('never puts skin through the floor', () => {
-    const c = compile(king_cobra, { lod: 1 });
+    const c = compiled(king_cobra, 1);
     const part = c.parts.find((p) => p.name === 'body')?.mesh;
     if (!part) throw new Error('no body');
     const rest = PLAN.bones.map((b) => b.head);
@@ -512,7 +511,7 @@ describe('clips', () => {
 
   /** Per spine bone, the lowest posed skin of the vertices it carries most: its belly. */
   const bellies = (() => {
-    const part = compile(king_cobra, { lod: 1 }).parts.find((p) => p.name === 'body')?.mesh;
+    const part = compiled(king_cobra, 1).parts.find((p) => p.name === 'body')?.mesh;
     if (!part?.joints) throw new Error('no skinned body');
     const rest = PLAN.bones.map((b) => b.head);
     const spineIndex = new Set(RIG.spine.map((n) => PLAN.bones.findIndex((b) => b.name === n)));

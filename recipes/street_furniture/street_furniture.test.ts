@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
-  compile,
   dmath,
   type Mesh,
   massProperties,
@@ -15,7 +14,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { paintedRegions } from '@developerz.ai/ts23d/material';
-import { assertDeterministic, assertLodSilhouette } from '@developerz.ai/ts23d/testing';
+import { assertDeterministic, assertLodSilhouette, compiled } from '@developerz.ai/ts23d/testing';
 import { BAND_R, BIN, SKIN, skin, strap } from './bin-parts.ts';
 import { rows } from './inches.ts';
 import { LAMP } from './lamp.ts';
@@ -138,7 +137,7 @@ describe('litter bin drum', () => {
 
   it('is painted open at a hole and solid between two', () => {
     // The bin's own strips as its GLB ships them; the built-in ones stay unpainted.
-    const sheet = sheetFor([compile(street.litter_bin, { lod: 0 })]);
+    const sheet = sheetFor([compiled(street.litter_bin, 0)]);
     const { albedo } = paintedRegions(sheet, []);
     const r = stripRect(PERFORATED);
     const alpha = (along: number, row: number): number => {
@@ -159,11 +158,11 @@ describe('litter bin drum', () => {
 
   it('weighs what one person can lift and empty, at every LOD: a drum of sheet, not a steel bar', () => {
     for (const lod of [0, 1, 2] as const)
-      expect(massProperties(compile(street.litter_bin, { lod })).mass).toBeWithin(10, 20);
+      expect(massProperties(compiled(street.litter_bin, lod)).mass).toBeWithin(10, 20);
   });
 
   it('lets daylight through close up and never outgrows its rim', () => {
-    const near = compile(street.litter_bin, { lod: 0 });
+    const near = compiled(street.litter_bin, 0);
     const drum = near.parts.find((p) => p.name === 'drum');
     expect(drum?.surface).toBe('cutout');
     const b = drum?.mesh ? boundsOf(drum.mesh) : undefined;
@@ -177,7 +176,7 @@ describe('litter bin lettering', () => {
       [0, 36],
       [1, 18],
     ] as const) {
-      const m = compile(street.litter_bin, { lod }).parts.find((p) => p.name === 'lettering')?.mesh;
+      const m = compiled(street.litter_bin, lod).parts.find((p) => p.name === 'lettering')?.mesh;
       if (!m) throw new Error('no lettering');
       const half = Math.PI / sides;
       let [low, high] = [Infinity, -Infinity];
@@ -222,7 +221,7 @@ describe('litter bin straps', () => {
   });
 
   it('lie flat on the far drum from foot to band, a side of it to each', () => {
-    const drum = compile(street.litter_bin, { lod: 2 }).parts.find((p) => p.name === 'drum')?.mesh;
+    const drum = compiled(street.litter_bin, 2).parts.find((p) => p.name === 'drum')?.mesh;
     if (!drum) throw new Error('no drum at LOD2');
     /** How far a straight wall stands out along a bearing, by height. */
     const wall = (m: Mesh, bearing: number): ((z: number) => number) => {
@@ -245,14 +244,14 @@ describe('litter bin straps', () => {
 
 describe('sockets', () => {
   it('puts the lamp light inside the globe and the hydrant couplings on the cap nuts', () => {
-    const lamp = compile(street.street_lamp, { lod: 0 });
+    const lamp = compiled(street.street_lamp, 0);
     const globe = lamp.parts.find((p) => p.name === 'globe')?.mesh;
     const light = lamp.parts.find((p) => p.name === 'lamp_light');
     const b = globe ? boundsOf(globe) : undefined;
     expect(light?.socket?.kind).toBe('light');
     expect(light?.at[2]).toBeCloseTo(LAMP.lightZ, 5);
     expect(LAMP.lightZ).toBeWithin(b?.min[2] ?? Infinity, b?.max[2] ?? -Infinity);
-    const hydrant = compile(street.fire_hydrant, { lod: 0 });
+    const hydrant = compiled(street.fire_hydrant, 0);
     const caps = hydrant.parts.find((p) => p.name === 'caps')?.mesh;
     if (!caps) throw new Error('no caps');
     const tips = Array.from({ length: caps.positions.length / 3 }, (_, i) => at(caps.positions, i));
@@ -276,7 +275,7 @@ describe('sockets', () => {
 
 describe('far LODs', () => {
   const part = (a: (typeof all)[number], name: string) => {
-    const m = compile(a, { lod: 2 }).parts.find((p) => p.name === name)?.mesh;
+    const m = compiled(a, 2).parts.find((p) => p.name === name)?.mesh;
     if (!m) throw new Error(`${a.name} has no '${name}' at LOD2`);
     return boundsOf(m);
   };
@@ -288,7 +287,7 @@ describe('far LODs', () => {
 
   it('says which strip each part is painted from, so no other recipe on that row can claim it', () => {
     for (const lod of [0, 1, 2] as const)
-      for (const p of compile(street.fire_hydrant, { lod }).parts)
+      for (const p of compiled(street.fire_hydrant, lod).parts)
         if (p.mesh)
           expect({ part: p.name, on: p.mesh.mapped?.length ?? 0 }).not.toMatchObject({ on: 0 });
   });

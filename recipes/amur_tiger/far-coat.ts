@@ -32,7 +32,7 @@ export function farCoat(
   const locks: GroomLayer = {
     name: 'far',
     density: (p, n) =>
-      125 *
+      85 *
       outline(p, n) *
       smooth(0.12, 0.2, dist(p, SK.tailRoot)) *
       (1 - 0.6 * smooth(0.5, 0.8, n[2])),

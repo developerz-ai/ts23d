@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { commandOf, notesIn, rerun, STEPS, selectSteps } from './verify.ts';
+import { commandOf, notesIn, STEPS, selectSteps, wayOut } from './verify.ts';
 
 const VERIFY = resolve(import.meta.dir, 'verify.ts');
 
@@ -70,13 +70,40 @@ it('--changed narrows the test step and nothing else', () => {
   expect(STEPS.every((s) => !commandOf(s, false).includes('--changed=main'))).toBe(true);
 });
 
-it('the re-run hint keeps the flags that found the failure', () => {
-  expect(rerun(['recipes'], { changed: false, fresh: true })).toBe(
-    'bun run verify --only recipes --fresh',
+it('a red gate names the way out: what repairs it by itself, and a re-run with the same flags', () => {
+  expect(wayOut(['recipes'], { changed: false, fresh: true })).toBe(
+    're-run just that: bun run verify --only recipes --fresh',
   );
-  expect(rerun(['lint', 'test'], { changed: true, fresh: false })).toBe(
-    'bun run verify --only lint,test --changed',
+  expect(wayOut(['lint', 'test'], { changed: true, fresh: false })).toBe(
+    'most of lint: bun run lint:fix; re-run just that: bun run verify --only lint,test --changed',
   );
+});
+
+it('lint in the gate prints what fails it, not the warnings that do not', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ts23d-lint-'));
+  try {
+    await Bun.write(join(root, 'biome.json'), '{}');
+    // A selector out of order is a warning; a missing newline and semicolon are what fails.
+    await Bun.write(
+      join(root, 'a.css'),
+      '.a b:hover {\n\tcolor: red;\n}\n\nb {\n\tcolor: red;\n}\n',
+    );
+    await Bun.write(join(root, 'a.ts'), 'export const a = 1');
+    await Bun.write(
+      join(root, 'package.json'),
+      `{ "scripts": { "lint": "${resolve('node_modules/.bin/biome')} check ." } }`,
+    );
+    const cmd = STEPS.find((s) => s.name === 'lint')?.cmd ?? [];
+    const run = (line: readonly string[]): string => {
+      const p = Bun.spawnSync([...line], { cwd: root });
+      return `${p.stdout}${p.stderr}`;
+    };
+    expect(run(['bun', 'run', 'lint'])).toContain('a.css');
+    expect(run(cmd)).toContain('a.ts');
+    expect(run(cmd)).not.toContain('a.css');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 it('a green step’s notes are shown, its chatter is not', () => {

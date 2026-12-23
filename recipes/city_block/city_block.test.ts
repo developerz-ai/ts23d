@@ -6,7 +6,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   cellRect,
   cityPlan,
-  compile,
   createRng,
   dmath,
   type Mesh,
@@ -15,6 +14,7 @@ import {
   type Vec2,
 } from '@developerz.ai/ts23d';
 import { sceneManifest, toInstancedGlb } from '@developerz.ai/ts23d/export';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { validateBytes } from 'gltf-validator';
 import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
 import { STREET_SIZE } from '../_lib/trees/street.ts';
@@ -24,7 +24,7 @@ import { distToLine } from './edges.ts';
 import { STREET_ASPHALT } from './materials.ts';
 import { plantTrees, VARIANTS } from './trees.ts';
 
-const c0 = compile(city_block, { lod: 0 });
+const c0 = compiled(city_block, 0);
 const part = (name: string): Mesh | null => c0.parts.find((p) => p.name === name)?.mesh ?? null;
 
 const inPoly = (p: Vec2, ring: readonly Vec2[]): boolean => {
@@ -106,7 +106,7 @@ describe('city_block from the pinned West Village extract', () => {
   });
 
   it('keeps each cornice the same depth from LOD0 to LOD1 (no LOD-only draw shifts the rng)', () => {
-    const c1 = compile(city_block, { lod: 1 });
+    const c1 = compiled(city_block, 1);
     const plan = (m: Mesh | null | undefined): number[] => {
       const P = m?.positions ?? new Float32Array();
       const b = [Infinity, Infinity, -Infinity, -Infinity];
@@ -128,7 +128,7 @@ describe('city_block from the pinned West Village extract', () => {
   });
 
   it('far, every wall keeps its own colour (mean wear, not its blackened foot and top)', () => {
-    const c2 = compile(city_block, { lod: 2 });
+    const c2 = compiled(city_block, 2);
     const lum = (c: readonly number[]): number =>
       0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
     let walls = 0;
@@ -183,7 +183,7 @@ describe('street trees', () => {
   const planted = plantTrees(site, createRng(5));
   /** Every planted trunk of a compiled block, with the highest leaf within 2.5 m of it. */
   const standing = (lod: 0 | 1 | 2): { at: Vec2; top: number }[] => {
-    const c = compile(city_block, { lod });
+    const c = compiled(city_block, lod);
     const mesh = (name: string): Float32Array =>
       c.parts.find((p) => p.name === name)?.mesh?.positions ?? new Float32Array();
     const [wood, leaves] = [mesh('trees'), mesh('tree_leaves')];
@@ -268,7 +268,7 @@ describe('street trees', () => {
       return width ? [{ line: o.line, half: width / 2 }] : [];
     });
     for (const lod of [0, 1, 2] as const) {
-      const { parts } = compile(city_block, { lod });
+      const { parts } = compiled(city_block, lod);
       let over = 0;
       for (const [name, inWall] of [
         ['trees', 0],
@@ -297,7 +297,7 @@ describe('street trees', () => {
 
   it('leaves are cut-out cards on limbs, not solid lumps', () => {
     for (const lod of [0, 1, 2] as const) {
-      const leaves = compile(city_block, { lod }).parts.find((p) => p.name === 'tree_leaves');
+      const leaves = compiled(city_block, lod).parts.find((p) => p.name === 'tree_leaves');
       expect(leaves?.surface).toBe('cutout');
       const cell = cellRect('foliage_birch');
       const V = leaves?.mesh?.uvs ?? new Float32Array();

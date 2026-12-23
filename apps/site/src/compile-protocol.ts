@@ -53,6 +53,10 @@ export interface BuildResult {
   readonly ms: number;
   /** The GLB's named nodes (merged pivots, layers, emitters), parents first. */
   readonly parts: readonly PartInfo[];
+  /** The project materials it maps onto: what its trim sheet is painted with. */
+  readonly materials: readonly string[];
+  /** Built when the site was published, not here (ready-made.ts); `ms` is what it took there. */
+  readonly ahead?: boolean;
   readonly medium?: Medium;
   /** Mass from volume × density, for recipes that declare `physics` (kg, centre of mass). */
   readonly mass?: { readonly kg: number; readonly centre: readonly number[] };
@@ -96,9 +100,15 @@ export type Ask =
   /**
    * The painted trim sheet at `size` px square (the library default when omitted): the built-in
    * strips plus the project materials the asset of `of` maps onto (each asset has its own sheet;
-   * the worker compiles it when it has not yet). Without `of`: the built-ins only.
+   * the worker compiles it when it has not yet, unless its `materials` are told). Without `of`: the
+   * built-ins only.
    */
-  | { readonly sheet: true; readonly size?: SheetSize; readonly of?: BuildRequest };
+  | {
+      readonly sheet: true;
+      readonly size?: SheetSize;
+      readonly of?: BuildRequest;
+      readonly materials?: readonly string[];
+    };
 
 export type Answer = BuildResult | readonly CatalogEntry[] | Manifest | Sheet;
 

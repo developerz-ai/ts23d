@@ -71,7 +71,7 @@ function brows(ctx: BuildContext, skin: Mesh, head: FaceHead, b: FaceBust): Mesh
 }
 
 /** The lashes on the built skin (./lashes.ts); from afar they are less than a pixel. */
-function lashesOn(ctx: BuildContext, skin: Mesh, head: FaceHead): Mesh | undefined {
+function lashesOn(ctx: BuildContext, skin: Mesh, head: FaceHead, c: Character): Mesh | undefined {
   if (ctx.lod === 2) return undefined;
   const eyes = [LEFT.eye, mirrorY(LEFT.eye)].map((at) => ({
     centre: head.map(at),
@@ -81,8 +81,14 @@ function lashesOn(ctx: BuildContext, skin: Mesh, head: FaceHead): Mesh | undefin
     color: LASH,
     count: ctx.pick([33, 0, 0]),
     steps: ctx.pick([18, 8, 0]),
+    ...(ctx.lod === 0 ? { lower: { color: rimOf(c), steps: 20 } } : {}),
   });
 }
+/** The lower lid's rim: blood-warm skin in the lashes' shade. */
+const rimOf = (c: Character): Vec3 => {
+  const { base, flush } = c.tone;
+  return [0, 1, 2].map((k) => ((base[k] ?? 0) + (flush[k] ?? 0)) * 0.34) as unknown as Vec3;
+};
 const LASH: Vec3 = [0.018, 0.012, 0.009];
 
 /** The strand cards of a bust's hair. Long hair drapes over the clothes: it needs the whole bust to
@@ -148,7 +154,7 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
     });
   }
   // (A part of their own: open sheets in the skin, the eyeball's seat could not be measured.)
-  const lash = lashesOn(ctx, skin, head);
+  const lash = lashesOn(ctx, skin, head, c);
   if (lash) ctx.part('lashes', up(lash));
   const brow = brows(ctx, skin, head, b);
   if (brow) ctx.part('brows', up(brow));

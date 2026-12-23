@@ -159,7 +159,9 @@ function back(rng: Rng, lod: 0 | 1): Mesh {
       const d = dmath.hypot(y, z);
       const hand = 1 - smooth01((d - 0.07) / 0.07);
       const c = (y - left) / w;
-      const seam = Math.min(c, 1 - c) * w < 0.0004 ? 0.55 : 0;
+      // A millimetre of shadow at the joint. LOD1 has no corner line beside it to end it: there it
+      // ran out over half the plank and striped the back brown.
+      const seam = lod === 0 && Math.min(c, 1 - c) * w < 0.0004 ? 0.55 : 0;
       const k = tone - 0.22 * hand - seam - 0.12 * smooth01((d - 0.38) / 0.05);
       return [k, k * 0.97, k * 0.92];
     });

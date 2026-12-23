@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    57768,
-    13304,
-    3276
+    57916,
+    13300,
+    3260
   ],
   "drawCalls": [
     5,
@@ -104,7 +104,7 @@
   "real": {
     "length": 0.223,
     "width": 0.276,
-    "height": 0.482
+    "height": 0.45
   },
   "measures": [
     {

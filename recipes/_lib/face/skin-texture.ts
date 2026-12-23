@@ -246,11 +246,12 @@ export const SKIN_WET = defineMaterial({
   row: 9,
   scaleMetres: SKIN_ROW,
   spanMetres: SPAN,
-  roughness: 0.16,
+  // (Moist, not wet: at 0.16 a lip's edge caught the sky as a hard white line.)
+  roughness: 0.36,
   graph: skinGraph({
     pore: 0,
     depth: 0.00008,
-    rough: [0.24, 0.13],
+    rough: [0.44, 0.32],
     freckles: 0,
     lines: 'down',
     seed: 9,

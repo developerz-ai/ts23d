@@ -2,7 +2,8 @@
 // middle of a bare floor, however little of the wall was left standing.
 
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, createRng, type Mesh, prism, worldMeshes } from '@developerz.ai/ts23d';
+import { boundsOf, createRng, type Mesh, prism, worldMeshes } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { fallOf, onPlinth, topAt } from './fall.ts';
 import { GATE_HALF, HALF_X, HALF_Y, PLINTH, ROWS, wallCells } from './plan.ts';
 import * as hall from './rts_barracks.ts';
@@ -41,9 +42,7 @@ describe('where walls fall', () => {
   });
   for (const asset of [hall.rts_barracks_rubble, hall.rts_barracks_scaffold_rubble])
     it(`${asset.name}: stones along the walls`, () => {
-      const m = [...worldMeshes(compile(asset, { lod: 0 }).parts)].find(
-        ([n]) => n === 'rubble',
-      )?.[1];
+      const m = [...worldMeshes(compiled(asset, 0).parts)].find(([n]) => n === 'rubble')?.[1];
       if (!m) throw new Error('no rubble');
       expect(strewn(m)).toBeGreaterThan(0.2);
     });

@@ -2,13 +2,14 @@
 // Failure first: the fuel door was baked open 85° and still swung another 85° the same way.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath } from '@developerz.ai/ts23d';
+import { dmath } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { roadster_v10, roadster_v10_open } from './roadster_v10.ts';
 
 describe('roadster_v10_open clips', () => {
   it('reverses every one-way hinge of the closed car (hood, doors, trunk, fuel door)', () => {
-    const shut = compile(roadster_v10, { lod: 1 });
-    const open = compile(roadster_v10_open, { lod: 1 });
+    const shut = compiled(roadster_v10, 1);
+    const open = compiled(roadster_v10_open, 1);
     /** A part's one-way hinge (sway) motion, if it has one. */
     const hinge = (p: (typeof shut.parts)[number] | undefined) =>
       p?.motion?.kind === 'sway' && p.motion.oneWay ? p.motion : undefined;

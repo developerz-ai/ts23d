@@ -49,6 +49,5 @@ export function farPaw(
     ],
     color: (ring, i, p) => v3.mul(paint(p), i < 3 && ring.indexOf(p) === 0 ? 0.45 : 1),
     capStart: true,
-    capEnd: true,
   });
 }

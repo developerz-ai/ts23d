@@ -2,7 +2,6 @@
 // side, as the roof used to be mapped, pulls every shingle into a wedge running to the apex.
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   createRng,
   DEFAULT_SHEET,
   planar,
@@ -10,6 +9,7 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { acrossStrips, stretchedShare } from '../_lib/hull/stretch.ts';
@@ -38,7 +38,7 @@ describe('water_tower roof', () => {
 
   for (const lod of lods)
     it(`LOD${lod}: the tower's own roof is all shingles, at their own size`, () => {
-      const m = compile(water_tower, { lod }).parts.find((p) => p.name === 'roof')?.mesh;
+      const m = compiled(water_tower, lod).parts.find((p) => p.name === 'roof')?.mesh;
       if (!m) throw new Error('no roof');
       const rows = strips.map(stripRect);
       let shingled = 0;
@@ -63,7 +63,7 @@ describe('water_tower roof', () => {
   });
 
   it('LOD2: a row of shingles ends where a course does, so none is cut short at a join', () => {
-    const m = compile(water_tower, { lod: 2 }).parts.find((p) => p.name === 'roof')?.mesh;
+    const m = compiled(water_tower, 2).parts.find((p) => p.name === 'roof')?.mesh;
     if (!m) throw new Error('no roof');
     const r = stripRect(SHINGLES_FAR);
     let corners = 0;
@@ -80,7 +80,7 @@ describe('water_tower roof', () => {
   // The boards under the eaves faced the tub, and the spout's bell had no inside.
   for (const lod of lods)
     it(`LOD${lod}: no part of the tower shows the back of its faces`, () => {
-      const seen = backsSeen(compile(water_tower, { lod }), 0.02);
+      const seen = backsSeen(compiled(water_tower, lod), 0.02);
       expect([...seen].filter(([, m2]) => m2 > (lod === 2 ? 0.1 : 0.015))).toEqual([]);
     });
 
@@ -97,7 +97,7 @@ describe('water_tower roof', () => {
   });
 
   it('a stave is one board: a dark seam either side of it, no joint along it', () => {
-    const near = compile(water_tower, { lod: 0 });
+    const near = compiled(water_tower, 0);
     const r = stripRect(STAVES_MAT);
     const { size, albedo } = sheetFor([near], { ...DEFAULT_SHEET, size: 2048 });
     const rows = Math.round((r.v1 - r.v0) * size);
@@ -128,7 +128,7 @@ describe('water_tower roof', () => {
 
   for (const lod of lods)
     it(`LOD${lod}: no triangle runs from one strip to another; the tub is on its own staves`, () => {
-      const parts = compile(water_tower, { lod }).parts;
+      const parts = compiled(water_tower, lod).parts;
       for (const p of parts)
         if (p.mesh) expect([p.name, acrossStrips(p.mesh)]).toEqual([p.name, 0]);
       const r = stripRect(STAVES_MAT);

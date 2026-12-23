@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   box,
-  compile,
   DEFAULT_SHEET,
   defineAsset,
   STRIP_H,
@@ -13,6 +12,7 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { ARMOUR_PAINT, paintOn } from './field.ts';
 
 /** Share of a material's texels that are bare metal, read off the sheet an asset ships with. */
@@ -27,7 +27,7 @@ function bareShare(strip: StripId): number {
       ctx.part('plate', box({ size: [1, 1, 0.02], color: [0.1, 0.12, 0.05], strip }));
     },
   });
-  const sheet = sheetFor([compile(plate, { lod: 0 })], { ...DEFAULT_SHEET, size: 1024 });
+  const sheet = sheetFor([compiled(plate, 0)], { ...DEFAULT_SHEET, size: 1024 });
   const rows = sheet.size * STRIP_H;
   let bare = 0;
   for (let i = row * rows * sheet.size; i < (row + 1) * rows * sheet.size; i++)

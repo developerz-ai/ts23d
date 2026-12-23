@@ -180,11 +180,11 @@ it('a failed run ends with the one command to run next', async () => {
   const flags = ['--out', join(dir, 'next'), ...fast];
   const threw = await t3d('build', fx('crate'), fx('throws'), ...flags);
   expect(last(threw)).toBe(
-    `next: fix the recipe, then t3d build ${fx('throws')} ${flags.join(' ')}`,
+    `next: fix the recipe, then bun run t3d build ${fx('throws')} ${flags.join(' ')}`,
   );
   const typo = await t3d('list', join(dir, 'crat.ts'));
   expect(typo.stderr).toContain('did you mean');
-  expect(last(typo)).toMatch(/^next: t3d list \S+crate\S*\.ts$/);
+  expect(last(typo)).toMatch(/^next: bun run t3d list \S+crate\S*\.ts$/);
   const fine = await t3d('build', fx('crate'), ...flags);
   expect(fine.stderr).toBe('');
 });

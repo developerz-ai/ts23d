@@ -125,4 +125,17 @@ describe('what the defaults rest on', () => {
     const odd = JSON.parse('{"preset":"toString"}') as CreatureSpec['face'];
     expect(face(odd)).toThrow(/T3D_RECIPE_INVALID.*unknown face\.preset 'toString'/);
   });
+
+  it('refuses a name nobody knows, which built the default in silence', () => {
+    const named = (more: string) => () =>
+      checkCreature({ ...FIRST.canid, ...(JSON.parse(more) as Partial<CreatureSpec>) });
+    for (const [more, says] of [
+      ['{"face":{"ears":"pointed"}}', "unknown face.ears 'pointed'"],
+      ['{"face":{"pupil":"oval"}}', "unknown face.pupil 'oval'"],
+      ['{"surface":"hair"}', "unknown surface 'hair'"],
+      ['{"pose":{"tail":"down"}}', "unknown pose.tail 'down'"],
+    ] as const)
+      expect(named(more)).toThrow(says);
+    expect(named('{"surface":"skin","face":{"ears":"none","pupil":"slit"}}')).not.toThrow();
+  });
 });

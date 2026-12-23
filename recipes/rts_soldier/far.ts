@@ -4,7 +4,7 @@
 import { marked, without } from '../_lib/rts/far-marks.ts';
 import type { FigurePoints } from '../_lib/rts/figure.ts';
 import { type Kit, role } from '../_lib/rts/finish.ts';
-import { BONE } from '../_lib/rts/style.ts';
+import { BONE, JACKET } from '../_lib/rts/style.ts';
 
 export function farMarks(kit: Kit, pts: FigurePoints): void {
   // (The limbs' canvas strip tints what it is given.)
@@ -17,6 +17,13 @@ export function farMarks(kit: Kit, pts: FigurePoints): void {
   kit.post(
     (n) => /^arm_[lr]_fore$/.test(n),
     (m) => marked(m, pale, () => true),
+  );
+  // The breast and belly plates are the torso's own front and the gorget its topmost ring; sides and
+  // back are the jacket between them.
+  const gorget = 1.43;
+  kit.post(
+    (n) => n === 'torso',
+    (m) => marked(m, JACKET, ({ n, at }) => n[0] < 0.5 && !at.every((p) => p[2] > gorget)),
   );
   // The skull inside the helmet, and the crotch side of the thighs inside the seat.
   const brow = pts.head[2] + 0.02;

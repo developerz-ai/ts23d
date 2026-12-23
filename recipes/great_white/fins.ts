@@ -1,10 +1,10 @@
 // The white shark's big fins as true planforms: first dorsal, pectorals and the crescent caudal, one
 // plate from tip to tip whose two lobes ride their own bone chains. Dimensions come from anatomy and README.md.
 
-import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
-import { dmath } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, MeshBuilder, type Vec3 } from '@developerz.ai/ts23d';
 import {
   add,
+  cross,
   curve3,
   even,
   gauss,
@@ -13,6 +13,7 @@ import {
   plate,
   scale,
   smooth,
+  sub,
 } from '../_lib/body-plan-kit.ts';
 import {
   axisZ,
@@ -143,7 +144,54 @@ export function biteAt(u: number, c: number): number {
   return Math.min(1, arc * teeth * 1.3);
 }
 
+/** One fin from two of the same form: its upward faces from `above`, the others from `below`. Few corners
+ *  go round a far fin, and one shared at its edge would run each side's colour over half of the other. */
+function twoSided(above: Mesh, below: Mesh): Mesh {
+  const b = new MeshBuilder();
+  const made = new Map<string, number>();
+  const at = (a: ArrayLike<number>, v: number): Vec3 => [
+    a[v * 3] ?? 0,
+    a[v * 3 + 1] ?? 0,
+    a[v * 3 + 2] ?? 0,
+  ];
+  for (let t = 0; t < above.indices.length; t += 3) {
+    const v = [
+      above.indices[t] ?? 0,
+      above.indices[t + 1] ?? 0,
+      above.indices[t + 2] ?? 0,
+    ] as const;
+    const [p, q, r] = [
+      at(above.positions, v[0]),
+      at(above.positions, v[1]),
+      at(above.positions, v[2]),
+    ];
+    const up = cross(sub(q, p), sub(r, p))[2] > 0;
+    const m = up ? above : below;
+    const corner = (k: number): number => {
+      const key = `${up}:${k}`;
+      const id =
+        made.get(key) ??
+        b.vertex({
+          p: at(m.positions, k),
+          n: at(m.normals, k),
+          uv: [m.uvs[k * 2] ?? 0, m.uvs[k * 2 + 1] ?? 0],
+          color: at(m.colors, k),
+        });
+      made.set(key, id);
+      return id;
+    };
+    b.tri(corner(v[0]), corner(v[1]), corner(v[2]));
+  }
+  return b.build();
+}
+
 export function pectoralFin(side: 1 | -1, lod: Lod): Mesh {
+  if (lod === 0) return pectoral(side, lod);
+  return twoSided(pectoral(side, lod, 0), pectoral(side, lod, 1));
+}
+
+/** `face` holds the whole fin to the colour of one side: 0 the upper, 1 the under one. */
+function pectoral(side: 1 | -1, lod: Lod, face?: 0 | 1): Mesh {
   const r = pecRoot(side, T_PECTORAL);
   const back = pecRoot(side, T_PECTORAL + 0.09);
   const tip = pectoralTip(side);
@@ -160,7 +208,7 @@ export function pectoralFin(side: 1 | -1, lod: Lod): Mesh {
     // Grey above, white below with the black underside tip of the species; the upper face darkens
     // toward its tip and along its trailing edge too.
     color: (_p, n, u, c) => {
-      const under = smooth(0.15, -0.25, n[2]);
+      const under = face ?? smooth(0.15, -0.25, n[2]);
       const edge = Math.max(smooth(0.72, 0.95, u), smooth(0.68, 0.95, c));
       const top = mixRgb(
         mixRgb(COLOUR.back, COLOUR.backDark, 0.35 + 0.4 * u),
