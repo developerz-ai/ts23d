@@ -3,6 +3,7 @@
 // opposite ways, and a sum over both would call the tube closed.
 
 import { dmath, type Vec3 } from '../core/index.ts';
+import { shellsOf } from '../physics/index.ts';
 import { type Shell, weld } from './connections-shells.ts';
 
 /** Smallest body judged, m² of skin: under a square millimetre there is nothing to see. */
@@ -94,6 +95,14 @@ function sixVolume(s: Shell): number {
     six += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
   }
   return six;
+}
+
+/** The body a shell bounds, or undefined for an open one. Blocks that lie flush share the edges of
+ *  the seam, four faces at each: no edge of theirs is open, so they are one body all the same. */
+export function bodyOf(s: Shell): Shell | undefined {
+  if (s.closed) return s;
+  if (!shellsOf(s.mesh).every((x) => x.balanced)) return undefined;
+  return { ...s, closed: true, solid: true, volume: Math.abs(sixVolume(s)) / 6 };
 }
 
 /** The areas of the shell's holes, m², summed. */

@@ -50,6 +50,14 @@ describe('what a swinging body holds', () => {
     expect(swing(thick, block([0.004, 0.004, 0.05], [0.896, 0, 1]))).toEqual([]);
   });
 
+  it('fails what stands in a bar through the hollow of a mover', () => {
+    const [room, pin] = [flip(block([1, 0.9, 1], [0.6, 0, 0.5])), [0.05, 0.05, 0.05] as Vec3];
+    expect(swing(merge([leaf, room]), block(pin, [0.5, 0, 1]))).toEqual([]);
+    // Longer than the hollow and of more volume, though it is the hollow it runs through.
+    const barred = merge([leaf, room, block([2, 0.8, 0.8], [1, 0, 0.6])]);
+    expect(swing(barred, block(pin, [0.5, 0, 1]))).toEqual(['post']);
+  });
+
   it('passes what stands in the skin of a turntable, and fails what stands deeper in it', () => {
     const table = cylinder({ radius: 1, length: 2, segments: 64, color: c });
     const at = (r: number): Mesh =>
@@ -66,6 +74,16 @@ describe('what a swinging body holds', () => {
     const hollow = flip(block([1.9, 0.9, 1.9], [1, 0, 0.065]));
     const core = block([1, 0.5, 1], [0.8, 0, 0.5]);
     expect(swing(merge([leaf, hollow, core]), pin)).toEqual(['post']);
+  });
+
+  it('fails a post in one of two blocks that lie flush and share their corners', () => {
+    const two = merge([leaf, block([2, 1, 2], [1, 0, -1.985])]);
+    expect(swing(two, block([0.05, 0.05, 0.05], [0.5, 0, 1]))).toEqual(['post']);
+    expect(swing(two, block([0.05, 0.05, 0.05], [0.5, 0, 2.1]))).toEqual([]);
+    // Two sheets back to back share every edge as well, and hold nothing.
+    const sheet = box({ size: [2, 1, 2], at: [1, 0, 0.015], color: c, omit: ['top'] });
+    const both = merge([sheet, flip(sheet)]);
+    expect(swing(both, block([0.05, 0.05, 0.05], [0.5, 0, 1]))).toEqual([]);
   });
 
   it('passes hair cards, which are rooted in the skin they grow from', () => {

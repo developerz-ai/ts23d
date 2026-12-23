@@ -21,13 +21,17 @@ const octal = (b: Uint8Array, at: number, len: number): number =>
 
 function paxPath(data: Uint8Array): string | undefined {
   let path: string | undefined;
-  // Records are "<len> key=value\n", in any order.
-  for (const rec of decoder.decode(data).split('\n')) {
+  // Records are "<bytes> key=value\n", in any order. A value may hold line ends: only the length counts.
+  for (let at = 0; at < data.length; ) {
+    const length = Number.parseInt(decoder.decode(data.subarray(at, at + 20)), 10);
+    if (!(length > 0)) break; // the zeros after the last one
+    const rec = decoder.decode(data.subarray(at, at + length - 1));
+    at += length;
+    const [key, value] = [rec.slice(rec.indexOf(' ') + 1, rec.indexOf('=')), rec.indexOf('=') + 1];
     // It would overrule the size in the header, also the one `withTexts` writes. npm and Bun write it
     // for files over 8 GB only.
-    if (/^\d+ size=/.test(rec)) throw new RangeError('the tarball gives a size in a PAX record');
-    const m = /^\d+ path=(.*)$/.exec(rec);
-    if (m) path = m[1];
+    if (key === 'size') throw new RangeError('the tarball gives a size in a PAX record');
+    if (key === 'path') path = rec.slice(value);
   }
   return path;
 }

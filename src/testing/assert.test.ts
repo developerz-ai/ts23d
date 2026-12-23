@@ -161,6 +161,31 @@ describe('testing assertions', () => {
     );
   });
 
+  it('compile one LOD twice in a row: a change on every third build was hidden by the two between', () => {
+    let builds = 0;
+    const [times, values] = [new Float32Array([0, 1]), new Float32Array([0, 1])];
+    const third = defineAsset({
+      name: 'third',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      // A weight without a target's name: the export of LOD2 asks for LOD0 and LOD1 besides.
+      clips: [
+        {
+          name: 'talk',
+          seconds: 1,
+          loop: false,
+          tracks: [{ part: 'face', path: 'weights', times, values }],
+        },
+      ],
+      build: (ctx) => {
+        const mesh = box({ size: [1, 1, builds++ % 3 ? 1 : 1.5], color: c });
+        const morphs = [{ name: 'wide', positions: mesh.positions.map(() => 0.1) }];
+        ctx.part('face', { ...mesh, morphs });
+      },
+    });
+    expect(code(() => assertDeterministic(third, { lods: [2] }))).toContain('LOD2 is not byte-det');
+  });
+
   it('hash a far LOD whose clip gives weights in the order of all LODs', () => {
     const names = ['lips', 'brow'];
     const times = new Float32Array([0, 1]);

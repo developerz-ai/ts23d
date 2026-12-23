@@ -52,8 +52,7 @@ export function assertDeterministic(asset: Asset, o: LodOptions = {}): void {
   const seed = o.seed !== undefined ? { seed: o.seed } : {};
   // One sheet per build and material set, like two separate `t3d build` runs; 512² is ~0.2 s.
   const sheets = [new Map<string, PaintedSheet>(), new Map<string, PaintedSheet>()];
-  const build = (lod: Lod, run: 0 | 1): string => {
-    const a = compile(asset, { lod, ...seed });
+  const bytes = (a: CompiledAsset, run: 0 | 1): string => {
     const ids = materialsOf(a);
     const key = ids.join(' ');
     const sheet = sheets[run]?.get(key) ?? paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, ids);
@@ -61,7 +60,9 @@ export function assertDeterministic(asset: Asset, o: LodOptions = {}): void {
     return hashBytes(exportGlb(a, withLods(a, asset, seed, { animations: true, sheet })).glb);
   };
   for (const lod of o.lods ?? ALL_LODS) {
-    const [once, twice] = [build(lod, 0), build(lod, 1)];
+    // One right after the other: the LODs that an export asks for besides would lie between them.
+    const [first, second] = [compile(asset, { lod, ...seed }), compile(asset, { lod, ...seed })];
+    const [once, twice] = [bytes(first, 0), bytes(second, 1)];
     if (once !== twice)
       throw new Ts23dError('T3D_QA_FAILED', {
         cause: `${asset.name} LOD${lod} is not byte-deterministic (${once} vs ${twice}): geometry, motion clips or trim sheet differ between two builds`,

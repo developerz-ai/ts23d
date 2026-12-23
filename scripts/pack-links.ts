@@ -60,10 +60,12 @@ const IMAGE = /\.(?:png|jpe?g|webp|gif|svg)$/i;
 
 function addressOf(to: string, { repo, tag }: Source, tracked: ReadonlySet<string>): string {
   // Name by name: `encodeURI` leaves a `#` or `?` of a file's name to cut the address short. And a
-  // bracket would end a Markdown link.
+  // bracket would end a Markdown link, an apostrophe an attribute of a tag.
   const path = to
     .split('/')
-    .map((name) => encodeURIComponent(name).replaceAll('(', '%28').replaceAll(')', '%29'))
+    .map((name) =>
+      encodeURIComponent(name).replace(/[()']/g, (c) => `%${c.charCodeAt(0).toString(16)}`),
+    )
     .join('/');
   const folder = [...tracked].some((f) => f.startsWith(`${to}/`));
   if (IMAGE.test(to) && !folder) return `https://raw.githubusercontent.com/${repo}/${tag}/${path}`;

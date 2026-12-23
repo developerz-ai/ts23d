@@ -17,6 +17,7 @@ const TRACKED = places([
   'recipes/t34/out/hero shot.png',
   'recipes/t34/out/hero#1.png',
   'recipes/t34/out/hero) (2).png',
+  "recipes/t34/out/hero's.png",
   'recipes/t34/out/icons.svg/a.svg',
 ]);
 const SOURCE = { repo: 'o/r', tag: 'v1.2.3' };
@@ -60,6 +61,11 @@ describe('a link to what the package leaves out', () => {
       'a name with brackets in it',
       '![h](out/hero%29%20%282%29.png)',
       `![h](${RAW}/recipes/t34/out/hero%29%20%282%29.png)`,
+    ],
+    [
+      'a name with an apostrophe in it',
+      "<img src='out/hero%27s.png'>",
+      `<img src='${RAW}/recipes/t34/out/hero%27s.png'>`,
     ],
     [
       'a name with a hash in it',

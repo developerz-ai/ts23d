@@ -64,6 +64,7 @@ describe('what the defaults rest on', () => {
     // Toes that are counted out are toes: the hooves passed over them in silence.
     const toes = bonesOf({ ...FIRST.equid, digits: { fore: 4 } }).legs;
     expect(toes.every((l) => l.hoof === null)).toBe(true);
+    expect(bonesOf({ ...FIRST.equid, digits: {} }).stance).toBe('unguligrade');
     expect(bonesOf(FIRST.felid).stance).toBe('digitigrade');
     // A winged horse is a horse: its feet are its family's, not its wings'.
     const pegasus = bonesOf({ ...FIRST.equid, skeleton: 'winged' });

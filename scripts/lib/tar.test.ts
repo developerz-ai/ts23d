@@ -4,6 +4,7 @@ import { expect, it } from 'bun:test';
 import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { tarFiles, withTexts } from './tar.ts';
 
 const LONG = `src/${'deep/'.repeat(25)}file.ts`;
@@ -84,6 +85,27 @@ it('refuses a size in a PAX record, which would overrule the header of a changed
       expect(() => tarFiles(tgz)).toThrow('a size in a PAX record');
     }
   }));
+
+it('reads a PAX name with line ends in it, also one that looks like another record', () => {
+  const name = 'package/a\n9 path=b\n.md';
+  const record = (n: number): string => `${n} path=${name}\n`;
+  const length = record(10).length;
+  const block = (type: string, text: string): Uint8Array => {
+    const out = new Uint8Array(1024);
+    const put = (at: number, s: string) => out.set(new TextEncoder().encode(s), at);
+    put(0, 'short');
+    put(124, text.length.toString(8).padStart(11, '0'));
+    put(156, type);
+    put(512, text);
+    return out;
+  };
+  const tar = Buffer.concat([
+    block('x', record(length)),
+    block('0', 'hello'),
+    new Uint8Array(1024),
+  ]);
+  expect(read(gzipSync(tar))).toEqual({ 'a\n9 path=b\n.md': 'hello' });
+});
 
 it('refuses to change a file the tarball does not hold', () =>
   packed('gnu', async (tgz) => {

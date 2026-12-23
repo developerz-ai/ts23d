@@ -189,7 +189,7 @@ export const stanceOf = (s: CreatureSpec): Stance =>
 const hooved = (s: CreatureSpec): boolean =>
   (s.skeleton === 'quadruped' || s.skeleton === 'winged') &&
   !!s.family &&
-  (s.digits === undefined || s.hoof !== undefined) &&
+  ((s.digits?.fore ?? s.digits?.hind) === undefined || s.hoof !== undefined) &&
   !!FAMILIES[s.family]?.hoof;
 
 /** Coat thickness, metres (default 2 cm of fur, none on other skins). */

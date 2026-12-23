@@ -18,10 +18,14 @@ export const newDraft = async (path: string): Promise<string> =>
   );
 const DRAFTS = /^\.t3d-(.+)\.(\d+)-\w{6}$/;
 
-/** Remove a draft that was not renamed, and its folder: that stays when anything else is in it. */
+/** The one draft that is a folder, a model's outputs, is named by the start of its key. */
+const OUTPUTS = /^[0-9a-f]{12}$/;
+
+/** Remove a draft that was not renamed, and its folder: that stays when anything else is in it, and so
+ *  does a folder in the place of a file. */
 export async function dropDraft(draft: string): Promise<void> {
   try {
-    await rm(draft, { recursive: true, force: true });
+    await rm(draft, { recursive: OUTPUTS.test(basename(draft)), force: true });
     await rmdir(dirname(draft));
   } catch {
     // Only litter: the next run removes it (clearDrafts).
@@ -60,8 +64,10 @@ const isAlive = (pid: number): boolean => {
 export async function clearDrafts(dir: string, ageMs = 0): Promise<void> {
   for (const room of await readdir(dir).catch(() => [] as string[])) {
     const [, name, pid] = DRAFTS.exec(room) ?? [];
-    if (!name || isAlive(Number(pid))) continue;
+    if (!name || name === '.' || name === '..' || isAlive(Number(pid))) continue;
     const s = await lstat(join(dir, room)).catch(() => undefined);
-    if (s?.isDirectory() && Date.now() - s.mtimeMs >= ageMs) await dropDraft(join(dir, room, name));
+    // (A folder's time has fractions of a millisecond: one made just now is not from the future.)
+    if (s?.isDirectory() && Date.now() - Math.floor(s.mtimeMs) >= ageMs)
+      await dropDraft(join(dir, room, name));
   }
 }

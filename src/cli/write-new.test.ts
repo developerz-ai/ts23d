@@ -182,3 +182,24 @@ it('drafts of a run that was killed go when its process has ended, with their fo
   );
   expect([names.dead, names.aside].map(isScratch)).toEqual([true, false]);
 });
+
+it('a clean-up never deletes a folder in the place of a draft file, nor by a name that leads out', async () => {
+  const at = await outDir(dir, 'folders');
+  const gone = Bun.spawnSync([process.execPath, '-e', 'console.log(process.pid)']);
+  const dead = gone.stdout.toString().trim();
+  // Failure first: `..` as the name of the draft was the whole output folder.
+  const kept = [
+    `.t3d-...${dead}-Ab12Cd/x.txt`,
+    `.t3d-a.ts.${dead}-Ab12Cd/a.ts/theirs.txt`,
+    'hero.png',
+  ];
+  const outputs = `.t3d-0123456789ab.${dead}-Ab12Cd/0123456789ab/record.json`; // a model's: a folder
+  for (const f of [...kept, outputs]) await Bun.write(join(at, f), 'x');
+  await clearDrafts(at);
+  expect(await Promise.all(kept.map((f) => Bun.file(join(at, f)).exists()))).toEqual([
+    true,
+    true,
+    true,
+  ]);
+  expect(await Bun.file(join(at, outputs)).exists()).toBe(false);
+});

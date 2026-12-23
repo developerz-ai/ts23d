@@ -1130,6 +1130,13 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1247 | A pane is tinted by its own opaque reverse | the opaque pass kept the reverse as what lies behind | `src/render/two-sided.test.ts` | shipped |
 | D1248 | A failed write deletes another program's file beside the target | drafts were cleaned up by a name that anyone can take | `src/cli/write-new.test.ts` | shipped |
 | D1249 | A recipe that calls `.unref()` on a timer passes its gate and fails in the gallery | the harness kept Node's timers | `scripts/lib/unit-browser.test.ts` | shipped |
+| D1250 | A folder named like the draft of `..` makes the clean-up delete the whole output folder | the name was taken from the folder unchecked | `src/cli/write-new.test.ts` | shipped |
+| D1251 | A folder that takes the place of a file while it is written is deleted with all in it | every draft was removed as a folder, though only a model's outputs are one | `src/cli/write-new.test.ts` | shipped |
+| D1252 | A pin in a bar through the hollow of a swinging body passes `clashes` | a hollow was cut out of every larger body, not only of the one round it | `src/qa/clash-held.test.ts` | shipped |
+| D1253 | `assertDeterministic` passes a recipe that changes on every third build | the LODs an export asks for were compiled between the two samples | `src/testing/assert.test.ts` | shipped |
+| D1254 | A file name with a line end is cut short in the package's list | PAX records were split at line ends, not by their length | `scripts/lib/tar.test.ts` | shipped |
+| D1255 | An apostrophe in a file's name ends the address of an image on the npm page | `encodeURIComponent` leaves it | `scripts/pack-links.test.ts` | shipped |
+| D1256 | A pin in the middle of a swinging body made of flush blocks passes `clashes` | four faces meet at each edge of the seam, and only two made a closed body | `src/qa/clash-held.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

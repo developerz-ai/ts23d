@@ -5,7 +5,7 @@
 import type { Bounds, CompiledAsset, Mesh } from '../core/index.ts';
 import { assetShells, type Shell } from './connections-shells.ts';
 import { meshBounds, solidIndex, triangleGrid } from './geometry-cache.ts';
-import { senseOf } from './shell-sense.ts';
+import { bodyOf, senseOf } from './shell-sense.ts';
 import { CLASH_EPS } from './types.ts';
 
 /** The point lies in the box, `deep` from its faces or more. */
@@ -24,6 +24,14 @@ const meet = (b: Bounds, at: Bounds, deep: number): boolean =>
     return lo <= hi && lo <= (at.max[k] ?? 0) && hi >= (at.min[k] ?? 0);
   });
 
+/** Box `b` lies in box `a`, or ends where it ends. */
+const encloses = (a: Bounds, b: Bounds): boolean =>
+  [0, 1, 2].every(
+    (k) =>
+      (a.min[k] ?? 0) <= (b.min[k] ?? 0) + CLASH_EPS &&
+      (a.max[k] ?? 0) >= (b.max[k] ?? 0) - CLASH_EPS,
+  );
+
 /** What the `moving` parts hold of a part that stands still: tells whether a point of it lies in
  *  their bodies as they stand, farther than CLASH_EPS from the skin. A closed body turned inside
  *  out is a hollow; an open one has no inside. Undefined when none is thick enough beside it. */
@@ -31,7 +39,12 @@ export function heldBy(
   asset: CompiledAsset,
   moving: ReadonlySet<string>,
 ): (still: Mesh) => ((x: number, y: number, z: number) => boolean) | undefined {
-  const bodies = assetShells(asset).filter((s) => s.closed && moving.has(s.part));
+  const shells = assetShells(asset).filter((s) => moving.has(s.part));
+  const known = new Map<Shell, Shell | undefined>();
+  const body = (s: Shell): Shell[] => {
+    if (!known.has(s)) known.set(s, bodyOf(s));
+    return [known.get(s) ?? []].flat();
+  };
   const senses = new Map<Shell, number>();
   const senseFor = (s: Shell): number => {
     const known = senses.get(s) ?? senseOf(s);
@@ -40,19 +53,20 @@ export function heldBy(
   };
   return (still) => {
     const at = meshBounds(still);
-    const near = bodies.filter((s) => meet(s.bounds, at, -CLASH_EPS));
     // What is deep in a body is deep in its box: bolts and plates are never asked.
-    const thick = near.filter((s) => meet(s.bounds, at, CLASH_EPS));
+    const thick = shells.filter((s) => meet(s.bounds, at, CLASH_EPS)).flatMap(body);
     if (thick.length === 0) return undefined;
+    const near = shells.filter((s) => meet(s.bounds, at, -CLASH_EPS)).flatMap(body);
     return (x, y, z) => {
       const inside = (s: Shell): boolean => solidIndex(s.mesh).insideAt(x, y, z);
       const clear = (s: Shell): boolean =>
         triangleGrid(s.mesh).nearest([x, y, z], CLASH_EPS) === Infinity;
-      // A hollow is cut out of a body larger than itself; one round a core takes nothing from it.
+      // A hollow is cut out of the body round it, and takes nothing from a core or bar in it.
       const cut = (body: Shell): boolean =>
         near.some(
           (s) =>
             s.volume < body.volume &&
+            encloses(body.bounds, s.bounds) &&
             boxed(s.bounds, -CLASH_EPS, x, y, z) &&
             senseFor(s) < 0 &&
             (inside(s) || !clear(s)),
