@@ -28,7 +28,7 @@ import type {
 } from './compile-protocol.ts';
 import { dioramaFor } from './diorama.ts';
 import { glbOf, nodeParts } from './glb-export.ts';
-import { provideFor, withdrawFor } from './neural-load.ts';
+import { fetchFor, setTier } from './neural-load.ts';
 import { type Discovered, discover, importFile } from './recipe-modules.ts';
 
 const recipes = new Map<string, Asset>();
@@ -50,9 +50,7 @@ async function recipeNamed(name: string, file: string): Promise<Asset> {
 
 async function resolve(t: Target): Promise<Asset> {
   if (t.kind === 'diorama') return dioramaFor(t.name, t.footprint);
-  // One recipe may hold both tiers: with its model outputs, or (CPU tier) with every ask a miss.
-  if (t.neural) await provideFor(t.name, t.neural);
-  else withdrawFor(t.name);
+  if (t.neural) await fetchFor(t.name, t.neural);
   return recipeNamed(t.name, t.file);
 }
 
@@ -61,6 +59,8 @@ function compiled0(asset: Asset, lod: Lod, models = false): CompiledAsset {
   const key = `${asset.name}@${lod}${models ? '+models' : ''}`;
   const hit = compiled.get(key);
   if (hit) return hit;
+  // One recipe may hold both tiers: with its model outputs, or (CPU tier) with every ask a miss.
+  setTier(asset.name, models);
   // Declared creases are for QA, which does not run here, and a sculpted head derives its own from the
   // whole LOD0 skull: half of its time on the page.
   const c = compile({ ...asset, creases: [] }, { lod });
@@ -102,7 +102,6 @@ async function build(request: BuildRequest): Promise<BuildResult> {
 }
 
 async function manifest(name: string, file: string): Promise<Manifest> {
-  withdrawFor(name);
   const asset = await recipeNamed(name, file);
   const lods = ([0, 1, 2] as const).map((lod) => compiled0(asset, lod));
   const {

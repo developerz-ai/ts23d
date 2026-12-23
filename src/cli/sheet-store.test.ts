@@ -15,7 +15,7 @@ import {
   utimes,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DEFAULT_SHEET, type SheetRecipe } from '../material/index.ts';
 import type { Pngs } from './sheet-file.ts';
 import { type SheetStore, sheetStore } from './sheet-store.ts';
@@ -214,15 +214,14 @@ describe('sheetStore', () => {
     const hash = 'ab'.repeat(16);
     await appendFile(join(dir, edited), 'a note of mine');
     await rename(join(dir, copied), join(dir, `${hash}-${hash}.sheet`)); // a backup, renamed
-    // Drafts: ours, cut short by a kill; ours of just now; one with such a name but no mark; and
-    // one of another sheet's name.
-    const head = (await Bun.file(join(dir, cut)).bytes()).subarray(0, 1500);
+    // Drafts of a process that has ended: ours, cut short; ours of just now; and a folder with such
+    // a name but no such sheet in it.
+    const pid = Bun.spawnSync([process.execPath, '-e', 'console.log(process.pid)']).stdout;
+    const draft = (id: string): string => `.t3d-${cut}.${pid.toString().trim()}-${id}`;
+    const [dead, fresh] = [`${draft('Ab12Cd')}/${cut}`, `${draft('Ef34Gh')}/${cut}`];
+    for (const name of [dead, fresh])
+      await Bun.write(join(dir, name), (await Bun.file(join(dir, cut)).bytes()).subarray(0, 1500));
     await rm(join(dir, cut));
-    const [dead, fresh, unmarked] = ['12-2', '12-3', '12-4'].map((id) => `.t3d-${cut}.${id}.tmp`);
-    if (!dead || !fresh || !unmarked) throw new Error('three names');
-    for (const name of [dead, fresh, `.t3d-${whole}.12-2.tmp`])
-      await Bun.write(join(dir, name), head);
-    await Bun.write(join(dir, unmarked), 'orm.png');
     const elsewhere = `${dir}-elsewhere`;
     for (const f of [
       'manual-backup/hero.png',
@@ -231,12 +230,13 @@ describe('sheetStore', () => {
       `${hash}-${hash}/orm.png`, // what an earlier layout named a sheet
       `${hash}-${'cd'.repeat(16)}.sheet/sheet.json`,
       '.sheet.12-2.tmp/orm.png',
-      `.t3d-${cut}.12-5.tmp/orm.png`,
+      `${draft('Ij56Kl')}/orm.png`,
     ])
       await Bun.write(join(dir, f), 'x'.repeat(500));
     await rename(linked, elsewhere); // somebody keeps this one on another disk
     await symlink(elsewhere, linked);
-    for (const name of await names()) if (name !== fresh) await utimes(join(dir, name), 1000, 1000);
+    for (const name of await names())
+      if (name !== dirname(fresh)) await utimes(join(dir, name), 1000, 1000);
     const before = await contents(dir);
     expect(await notes(() => s.keep(pngs(4), 'base', row('c')))).toEqual([]);
     for (const gone of [whole, dead]) {

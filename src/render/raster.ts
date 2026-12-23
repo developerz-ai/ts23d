@@ -11,8 +11,8 @@
 
 import type { CompiledAsset, Vec3 } from '../core/index.ts';
 import { cross, dmath, dot, scale, sub } from '../core/index.ts';
-import { layerOf } from './layer.ts';
-import { drawGlass } from './raster-glass.ts';
+import { layerOf, tieOf } from './layer.ts';
+import { drawGlass, panesOf } from './raster-glass.ts';
 import { drawSmooth } from './raster-shade.ts';
 import { drawTextured } from './raster-textured.ts';
 import type { SheetTones } from './sheet-tones.ts';
@@ -74,7 +74,9 @@ const LIGHT = unit([0.4, -0.6, 0.8]);
 export function drawAsset(t: Target, cam: Camera, asset: CompiledAsset, tones?: SheetTones): void {
   const parts = worldParts(asset);
   const through = tones ? parts.filter((m) => m.opacity !== undefined && !m.textured) : [];
-  const layer = layerOf(t.depth);
+  const tie = tieOf(cam, parts);
+  const panes = through.length > 0 ? panesOf(t, cam, through, tie) : undefined;
+  const layer = layerOf(t.depth, tie, panes);
   for (const m of parts) {
     if (m.textured) {
       const { set, part, cutout } = m.textured;

@@ -64,6 +64,19 @@ describe('a module that did not arrive', () => {
     expect(pool.busy).toBe(1);
   });
 
+  test('is an error for every job of the worker when no other one can be started', async () => {
+    const workers: FakeWorker[] = [];
+    const pool = new WorkerPool(1, () => {
+      if (workers.length > 0) throw new Error('too many workers');
+      workers.push(new FakeWorker());
+      return last(workers);
+    });
+    const answers = [pool.ask(tiger).answer, pool.ask(dragon).answer];
+    last(workers).reply({ id: 1, ok: false, error: lost });
+    for (const answer of answers) await expect(answer).rejects.toBeInstanceOf(WorkerCrashError);
+    await expect(pool.ask(tiger).answer).rejects.toThrow('no compile worker left');
+  });
+
   test('is an error when it does not arrive there either, and so is any other failure at once', async () => {
     const { pool, workers } = onePool();
     const gone = pool.ask(tiger);

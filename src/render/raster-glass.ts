@@ -12,7 +12,7 @@
 // alpha + (1 − alpha)·F of the pixel in its own lit colour plus the reflection.
 
 import type { Vec3 } from '../core/index.ts';
-import type { Layer } from './layer.ts';
+import { type Layer, layerOf } from './layer.ts';
 import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
 import { fill, projectAll } from './raster-fill.ts';
@@ -43,6 +43,18 @@ function viewDir(cam: Camera): Vec3 {
   ]);
 }
 
+/** Where the see-through `parts` are: what the opaque ones ask before they are drawn. */
+export function panesOf(t: Target, cam: Camera, parts: readonly WorldPart[], tie: number): Layer {
+  const { width, height } = t;
+  const layer = layerOf(new Float32Array(width * height).fill(Infinity), tie);
+  for (const { positions, indices: I } of parts) {
+    const P = projectAll(cam, positions);
+    for (let i = 0; i < I.length; i += 3)
+      fill(layer, width, height, P, I[i] ?? 0, I[i + 1] ?? 0, I[i + 2] ?? 0, () => true);
+  }
+  return layer;
+}
+
 /** Draw the see-through `parts` (each with an `opacity`) over the opaque image in `t`, whose pixels
  *  show the triangles of `opaque`: a pane wins over the back of a surface in its own plane. */
 export function drawGlass(
@@ -55,7 +67,8 @@ export function drawGlass(
 ): void {
   const n = t.width * t.height;
   const depth = t.depth.slice();
-  const layer = { depth, face: opaque.face.slice(), planes: opaque.planes.slice() };
+  const { tie } = opaque;
+  const layer = { depth, tie, face: opaque.face.slice(), planes: opaque.planes.slice() };
   const hit = new Uint8Array(n);
   const filter = new Float32Array(n * 3);
   const self = new Float32Array(n * 3);

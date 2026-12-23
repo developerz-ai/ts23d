@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
 import { killedAfter, refusing } from './fixture-stopped.ts';
-import { clearDrafts, draftName } from './scratch.ts';
+import { clearDrafts } from './scratch.ts';
 import { outDir, writeNew, writeTogether, writeWhole } from './write-file.ts';
 
 /** Another program holds the file open. */
@@ -101,9 +101,10 @@ await writeTogether(${JSON.stringify(set('new'))}, ${JSON.stringify(voucher)});`
     'lod1.glb',
   ]);
   // Only drafts of a process that has ended are litter, and only those t3d made.
-  const mine = draftName('lod0.glb');
+  const mine = `.t3d-lod0.glb.${process.pid}-Ab12Cd`;
   const theirs = '.checkpoint.4000000-0.tmp';
-  for (const f of [mine, theirs]) await writeFile(join(at, f), 'being written');
+  await Bun.write(join(at, mine, 'lod0.glb'), 'being written');
+  await writeFile(join(at, theirs), 'being written');
   await clearDrafts(at);
   expect((await readdir(at)).filter((f) => f.startsWith('.')).sort()).toEqual(
     [theirs, mine].sort(),

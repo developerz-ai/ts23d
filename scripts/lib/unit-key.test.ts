@@ -71,8 +71,8 @@ describe('the folder and the caller are part of the key', () => {
     // What a killed run leaves (src/cli/neural-lock.ts, out-lock.ts).
     await write(`${dir}/neural/.t3d-0123456789abcdef.lock`, '');
     await write(`${dir}/out/a/.t3d.lock`, '');
-    await write(`${dir}/out/a/.t3d-sheet.png.4711-3.tmp`, 'half');
-    await write(`${dir}/neural/.t3d-k.4711-4.tmp/record.json`, '{');
+    await write(`${dir}/out/a/.t3d-sheet.png.4711-Ab12Cd/sheet.png`, 'half');
+    await write(`${dir}/neural/.t3d-k.4711-Ab12Cd/k/record.json`, '{');
     expect(await dataHashes(dir, root)).toEqual(before);
     await write(`${dir}/out/.stray`, 'hidden');
     await write(`${dir}/out/a/x.test.ts`, 'not code');

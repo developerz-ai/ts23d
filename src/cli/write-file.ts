@@ -1,22 +1,20 @@
-// Writing into --out. A file is written whole or not at all (a draft beside it, then a rename), so
-// Ctrl-C, a full disk or a second run never leaves half a GLB for an engine's import watcher to
-// read; the draft starts with a dot, which Godot and Unity ignore. A folder that cannot be made or
-// a file that cannot be written says so by its path, instead of blaming the recipe.
+// Writing into --out. A file is written whole or not at all (a draft in a folder beside it, then a
+// rename), so Ctrl-C, a full disk or a second run never leaves half a GLB for an engine's import
+// watcher to read; that folder starts with a dot, which Godot and Unity ignore. A folder that cannot
+// be made or a file that cannot be written says so by its path, instead of blaming the recipe.
 
 import type { Stats } from 'node:fs';
 import { link, lstat, mkdir, mkdtemp, open, rename, rm, rmdir, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Ts23dError } from '../core/index.ts';
 import { usage } from './flags.ts';
-import { asideOf, draftName } from './scratch.ts';
+import { asideOf, dropDraft, newDraft } from './scratch.ts';
 
 const refused = (path: string, e: unknown, left = ''): Ts23dError =>
   usage(
     `cannot write ${path}: ${e instanceof Error ? e.message : String(e)}${left}`,
     'make the folder writable (and check the free space: df -h), or write elsewhere: --out <dir>',
   );
-
-const draftOf = (path: string): string => join(dirname(path), draftName(basename(path)));
 
 /** `<root>/<parts…>` as a folder that exists. */
 export async function outDir(...parts: readonly string[]): Promise<string> {
@@ -53,19 +51,25 @@ export async function writeTogether(
   voucher?: string,
 ): Promise<void> {
   const made: { readonly draft: string; readonly path: string }[] = [];
+  /** Where the old voucher goes, and whether it went. */
   let aside: string | undefined;
+  let moved = false;
   let changed = false;
   const stop = async (path: string, why: unknown): Promise<never> => {
     // Best effort: `why` is what went wrong, a draft that cannot go either says nothing new.
-    if (aside && voucher && !changed) await rename(aside, voucher).catch(() => {});
-    for (const draft of [aside, ...made.map((m) => m.draft)])
-      if (draft) await rm(draft, { force: true }).catch(() => {});
+    if (aside && voucher && moved && !changed) await rename(aside, voucher).catch(() => {});
+    for (const draft of [aside, ...made.map((m) => m.draft)]) if (draft) await dropDraft(draft);
     throw refused(path, why);
   };
   for (const [path, content] of files) {
-    const draft = draftOf(path);
-    made.push({ draft, path });
-    await Bun.write(draft, content).catch((e: unknown) => stop(path, e));
+    try {
+      await mkdir(dirname(path), { recursive: true });
+      const draft = await newDraft(path);
+      made.push({ draft, path });
+      await Bun.write(draft, content);
+    } catch (e) {
+      await stop(path, e);
+    }
     // A rename replaces a link, whatever it points at; only a real folder is in the way.
     const there = await lstat(path).catch((e: NodeJS.ErrnoException) =>
       e.code === 'ENOENT' ? undefined : stop(path, e),
@@ -74,10 +78,11 @@ export async function writeTogether(
   }
   if (voucher) {
     made.sort((a, b) => Number(a.path === voucher) - Number(b.path === voucher));
-    const away = draftOf(voucher);
+    const away = await newDraft(voucher).catch((e: unknown) => stop(voucher, e));
+    aside = away;
     await rename(voucher, away).then(
       () => {
-        aside = away;
+        moved = true;
       },
       (e: NodeJS.ErrnoException) => (e.code === 'ENOENT' ? undefined : stop(voucher, e)),
     );
@@ -91,7 +96,7 @@ export async function writeTogether(
       await stop(path, e);
     }
   }
-  if (aside) await rm(aside, { force: true }).catch(() => {}); // only litter
+  for (const draft of [aside, ...made.map((m) => m.draft)]) if (draft) await dropDraft(draft);
 }
 
 /** Write `path` whole; its folder is made when missing. */
@@ -119,21 +124,6 @@ async function create(path: string, content: Uint8Array | string): Promise<void>
     throw e;
   } finally {
     await file.close();
-  }
-}
-
-/** A draft of `path` that nobody had before. */
-async function newDraft(path: string, content: Uint8Array | string): Promise<string> {
-  for (;;) {
-    const draft = draftOf(path);
-    try {
-      await create(draft, content);
-      return draft;
-    } catch (e) {
-      if (codeOf(e) === 'EEXIST') continue; // process ids repeat: another run's, dead or alive
-      await rm(draft, { force: true }).catch(() => {}); // `e` says what went wrong
-      throw e;
-    }
   }
 }
 
@@ -185,7 +175,8 @@ export async function writeNew(
   let draft: string | undefined;
   let left = '';
   try {
-    draft = await newDraft(path, content);
+    draft = await newDraft(path);
+    await create(draft, content);
     try {
       await linkFile(draft, path);
     } catch (e) {
@@ -198,6 +189,6 @@ export async function writeNew(
     if (codeOf(e) === 'EEXIST') return false;
     throw refused(path, e, left);
   } finally {
-    if (draft) await rm(draft, { force: true }).catch(() => {}); // one that cannot go is only litter
+    if (draft) await dropDraft(draft);
   }
 }

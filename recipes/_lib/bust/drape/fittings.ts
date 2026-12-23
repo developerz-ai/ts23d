@@ -37,10 +37,11 @@ export function chain(
   const st = track(o);
   const total = st[st.length - 1]?.s ?? 0;
   const pitch = o.long - 2.4 * o.wire;
-  if (!(pitch > 0))
+  // The wire turns round the opening: under four of its radii a link is a bead.
+  if (!(o.long > 4 * o.wire && o.wire > 0))
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `chain: links ${o.long} m long leave no way through wire of ${o.wire} m radius`,
-      fix: 'make `long` more than 2.4 × `wire`',
+      fix: 'make `long` more than 4 × `wire`, and `wire` more than 0',
     });
   const count = Math.max(1, Math.round(total / pitch));
   const out: Mesh[] = [];

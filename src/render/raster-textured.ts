@@ -7,7 +7,7 @@
 import type { Mesh, Vec3 } from '../core/index.ts';
 import { uvTangents } from '../passes/index.ts';
 import { ALPHA_CUT } from './alpha-mips.ts';
-import { type Layer, takes, tieOf } from './layer.ts';
+import { type Layer, takes } from './layer.ts';
 import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
 import { SET_OUT, setSurface } from './set-shade.ts';
@@ -38,7 +38,6 @@ export function drawTextured(
     Y[v] = p[1];
     Z[v] = p[2];
   }
-  const tie = tieOf(Z, m.positions);
   const { depth, face, planes } = layer;
   const vtan = uvTangents(m);
   const N = m.normals;
@@ -94,7 +93,7 @@ export function drawTextured(
         if (w0 < 0 || w1 < 0 || w2 < 0) continue;
         const z = w0 * az + w1 * bz + w2 * cz;
         const k = y * t.width + x;
-        if (!takes(layer, k, z, gx, gy, back, tie)) continue;
+        if (!takes(layer, k, z, gx, gy, back)) continue;
         let nx = (N[a * 3] ?? 0) * w0 + (N[b * 3] ?? 0) * w1 + (N[c * 3] ?? 0) * w2;
         let ny = (N[a * 3 + 1] ?? 0) * w0 + (N[b * 3 + 1] ?? 0) * w1 + (N[c * 3 + 1] ?? 0) * w2;
         let nz = (N[a * 3 + 2] ?? 0) * w0 + (N[b * 3 + 2] ?? 0) * w1 + (N[c * 3 + 2] ?? 0) * w2;

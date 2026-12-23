@@ -58,17 +58,17 @@ export function intoPivot(mesh: Mesh, part: WorldTransform, pivot: WorldTransfor
   };
 }
 
+/** Whether the keys of `t`, which turn, shift or scale, all hold their part at its rest pose. */
+export const holds = ({ path, values }: Track): boolean =>
+  path !== 'weights' &&
+  // Of a quaternion x, y and z: at rest they are 0, whatever the sign of w.
+  values.every((v, i) => (path === 'rotation' && i % 4 === 3) || v === (path === 'scale' ? 1 : 0));
+
 /** The parts a clip takes away from their rest pose: keys that hold a part there move nothing. */
 export const clipMoved = (asset: CompiledAsset): Set<string> =>
   new Set(
     (asset.clips ?? []).flatMap((c) =>
-      c.tracks.flatMap((t) => {
-        if (!('part' in t) || t.path === 'weights') return [];
-        const rest = t.path === 'rotation' ? [0, 0, 0] : [t.path === 'scale' ? 1 : 0];
-        // Of a quaternion x, y and z: at rest they are 0, whatever the sign of w.
-        const held = t.path === 'rotation' ? (i: number) => i % 4 === 3 : () => false;
-        return t.values.every((v, i) => held(i) || v === rest[0]) ? [] : [t.part];
-      }),
+      c.tracks.flatMap((t) => ('part' in t && t.path !== 'weights' && !holds(t) ? [t.part] : [])),
     ),
   );
 

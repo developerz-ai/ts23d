@@ -182,12 +182,14 @@ export const HEAD_PRESETS: Readonly<
   ungulate: { muzzle: 0.6, width: 0.42, tip: 0.1, stop: 0.04, cheek: 0, ears: 'erect' },
 };
 
-/** How it stands: as the spec says, else on its family's hooves, else as its skeleton type does. */
+/** How it stands: as the spec says, else on its family's hooves unless it counts toes (`digits`), else as
+ *  its skeleton type does. */
 export const stanceOf = (s: CreatureSpec): Stance =>
   s.stance ?? (hooved(s) ? 'unguligrade' : ANATOMY[s.skeleton].stance);
 const hooved = (s: CreatureSpec): boolean =>
   (s.skeleton === 'quadruped' || s.skeleton === 'winged') &&
   !!s.family &&
+  (s.digits === undefined || s.hoof !== undefined) &&
   !!FAMILIES[s.family]?.hoof;
 
 /** Coat thickness, metres (default 2 cm of fur, none on other skins). */

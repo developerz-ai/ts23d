@@ -1,11 +1,11 @@
 // Worker side of the model tier: before a model-tier compile, fetch the recipe's committed model
 // outputs (published by the media plugin under `media/neural/<folder>/<key>/`), re-check every
-// record and hash with the library (committed bytes are untrusted), and provide them as the
+// record and hash with the library (committed bytes are untrusted), and keep them as the
 // recipe's neural cache, so `ctx.neural` hits exactly as in `t3d build`. Local outputs (ADR 014:
 // raw files kept on the machine that made them) are never fetched: the record's sha256 carries the
 // chain, as on a fresh clone. A fetch or hash failure rejects: the model tier never silently shows
-// the CPU asset under a "model tier" label. `withdrawFor` is the way back: the CPU tier of a
-// recipe that holds both tiers compiles with every ask a miss.
+// the CPU asset under a "model tier" label. `setTier` says before each compile whether it gets
+// them: the CPU tier of a recipe that holds both tiers compiles with every ask a miss.
 
 import {
   entryOf,
@@ -17,7 +17,9 @@ import {
 import { again } from './again.ts';
 import type { NeuralRef } from './compile-protocol.ts';
 
-const provided = new Map<string, Promise<void>>();
+const fetches = new Map<string, Promise<void>>();
+/** What was fetched, by asset. */
+const caches = new Map<string, ReturnType<typeof neuralCache>>();
 
 /** What `read` makes of the answer to `url`. (Read inside the retry: a connection can drop half way
  * through a file of megabytes, long after its headers came.) */
@@ -42,22 +44,28 @@ async function load(asset: string, ref: NeuralRef): Promise<void> {
       return entryOf(record, files);
     }),
   );
-  provideNeural(neuralCache({ recipe: ref.recipe, entries, offline: true }), [asset]);
+  caches.set(asset, neuralCache({ recipe: ref.recipe, entries, offline: true }));
 }
 
-/** Provide `asset`'s committed model outputs once (a failed load is retried next time). */
-export function provideFor(asset: string, ref: NeuralRef): Promise<void> {
-  let hit = provided.get(asset);
+/** Fetch `asset`'s committed model outputs once (a failed load is retried next time). */
+export function fetchFor(asset: string, ref: NeuralRef): Promise<void> {
+  let hit = fetches.get(asset);
   if (!hit) {
     hit = load(asset, ref);
-    provided.set(asset, hit);
-    hit.catch(() => provided.delete(asset));
+    fetches.set(asset, hit);
+    hit.catch(() => fetches.delete(asset));
   }
   return hit;
 }
 
-/** Compile `asset` without model outputs from now on (until `provideFor` is asked again). */
-export function withdrawFor(asset: string): void {
-  if (!provided.delete(asset)) return;
-  provideNeuralSource([asset], { get: () => null });
+/**
+ * Give `asset` the model outputs that were fetched for it, or none: every ask misses. Called right
+ * before a compile, which nothing can interrupt. (Set while outputs were on their way, the CPU tier of
+ * a visitor who switched meanwhile was compiled with them.)
+ */
+export function setTier(asset: string, models: boolean): void {
+  const cache = caches.get(asset);
+  if (!cache) return;
+  if (models) provideNeural(cache, [asset]);
+  else provideNeuralSource([asset], { get: () => null });
 }

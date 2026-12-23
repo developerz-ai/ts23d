@@ -23,6 +23,7 @@ import { thumbnail } from './thumbnail.ts';
 
 const RED: Vec3 = [0.8, 0.02, 0.02];
 const BLUE: Vec3 = [0.02, 0.02, 0.8];
+const GREEN: Vec3 = [0.05, 0.6, 0.05];
 
 // Aslant and off the origin: no coordinate is a round number, so each depth is rounded its own way.
 const at: Vec3 = [0.137, -0.713, 0.219];
@@ -208,6 +209,31 @@ describe('a board with two sides, seen head on', () => {
     expect(shot(true)).not.toEqual(shot(false));
   });
 
+  it('as a pane of glass shows what is behind it, not its own opaque reverse', () => {
+    const seen = { label: 'FRONT', dir: [-1, 0, 0], up: [0, 0, 1] } as const;
+    const wall = planar({ points: corners.map(([, y, z]): Vec3 => [-1, y, z]), color: GREEN });
+    const shot = (order: readonly ('wall' | 'paint' | 'pane')[]): Uint8Array => {
+      const a = compile(
+        defineAsset({
+          name: 'window',
+          kind: 'prop',
+          budget: { triangles: [99, 99, 99] },
+          build(ctx) {
+            for (const name of order)
+              if (name === 'pane') ctx.part(name, front, { surface: 'glass' });
+              else ctx.part(name, name === 'wall' ? wall : back);
+          },
+        }),
+      );
+      const paint = sheetFor(a, { ...DEFAULT_SHEET, size: 512 });
+      return decodePng(thumbnail(a, { size: 32, view: seen, sheet: paint })).data;
+    };
+    const clear = shot(['wall', 'pane']);
+    expect(shot(['wall', 'paint', 'pane'])).toEqual(clear);
+    expect(shot(['pane', 'paint', 'wall'])).toEqual(clear);
+    expect(shot(['wall', 'paint'])).not.toEqual(clear);
+  });
+
   it('is the part whose front the eye sees in the part masks', () => {
     const cam = orthoCamera({ label: '', dir: [-1, 0, 0], up: [0, 0, 1] }, [0, 0, 1], 4, 96);
     const two = compile(
@@ -224,6 +250,36 @@ describe('a board with two sides, seen head on', () => {
     const { ids } = partMasks(two, cam, 96, 96);
     expect(new Set(ids.filter((id) => id >= 0))).toEqual(new Set([1]));
   });
+});
+
+it('is the same part in the part masks whichever is drawn first, also of a large and a small one', () => {
+  /** A square across the view, `half` metres each way, `x` towards the eye. */
+  const square = (half: number, x: number): Vec3[] => [
+    [x, -half, -half],
+    [x, half, -half],
+    [x, half, half],
+    [x, -half, half],
+  ];
+  // Nearer than the rounding of the large one, farther than that of the small one.
+  const large = planar({ points: square(400, 1e-4).toReversed(), color: BLUE });
+  const small = planar({ points: square(1, 0), color: RED });
+  const cam = orthoCamera({ label: '', dir: [-1, 0, 0], up: [0, 0, 1] }, [0, 0, 0], 0.8, 32);
+  const shown = [
+    [large, small],
+    [small, large],
+  ].map((order) => {
+    const two = defineAsset({
+      name: 'two',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build(ctx) {
+        for (const m of order) ctx.part(m === large ? 'large' : 'small', m);
+      },
+    });
+    const { ids, parts } = partMasks(compile(two), cam, 32, 32);
+    return [...new Set(ids)].map((id) => parts[id]);
+  });
+  expect(shown).toEqual([['small'], ['small']]);
 });
 
 it('is one part in the part masks: the one whose front the eye sees', () => {

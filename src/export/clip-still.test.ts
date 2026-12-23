@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from 'bun:test';
 import { type Asset, type Clip, compile, defineAsset } from '../core/index.ts';
+import { clipPlays } from './clip-channels.ts';
+import { glbContents } from './draw-budget.ts';
 import { apart, filmed, played } from './film-fixtures.ts';
 import { clipOf, cube, GREY, KEYED, LOOKS, type Rig, rig, TIMES } from './film-rig-fixtures.ts';
 import { readGlbChunks } from './finish-glb.ts';
@@ -45,11 +47,8 @@ describe('a file without animations', () => {
 });
 
 it('takes a clip that holds `body` where it rests, among other static parts or skinned', () => {
-  // Skinned glass has no node called `body`: there is nothing to hold.
   for (const how of ['static', 'skinned'] as const)
-    for (const look of how === 'static'
-      ? Object.values(LOOKS)
-      : [LOOKS['plain']].flatMap((l) => l ?? []))
+    for (const look of Object.values(LOOKS))
       for (const path of ['translation', 'rotation', 'scale'] as const) {
         const asset = rig({ how, name: 'body', look, paths: [path] });
         const track = { part: 'body', path, times: TIMES, values: new Float32Array(HELD[path]) };
@@ -64,6 +63,41 @@ it('takes a clip that holds `body` where it rests, among other static parts or s
           }),
         ).toThrow(how === 'static' ? 'T3D_RECIPE_INVALID' : 'T3D_SKIN_INVALID');
       }
+});
+
+it('leaves out keys that hold a `body` which merging left no node, and says so in the manifest', () => {
+  for (const surface of ['glass', undefined] as const)
+    for (const path of ['translation', 'rotation', 'scale'] as const) {
+      const held = { part: 'body', path, times: TIMES, values: new Float32Array(HELD[path]) };
+      const open = { ...clipOf('lid', ['rotation']), name: 'open' };
+      const asset = (more: Clip['tracks'], still: Clip['tracks'] = []): Asset =>
+        defineAsset({
+          name: 'jar',
+          kind: 'prop',
+          budget: { triangles: [99, 99, 99] },
+          clips: [
+            { ...open, tracks: [...open.tracks, ...more] },
+            ...(still.length ? [{ ...NOTHING, tracks: still }] : []),
+          ],
+          build(ctx) {
+            ctx.group('lid', { at: [0, 0, 1] });
+            // All of the root is glass, or `body` goes into a group: no node has its name.
+            const place = surface ? { surface } : { parent: 'lid' };
+            ctx.part('body', cube(0.2, GREY), place);
+          },
+        });
+      const on = { animations: true } as const;
+      expect(toGlb(compile(asset([held])), on)).toEqual(toGlb(compile(asset([])), on));
+      // A clip with nothing else is not in the file, and nobody is told that it were.
+      const c = compile(asset([], [held]));
+      expect(toGlb(c, on)).toEqual(toGlb(compile(asset([])), on));
+      const { clipTargets } = glbContents(c);
+      expect((c.clips ?? []).filter((k) => clipPlays(k, clipTargets)).map((k) => k.name)).toEqual([
+        'open',
+      ]);
+      const moved = { ...held, values: held.values.map((v, i) => (i === 1 ? v + 0.1 : v)) };
+      expect(toGlb(compile(asset([moved])), on)).not.toEqual(toGlb(compile(asset([])), on));
+    }
 });
 
 it('bakes a skinned part into the root under a group whose keys leave it at rest', () => {

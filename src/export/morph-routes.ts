@@ -111,11 +111,12 @@ export function lodsKnown(
     const first = known.get(l.lod) ?? l;
     known.set(l.lod, first);
     for (const name of first === l ? [] : keyed) {
-      const [is, other] = [first, l].map((c) => targetOrder([c], name).join(', ') || 'none');
-      if (is !== other)
-        refuse(
-          `LOD${l.lod} of '${l.name}' twice, with other targets on '${name}': ${is}, then ${other}`,
-        );
+      const [is = [], other = []] = [first, l].map((c) => targetOrder([c], name));
+      if (is.length === other.length && is.every((n, i) => n === other[i])) continue;
+      const [one, two] = [is, other].map((names) => names.join(', ') || 'none');
+      refuse(
+        `LOD${l.lod} of '${l.name}' twice, with other targets on '${name}': ${one}, then ${two}`,
+      );
     }
   }
   return [...known.values()];

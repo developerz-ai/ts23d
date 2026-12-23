@@ -14,6 +14,7 @@ import {
   type Clip,
   type CompiledAsset,
   dmath,
+  ROOT_PART,
   RUN_CLIP,
   type Track,
   Ts23dError,
@@ -21,7 +22,7 @@ import {
 import type { BinWriter, Json } from './bin-writer.ts';
 import type { GltfDoc } from './hierarchy.ts';
 import { drivenIn, type Morphing, targetOrder, weightsPerKey } from './morph-routes.ts';
-import { turned } from './pivot-space.ts';
+import { holds, turned } from './pivot-space.ts';
 
 /** Authoring frame Z up, +X front → glTF Y up, +Z front: maps +X→+Z, +Z→+Y, +Y→+X. */
 export const Z_UP_TO_Y_UP = [-0.5, -0.5, -0.5, 0.5];
@@ -188,6 +189,9 @@ function clipJson(
       if (!isBone) turns.set(id, tr.turns.get(name) ?? 0);
       return [id];
     });
+    // The part called like the static root merges, where nothing moves it, and may leave no node of
+    // its name (the root is all glass). What the keys hold there stays there without them.
+    if (found.length === 0 && !isBone && name === ROOT_PART && holds(t)) continue;
     if (found.length === 0)
       return unknown(
         c.name,

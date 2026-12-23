@@ -107,8 +107,8 @@ export class WorkerPool {
   private renew(slot: Slot, job: Job): void {
     job.again = true;
     slot.worker.terminate();
-    slot.worker = this.spawn();
-    this.attach(slot);
+    if (!this.respawn(slot)) this.fail(slot, 'no other worker could be started');
+    // (After a failure it holds none.)
     for (const { msg } of slot.jobs.values()) slot.worker.postMessage(msg);
   }
 
@@ -116,16 +116,30 @@ export class WorkerPool {
   private crash(slot: Slot, reason: string): void {
     slot.worker.terminate();
     slot.crashes += 1;
-    slot.dead = slot.crashes > RESPAWNS;
+    this.fail(slot, reason);
+    if (slot.crashes > RESPAWNS) slot.dead = true;
+    else this.respawn(slot);
+  }
+
+  private fail(slot: Slot, reason: string): void {
     const jobs = [...slot.jobs.values()];
     slot.jobs.clear();
     for (const job of jobs)
       job.reject(
         new WorkerCrashError(`compile worker crashed while compiling ${job.label}: ${reason}`),
       );
-    if (slot.dead) return;
-    slot.worker = this.spawn();
-    this.attach(slot);
+  }
+
+  /** A new worker for a slot whose own is gone; a slot that gets none is dead, and says so. */
+  private respawn(slot: Slot): boolean {
+    try {
+      slot.worker = this.spawn();
+      this.attach(slot);
+    } catch (e) {
+      console.warn('ts23d: no compile worker could be started', e);
+      slot.dead = true;
+    }
+    return !slot.dead;
   }
 
   /** The idlest live worker, spawning lazily up to `size`; null when every slot is dead. */
@@ -169,8 +183,7 @@ export class WorkerPool {
     const jobs = [...slot.jobs.values()];
     slot.jobs.clear();
     for (const job of jobs) job.reject(new CancelledError());
-    slot.worker = this.spawn();
-    this.attach(slot);
+    this.respawn(slot);
     return true;
   }
 

@@ -5,7 +5,7 @@
 // perspective-correct attribute weights: no 1/w divide is needed.
 
 import { narrow, type Span } from './coverage.ts';
-import { type Layer, takes, tieOf } from './layer.ts';
+import { type Layer, takes } from './layer.ts';
 import type { Camera } from './raster.ts';
 
 /** Screen x, y and depth per vertex, as the camera projects them. */
@@ -13,8 +13,6 @@ export interface Projected {
   readonly X: Float64Array;
   readonly Y: Float64Array;
   readonly Z: Float64Array;
-  /** Depths closer than this are one (layer.ts). */
-  readonly tie: number;
 }
 
 export function projectAll(cam: Camera, positions: Float32Array): Projected {
@@ -32,7 +30,7 @@ export function projectAll(cam: Camera, positions: Float32Array): Projected {
     Y[v] = p[1] ?? 0;
     Z[v] = p[2] ?? 0;
   }
-  return { X, Y, Z, tie: tieOf(Z, positions) };
+  return { X, Y, Z };
 }
 
 /**
@@ -98,7 +96,7 @@ export function fill(
       if (w2 < 0) continue;
       const z = w0 * az + w1 * bz + w2 * cz;
       const k = y * width + x;
-      if (!takes(layer, k, z, gx, gy, back, p.tie) || !visit(k, w0, w1, w2)) continue;
+      if (!takes(layer, k, z, gx, gy, back) || !visit(k, w0, w1, w2)) continue;
       if (mine === 0) mine = planes.push(gx, gy, back ? 1 : 0) / 3;
       depth[k] = z;
       face[k] = mine;

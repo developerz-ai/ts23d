@@ -1121,6 +1121,15 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1238 | The browser test of the gallery fails on a busy machine | its guard against a hang measured the load | `apps/site/src/browser-compile.test.ts` | shipped |
 | D1239 | Two boards laid 1 cm into each other weigh as much as one | one row of rays stood for their whole thickness | `src/physics/occupancy.test.ts` | shipped |
 | D1240 | Two closed boxes that share exactly one corner count twice | a closed shell was taken never to overlap itself | `src/physics/occupancy.test.ts` | shipped |
+| D1241 | Visitors who switch to the CPU tier while the model outputs load get the model under its name | what was fetched was put into use on arrival | `apps/site/src/neural-load.test.ts` | shipped |
+| D1242 | A gallery page waits for ever when no new worker can be started | the jobs of the old one were kept, with nobody to do them | `apps/site/src/worker-pool.test.ts` | shipped |
+| D1243 | A horse given four toes stands on a hoof | the hooves of its family passed over `digits` | `src/kinds/creature-defaults.test.ts` | shipped |
+| D1244 | A bracket in a file's name ends the link to it on the npm page | `encodeURIComponent` leaves brackets | `scripts/pack-links.test.ts` | shipped |
+| D1245 | A clip that holds a glass `body` at rest is refused | merging leaves only `body_glass`, and the keys look for `body` | `src/export/clip-still.test.ts` | shipped |
+| D1246 | The part mask names another part when the parts change order | each part had its own tie, so the last one drawn decided | `src/render/two-sided.test.ts` | shipped |
+| D1247 | A pane is tinted by its own opaque reverse | the opaque pass kept the reverse as what lies behind | `src/render/two-sided.test.ts` | shipped |
+| D1248 | A failed write deletes another program's file beside the target | drafts were cleaned up by a name that anyone can take | `src/cli/write-new.test.ts` | shipped |
+| D1249 | A recipe that calls `.unref()` on a timer passes its gate and fails in the gallery | the harness kept Node's timers | `scripts/lib/unit-browser.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

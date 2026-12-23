@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { SHEET_MAPS } from '../export/index.ts';
 import type { SheetRecipe } from '../material/index.ts';
 import { paintingCode } from './painting-code.ts';
-import { isAside } from './scratch.ts';
+import { clearDrafts, isAside } from './scratch.ts';
 import {
   HEAD_BYTES,
   type Head,
@@ -42,8 +42,6 @@ export interface SheetStore {
 /** About forty 2048² sheets. */
 const CAP_BYTES = 256 * 1024 * 1024;
 const DAY_MS = 86_400_000;
-/** What `writeNew` drafts one as (scratch.ts). */
-const DRAFT = /^\.t3d-([0-9a-f]{32}-[0-9a-f]{32}\.sheet)\.\d+-\d+\.tmp$/;
 const short = (x: unknown): string => sha256(JSON.stringify(x)).slice(0, 32);
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 /** How long the file of a head is, as the head says. */
@@ -117,12 +115,7 @@ export async function sheetStore(
       if (bytes > capBytes)
         await removeIf(join(dir, name), async (path) => !!(await wholeAt(path, name)));
     }
-    // Of a killed run: cut short, so its mark is all there is to know it by.
-    for (const { name, at } of await files(DRAFT)) {
-      const of = DRAFT.exec(name)?.[1];
-      if (of && Date.now() - at > DAY_MS)
-        await removeIf(join(dir, name), async (path) => (await headOf(path))?.head.name === of);
-    }
+    await clearDrafts(dir, DAY_MS);
   };
   /** Folders of a stopped run with a file it was about to delete. That run may have been stopped
    *  because the file was somebody's after all, so they are named and never deleted. */

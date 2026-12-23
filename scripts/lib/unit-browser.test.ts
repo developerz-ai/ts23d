@@ -57,6 +57,19 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
     }
   }, 60_000);
 
+  it('is a finding for what only a timer of Node can do: in a browser it is a number', async () => {
+    const { violations } = await gate(
+      'if (ctx.lod === 1) (setTimeout(() => {}, 0) as unknown as { unref(): void }).unref();',
+    );
+    expect(violations.map((v) => v.message.split('\n')[0])).toEqual([
+      expect.stringMatching(/^crate LOD1 .*TypeError: .*unref is not a function/),
+    ]);
+    const cleared = `const n = [setTimeout(() => { throw new Error('not cleared'); }, 1), setInterval(() => { throw new Error('not cleared'); }, 1)];
+if (n.some((x) => typeof x !== 'number')) throw new Error('no numbers');
+clearTimeout(n[0]); clearInterval(n[1]);`;
+    expect((await gate(cleared)).violations).toEqual([]);
+  }, 60_000);
+
   it('is a finding for a call with more arguments than its stack holds, which Bun allows', async () => {
     const code = 'if (ctx.lod === 0) Math.max(...new Array(70_000).fill(1));';
     expect(Math.max(...new Array(70_000).fill(1))).toBe(1);

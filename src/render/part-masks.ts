@@ -4,7 +4,7 @@
 // them; masks are also what the silhouette sheet and per-part texture projection read.
 
 import type { CompiledAsset } from '../core/index.ts';
-import { layerOf } from './layer.ts';
+import { layerOf, tieOf } from './layer.ts';
 import { type Camera, worldParts } from './raster.ts';
 import { fill, projectAll } from './raster-fill.ts';
 
@@ -23,8 +23,8 @@ export function partMasks(
   height: number,
 ): PartMasks {
   const ids = new Int16Array(width * height).fill(-1);
-  const layer = layerOf(new Float32Array(width * height).fill(Infinity));
   const meshes = worldParts(asset);
+  const layer = layerOf(new Float32Array(width * height).fill(Infinity), tieOf(cam, meshes));
   meshes.forEach((m, id) => {
     const P = projectAll(cam, m.positions);
     for (let i = 0; i < m.indices.length; i += 3)

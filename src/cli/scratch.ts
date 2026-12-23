@@ -3,13 +3,30 @@
 // the clean-up mean exactly these, and no other name with a leading dot (which Godot and Unity
 // do not import).
 
-import { readdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { lstat, mkdtemp, readdir, rm, rmdir } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 
-let drafts = 0;
-/** A name of its own for a draft of `name`. */
-export const draftName = (name: string): string => `.t3d-${name}.${process.pid}-${drafts++}.tmp`;
-const DRAFT = /^\.t3d-.+\.(\d+)-\d+\.tmp$/;
+/**
+ * Where to write the draft of `path`: under the same name in a new folder beside it, so on the same
+ * drive, where this user alone can write. No clean-up of a draft goes by a name beside the target:
+ * that could be somebody else's by then.
+ */
+export const newDraft = async (path: string): Promise<string> =>
+  join(
+    await mkdtemp(join(dirname(path), `.t3d-${basename(path)}.${process.pid}-`)),
+    basename(path),
+  );
+const DRAFTS = /^\.t3d-(.+)\.(\d+)-\w{6}$/;
+
+/** Remove a draft that was not renamed, and its folder: that stays when anything else is in it. */
+export async function dropDraft(draft: string): Promise<void> {
+  try {
+    await rm(draft, { recursive: true, force: true });
+    await rmdir(dirname(draft));
+  } catch {
+    // Only litter: the next run removes it (clearDrafts).
+  }
+}
 
 /** The lock of a whole folder. */
 export const FOLDER_LOCK = '.t3d.lock';
@@ -18,7 +35,7 @@ export const requestLock = (key: string): string => `.t3d-${key.slice(0, 16)}.lo
 export const requestNote = (key: string): string => `.t3d-${key.slice(0, 16)}-home.lock`;
 const LOCK = /^\.t3d(-[0-9a-f]{16}(-home)?)?\.lock$/;
 
-export const isScratch = (name: string): boolean => DRAFT.test(name) || LOCK.test(name);
+export const isScratch = (name: string): boolean => DRAFTS.test(name) || LOCK.test(name);
 
 /**
  * The folder (mkdtemp ends its name) into which a file is moved to be deleted. No scratch, and no
@@ -36,11 +53,15 @@ const isAlive = (pid: number): boolean => {
   }
 };
 
-/** Remove the drafts in `dir` that a killed process left. Its holder's lock is on the folder. */
-export async function clearDrafts(dir: string): Promise<void> {
-  for (const name of await readdir(dir).catch(() => [] as string[])) {
-    const pid = DRAFT.exec(name)?.[1];
-    if (pid && !isAlive(Number(pid)))
-      await rm(join(dir, name), { recursive: true, force: true }).catch(() => {}); // only litter
+/**
+ * Remove the drafts in `dir` whose process has ended, and that are at least `ageMs` old. Without an age
+ * the caller holds the lock of `dir`; else a process of another machine may be at work there.
+ */
+export async function clearDrafts(dir: string, ageMs = 0): Promise<void> {
+  for (const room of await readdir(dir).catch(() => [] as string[])) {
+    const [, name, pid] = DRAFTS.exec(room) ?? [];
+    if (!name || isAlive(Number(pid))) continue;
+    const s = await lstat(join(dir, room)).catch(() => undefined);
+    if (s?.isDirectory() && Date.now() - s.mtimeMs >= ageMs) await dropDraft(join(dir, room, name));
   }
 }

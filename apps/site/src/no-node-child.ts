@@ -30,6 +30,10 @@ console.error = (...said: unknown[]) => {
   const error = said.find((s) => s instanceof Error);
   if (error) stack = error.stack ?? '';
 };
+// A timer is a number there; Node's own object has methods. Its clear functions take the number.
+const { setTimeout: later, setInterval: every } = globalThis;
+g['setTimeout'] = (...a: Parameters<typeof later>) => Number(later(...a));
+g['setInterval'] = (...a: Parameters<typeof every>) => Number(every(...a));
 for (const name of ['Buffer', 'process', 'require', 'global', 'setImmediate', 'clearImmediate'])
   delete g[name];
 

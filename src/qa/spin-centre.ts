@@ -105,7 +105,8 @@ function treeOf(parts: readonly Part[]): Tree {
  *  about its own centre, and is judged there. In the order of the parts. */
 function turning({ under, place }: Tree, root: Part): Part[] {
   const out = [root];
-  for (const p of out) out.push(...(under.get(p.name) ?? []).filter((q) => !q.motion));
+  // (One by one: a part may have more children than a call takes arguments.)
+  for (const p of out) for (const q of under.get(p.name) ?? []) if (!q.motion) out.push(q);
   return out.sort((a, b) => (place.get(a.name) ?? 0) - (place.get(b.name) ?? 0));
 }
 

@@ -5,7 +5,7 @@ import { afterAll, expect, it } from 'bun:test';
 import { mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clearDrafts, draftName, isAside } from './scratch.ts';
+import { clearDrafts, isAside, isScratch } from './scratch.ts';
 import { outDir, removeIf, writeNew } from './write-file.ts';
 
 const dir = await mkdtemp(join(tmpdir(), 't3d-write-new-'));
@@ -77,16 +77,6 @@ it('what removeIf cannot put back stays, is named, and no clean-up of drafts del
   }
 });
 
-it('writeNew passes over a draft name that is taken: process ids repeat, and that one is not ours', async () => {
-  const at = await outDir(dir, 'drafts');
-  const next = Number(/-(\d+)\.tmp$/.exec(draftName('a.ts'))?.[1]) + 1;
-  const theirs = [0, 1, 2].map((n) => `.t3d-a.ts.${process.pid}-${next + n}.tmp`);
-  for (const name of theirs) await writeFile(join(at, name), 'theirs');
-  expect(await writeNew(join(at, 'a.ts'), 'mine')).toBe(true);
-  expect((await readdir(at)).toSorted()).toEqual([...theirs, 'a.ts'].toSorted());
-  for (const name of theirs) expect(await readFile(join(at, name), 'utf8')).toBe('theirs');
-});
-
 it('writeNew on a drive without hard links: never over a file that is there', async () => {
   const at = await outDir(dir, 'nolinks');
   const path = join(at, 'a.ts');
@@ -104,9 +94,9 @@ it('writeNew on a drive without hard links: never over a file that is there', as
   expect(await readFile(late, 'utf8')).toBe('theirs');
 });
 
-/** `writeNew(path, 'mine')` without hard links, in a process where `then` runs while the file at `path`
- *  is open there: once, before anything is in it. `then` sees `fsp` and `path`. */
-function whileWriting(path: string, then: string): string {
+/** `writeNew(path, 'mine')` in a process where `then` runs while a file is open for it, once, before
+ *  anything is in it: the one at `path` without hard links, else the draft. `then` sees `fsp`, `path`. */
+function whileWriting(path: string, then: string, links = false): string {
   const p = Bun.spawnSync([
     process.execPath,
     '-e',
@@ -116,7 +106,7 @@ let done = false;
 const once = async () => { if (!done) { done = true; ${then} } };
 const open = async (at, flags) => {
   const file = await fsp.open(at, flags);
-  if (at !== path) return file;
+  if (${links} ? at === path : at !== path) return file;
   return new Proxy(file, { get: (f, k) => {
     const own = f[k];
     if (typeof own !== 'function') return own;
@@ -129,7 +119,7 @@ const { mock } = await import('bun:test');
 await mock.module('node:fs/promises', () => ({ ...fsp, open }));
 const { writeNew } = await import(${JSON.stringify(join(import.meta.dir, 'write-file.ts'))});
 const noLink = () => Promise.reject(Object.assign(new Error('no links'), { code: 'EPERM' }));
-console.log(await writeNew(path, 'mine', noLink).catch((e) => e.message));`,
+console.log(await writeNew(path, 'mine', ${links ? 'undefined' : 'noLink'}).catch((e) => e.message));`,
   ]);
   return p.stdout.toString();
 }
@@ -152,3 +142,43 @@ it('writeNew on a drive without hard links: what fails half way is emptied, and 
   expect(await readFile(path, 'utf8')).toBe('');
   expect(await readdir(at)).toEqual(['a.ts']);
 }, 60_000);
+
+it('writeNew cleans up a folder of its own, never a file beside the target that took a name', async () => {
+  const at = await outDir(dir, 'drafts');
+  const path = join(at, 'a.ts');
+  // Another writer replaces every file there while the draft is written; then the disk is full.
+  const replaced = `const at = path.slice(0, path.lastIndexOf('/'));
+await fsp.writeFile(at + '/b.ts', '');
+for (const e of await fsp.readdir(at, { withFileTypes: true }))
+  if (e.isFile()) { await fsp.rm(at + '/' + e.name); await fsp.writeFile(at + '/' + e.name, 'theirs'); console.log('theirs:', e.name); }
+  else console.log('mine:', e.name, ((await fsp.stat(at + '/' + e.name)).mode & 0o777).toString(8));
+throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });`;
+  const said = whileWriting(path, replaced, true);
+  const theirs = [...said.matchAll(/^theirs: (.*)$/gm)].map((m) => m[1] ?? '');
+  expect((await readdir(at)).toSorted()).toEqual(theirs.toSorted());
+  expect(theirs).toEqual(['b.ts']);
+  expect(said).toMatch(/^mine: \.t3d-a\.ts\.\d+-\w{6} 700$/m); // no other user can write in it
+  expect(said).toMatch(/cannot write .*a\.ts: disk full\n$/);
+}, 60_000);
+
+it('drafts of a run that was killed go when its process has ended, with their folder and nothing else', async () => {
+  const at = await outDir(dir, 'killed');
+  const gone = Bun.spawnSync([process.execPath, '-e', 'console.log(process.pid)']);
+  const dead = gone.stdout.toString().trim();
+  const names = {
+    dead: `.t3d-a.ts.${dead}-Ab12Cd`,
+    alive: `.t3d-a.ts.${process.pid}-Ab12Cd`,
+    file: `.t3d-b.ts.${dead}-Ab12Cd`, // no folder: t3d made no such thing
+    more: `.t3d-c.ts.${dead}-Ab12Cd`, // with a file in it that is no draft of c.ts
+    aside: `a.ts.aside-Ab12Cd`,
+  };
+  const inside = [`${names.dead}/a.ts`, `${names.alive}/a.ts`, `${names.more}/notes.txt`];
+  for (const f of [...inside, names.file, `${names.aside}/a.ts`]) await Bun.write(join(at, f), 'x');
+  await clearDrafts(at, 60_000); // too young: on a shared drive its process may run elsewhere
+  expect((await readdir(at)).toSorted()).toEqual(Object.values(names).toSorted());
+  await clearDrafts(at);
+  expect((await readdir(at)).toSorted()).toEqual(
+    [names.alive, names.file, names.more, names.aside].toSorted(),
+  );
+  expect([names.dead, names.aside].map(isScratch)).toEqual([true, false]);
+});

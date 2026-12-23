@@ -145,8 +145,9 @@ describe('trims and fittings', () => {
   it('refuses a chain whose links leave no way through', () => {
     const links = (long: number): Mesh =>
       chain({ on, path, n: 24, long, wire: 0.001, around: 8, sides: 5, color: grey });
-    for (const long of [0.0024, 0.001, 0]) expect(() => links(long)).toThrow('T3D_RECIPE_INVALID');
-    expect(links(0.0034).indices.length).toBeGreaterThan(0);
+    for (const long of [0.004, 0.0024, 0.001, 0])
+      expect(() => links(long)).toThrow('T3D_RECIPE_INVALID');
+    expect(links(0.0042).indices.length).toBeGreaterThan(0);
   });
 
   it('goes all the way round a closed curve: its last station runs on to its first', () => {

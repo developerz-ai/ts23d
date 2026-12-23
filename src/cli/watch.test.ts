@@ -177,6 +177,7 @@ describe('t3d build --watch', () => {
     await w.first();
     const at = 'assets/wolf/neural';
     w.changed([put(`${at}/.t3d.lock`, ''), put(`${at}/.t3d-0123456789abcdef.lock`, '')]);
+    w.changed([put(`${at}/.t3d-abc.12-Ab12Cd/abc/record.json`, '{')]);
     await w.flush();
     expect(builds).toHaveLength(1);
     w.changed([put(`${at}/abc/record.json`, '{}')]);

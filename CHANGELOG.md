@@ -92,8 +92,10 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library imports under Node ≥ 22.3.
 - README, docs, skills and `llms.txt` are about half as long, use one command form (`bun run t3d …`) for clones and installed projects, and a gate step fails on a repository link, path, command, flag, code or import that does not exist.
 - `t3d build --lods 2` builds assets whose clips give morph weights.
-- The sheet cache and `t3d new` never overwrite a file that appears while they write, also on drives without hard links.
+- The sheet cache and `t3d new` never overwrite a file that appears while they write, also on drives without hard links. Drafts lie in a folder of their own, so cleaning up after a failed run never deletes another program's file.
 - `t3d neural run` and `t3d concept` stop at any job whose adapter gives no usable price, also without the `paid` flag; `--yes-spend` runs it. A pending result is only taken for the very same input, and `adapter.resume.run` checks it like a bought one.
+- A clip that holds an all-glass `body` at rest no longer stops the export.
+- The contact sheet and the thumbnail show what is behind a pane, not the pane's own opaque reverse, and part masks no longer depend on the order of the parts.
 - Skinned parts under a group whose clip is not in the file, or holds it at rest, stand where the recipe puts them.
 - QA: `clashes` finds what stands more than 1 cm deep inside a swinging body; declare it with `clearOf` if it is meant to be there. `connections-far` no longer excuses a gap that was wider than 2 cm at LOD0. `clipOffsets` takes one compiled asset or an array of LODs. `clashes` no longer runs out of memory on walls of large panels, and `backs` tells surfaces 0.05 mm apart from the two sides of one sheet, wherever the asset stands, and counts an undeclared back behind one that is declared open.
 - After a failed gate, `t3d build` names the full path of the picture to look at, such as `out/<asset>/review/backs.png`.
@@ -116,7 +118,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - `roadster_v10`: hood, trunk lid and doors of the closed car show their insides at LOD1 and LOD2 when its clips open them.
 - Gallery: sculpted heads appear in about half the time (`orc_head` compiles in 4 s instead of 11): the page no longer derives a list that only QA reads. A request that got no answer is sent again.
 - RTS set: no open end on the far rifle, pick or canvas roll, no daylight through fallen masonry, fallen slates lie on their boards, and rafters break at the same place on every LOD.
-- A `winged` creature of a hoofed family gets that family's hooves by default.
+- A `winged` creature of a hoofed family gets that family's hooves by default; one whose `digits` are counted out keeps its toes.
 - Gallery: `real_valley` compiles in the browser again. It passed every height of its tile as arguments of one call, more than a browser's stack holds.
 - QA: `stray-vertex` accepts what slides far from its pivot, `connections-far` lets a card hold its neighbours only when it is held itself, `inside-out` respects `open: true`, and `spin-centre` says to move the rim when the hub stands right.
 - Links on the npm package's pages work: a link to a file the package leaves out (renders, plans, contributor pages) opens it on GitHub at the installed version's tag.
