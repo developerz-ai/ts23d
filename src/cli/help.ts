@@ -12,6 +12,7 @@ import { TOOL_HELP } from './help-tools.ts';
 import type { CommandHelp, Group } from './help-types.ts';
 import { packageRoot } from './package-root.ts';
 import { needOf } from './queue/needs.ts';
+import { runnable } from './runnable.ts';
 import { unknownWord } from './suggest.ts';
 
 const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = { ...RECIPE_HELP, ...TOOL_HELP };
@@ -43,13 +44,13 @@ function overview(): string {
   };
   return [
     't3d: TypeScript recipes → game-ready GLB, checked and rendered',
-    'usage: t3d <command> [recipe.ts…] [flags]   (requires Bun: bun run t3d …)',
-    'flags, detail and examples: t3d <command> --help',
+    'usage: bun run t3d <command> [recipe.ts…] [flags]   (requires Bun)',
+    'flags, detail and examples: bun run t3d <command> --help',
     ...(Object.keys(GROUPS) as Group[]).map((g) => `\n${group(g)}`),
     '',
-    'every command: --json (one envelope on stdout; t3d mcp speaks MCP there) · --help · t3d --version',
+    'every command: --json (one envelope on stdout; t3d mcp speaks MCP there) · --help · --version',
     EXIT,
-    'first asset: t3d new crate → the build line it prints → READ out/crate/sheet.png',
+    'first asset: bun run t3d new crate → the build line it prints → READ out/crate/sheet.png',
   ].join('\n');
 }
 
@@ -68,11 +69,11 @@ function commandText(cmd: string, h: CommandHelp): string {
     ]),
   ];
   const examples = h.examples.map(
-    ([line, why]) => `  t3d ${`${cmd} ${line}`.trim()}\n      ${why}`,
+    ([line, why]) => `  bun run t3d ${`${cmd} ${line}`.trim()}\n      ${runnable(why)}`,
   );
   return [
-    `usage: t3d ${cmd} ${h.usage}   (requires Bun)`,
-    `\n${wrap(h.detail, 0)}`,
+    `usage: bun run t3d ${cmd} ${h.usage}   (requires Bun)`,
+    `\n${wrap(runnable(h.detail), 0)}`,
     `\nflags\n${rows(flags)}`,
     `\nexamples\n${examples.join('\n')}`,
     `\n${EXIT}`,

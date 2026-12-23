@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ loco_440** in 3D](https://developerz-ai.github.io/ts23d/loco_440/)<br>62k / 19.8k / 1.82k triangles | [![loco_440 beauty render](out/loco_440/hero.png)](out/loco_440/hero.png) | [![loco_440 contact sheet](out/loco_440/sheet.png)](out/loco_440/sheet.png) |
+| [**▶ loco_440** in 3D](https://developerz-ai.github.io/ts23d/loco_440/)<br>62k / 19.8k / 1.84k triangles | [![loco_440 beauty render](out/loco_440/hero.png)](out/loco_440/hero.png) | [![loco_440 contact sheet](out/loco_440/sheet.png)](out/loco_440/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -77,8 +77,11 @@ tender; oil flung from hubs, crank pins and rods; track dust rising onto the run
 and pilot; lime runs a hand wide down the jacket; water slopped down the tank sides; brass kept
 bright. Vertex colour, applied to every engine and tender part on its way into the build, so LOD2
 keeps it) · `soot.ts` (`boiler_soot`, `cab_soot`: matt soot blankets 2 mm over the lacquered
-jacket crown and the cab roof at LOD0 and LOD1; a clear coat mirrors the sky however dark the
+jacket crown and the cab roof at LOD0 and LOD1, at LOD2 vertex colour in both; a clear coat mirrors the sky however dark the
 paint under it is, so the soot that must read is laid on without a finish).
+LOD2 keeps the livery in flat colour: red coping sides, name panels, dark cab openings and lamp ovals as
+one quad each (`farPanel`), brass board edges, the wood on the tender, and the track bed in the mean of
+ties and gravel (`lodColour` 2.1; it was 9.5 without them).
 Finish: `enamel` (varnished coach paint and the lacquered Russia-iron jacket: full clear coat,
 roughness 0.1) on cab, tender, pilot, headlamp, domes and jacket.
 Draws: 19 / 19 / 12. One per moving pivot (eight wheelsets, four rods, two crossheads), the

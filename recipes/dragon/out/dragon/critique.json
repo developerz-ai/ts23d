@@ -42,7 +42,7 @@
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps the scales, twice as large, and the dark saddles on body and legs; the forelegs are straight tubes with one hard corner at the shoulder and the tail tip is a wire.",
+      "reason": "LOD2 keeps the scales, twice as large, and the dark saddles on body and tail; spines are ember and the legs as dark as near. The forelegs are straight tubes with one hard corner at the shoulder and the tail tip is a wire.",
       "fixes": [
         "round the far shoulder",
         "a wider far tail tip"
@@ -57,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "c8693dc3264250948667e194159edbb21b2a9c1d0ae70ab7f1e987c3a5c8ed2f",
-    "sheet.png": "3a5959d023aac61115ad897a087fb0fd792bcc29118c9d15a07dc8b663f7c4e2",
-    "raking.png": "b9539684febfd89b484be18bc53bc182c1a33705bbad87ce15793c4a235a1a6b",
-    "raking_detail.png": "e053af3a434c69db0dab0db574ec57a4f7b80bf4787195d20db8cb1a0682d32c",
-    "lods.png": "9e5e9ca016ebeb281b584cffd57e354fb9ff06b6b0587ba98ea4f7a27c4df299",
+    "hero.png": "329e9d48a7d401ee4ac5dab963b6eafd1036b1e4e71d3a41c39951a31f323303",
+    "sheet.png": "35361920eea096ffe96df1442d1f8b5195d7f77c4bb7988a32d27499a3c4e0a7",
+    "raking.png": "baf7754b10289ace90802f4b8a4d0d5a5ec51de499d0bbc71dc1e96a6685a8e6",
+    "raking_detail.png": "5e1e50ae92bd9f1169487fc71dd51b0cafc0da275ba7dd6e4cc60bdd9cff2e93",
+    "lods.png": "9ee220f4b9c1899cc24d9845cbae8200de392ad312281b5738f918da6013fc9e",
     "silhouette.png": "accfa484deac62050088d05a85562e2ae95e510ef065310ce8c05868392394f1",
-    "value.png": "77d03330da856272f87a42e0b181391c6b1014e58147012c3c92f85d93adc79e",
-    "detail.png": "b79b8b9cb9cefddef121bed7a93b5fa24ad22e1e212e793ff312a80f5ad7c4cd"
+    "value.png": "27ca4e7ecd83153235f73584682b4ec6cfa96a2933c45015afe3f6e278004adb",
+    "detail.png": "7e8c2cce936a61914939a09f9726d5972ae3bf6715a70514c16e1856fce22f88"
   },
   "metrics": {
     "silhouette": [
@@ -111,18 +111,18 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": -0.021,
+      "rise": -0.024,
       "bands": [
-        0.262,
-        0.228,
+        0.265,
+        0.229,
         0.233,
         0.213,
-        0.249
+        0.25
       ]
     },
     "shape": {
-      "acuteShare": 0.309,
-      "straightShare": 0.257,
+      "acuteShare": 0.531,
+      "straightShare": 0.408,
       "taper": 0.346,
       "shape": "aggressive"
     }

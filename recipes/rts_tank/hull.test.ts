@@ -2,7 +2,8 @@
 // line that caught no light, and whose glacis ran out into a 25-degree blade over the tracks.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, type Mesh, prism, type Vec2 } from '@developerz.ai/ts23d';
+import { type Mesh, merge, prism, type Vec2 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { rts_tank } from './rts_tank.ts';
 
 const SIDE = 1.4;
@@ -61,7 +62,7 @@ function facesDown(m: Mesh, x: number, y: number): boolean {
 }
 
 const hull = (lod: 0 | 1 | 2): Mesh => {
-  const m = compile(rts_tank, { lod }).parts.find((p) => p.name === 'hull')?.mesh;
+  const m = compiled(rts_tank, lod).parts.find((p) => p.name === 'hull')?.mesh;
   if (!m) throw new Error('no hull');
   return m;
 };
@@ -99,6 +100,22 @@ describe('the hull', () => {
       ];
       for (const y of [0.013, 0.41, 0.93])
         for (const x of stations) if (!facesDown(m, x, y)) open.push(`x ${x.toFixed(4)}, y ${y}`);
+      expect(open).toEqual([]);
+    });
+
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: is closed under the fenders, over the tracks`, () => {
+      // Far, one looked up past the tracks into the empty upper hull.
+      const { parts } = compiled(rts_tank, lod);
+      const m = merge(
+        ['hull', 'hull_kit', 'fender_soles'].flatMap(
+          (n) => parts.find((p) => p.name === n)?.mesh ?? [],
+        ),
+      );
+      const open: string[] = [];
+      for (const y of [1.02, 1.2, 1.44, -1.02, -1.2, -1.44])
+        for (const x of [-2.5, -2.2, -1, 0.1, 1.3, 2.4])
+          if (!facesDown(m, x, y)) open.push(`x ${x}, y ${y}`);
       expect(open).toEqual([]);
     });
 });

@@ -151,6 +151,7 @@ export {
   type NeuralReader,
   type NeuralSource,
   neuralReader,
+  neuralSourcesAt,
   provideNeuralSource,
 } from './neural-ctx.ts';
 export * from './neural-task.ts';

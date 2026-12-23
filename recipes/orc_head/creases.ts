@@ -6,7 +6,7 @@
 // locks. Every region ≤ 3 cm.
 
 import type { IntendedCrease } from '@developerz.ai/ts23d';
-import { dmath, lazyList } from '@developerz.ai/ts23d';
+import { lazyList } from '@developerz.ai/ts23d';
 import { creaseAt, creaseCurve, ringCreases } from '../_lib/bust/creases.ts';
 import { add, cross, mul, norm, spline, sub, type V } from '../_lib/bust/kit.ts';
 import { skullCreases } from '../_lib/face/skull-creases.ts';
@@ -14,9 +14,9 @@ import { bodySurface } from './build.ts';
 import { foreheadLines, lipLine, SCARS, WARTS } from './features.ts';
 import { BALDRIC, cap, capPoint, LAP, SPIKES } from './fittings.ts';
 import { seamRing } from './fur.ts';
-import { KNOT, tailPath } from './hair.ts';
 import { L } from './landmarks.ts';
 import { H, SK } from './spec.ts';
+import { coil, KNOT, TAILS, tailPath } from './topknot.ts';
 import { tuskPath } from './tusks.ts';
 
 /** The skull stage's folds (lids, nose base, lips, ears, jaw), the orc's own strokes, tusks. */
@@ -190,11 +190,11 @@ function gear(): IntendedCrease[] {
     return [p, add(p, mul(fall, 0.035)), add(p, mul(fall, 0.075))];
   });
   // Hair: the scalp lock's lines into the knot, the bun's turns and wraps, each tail lock.
-  const tails = [0, 0.016, -0.016, 0.009, -0.008].map((dy, i) =>
+  const tails = TAILS.map(([dy, dz], i) =>
     creaseCurve(
       `tail${i}`,
       'hair_knot',
-      spline(tailPath(body, dy, [0, 0.002, -0.002, -0.006, 0.006][i] ?? 0), 16),
+      spline(tailPath(body, dy, dz), 18),
       0.02,
       'a tail lock out of the wraps, down the skull',
     ),
@@ -222,7 +222,7 @@ function gear(): IntendedCrease[] {
       0.02,
       'the necklace cord bending round the throat between its beads',
     ),
-    ...ringCreases('bun', 'hair_knot', bunRing(), 0.02, 'the lock wound round the knot'),
+    ...creaseCurve('bun', 'hair_knot', coil(), 0.02, 'the lock wound round the knot'),
     ...creaseCurve(
       'scalp_lock',
       'hair_knot',
@@ -230,17 +230,9 @@ function gear(): IntendedCrease[] {
       0.02,
       'scalp-lock separations converging on the knot',
     ),
-    ...creaseAt('wraps', 'hair_knot', add(KNOT, [-0.003, 0, 0.036]), 0.02, 'two leather wraps'),
+    ...creaseAt('wraps', 'hair_knot', add(KNOT, [-0.003, 0, 0.03]), 0.02, 'three turns of cord'),
     ...tails.flat(),
   ];
-}
-
-/** The bun's middle turn round the knot. */
-function bunRing(): V[] {
-  return Array.from({ length: 12 }, (_, i): V => {
-    const a = (i / 12) * Math.PI * 2;
-    return add(KNOT, [0.0145 * dmath.cos(a), 0.0145 * dmath.sin(a), 0.009]);
-  });
 }
 
 // (Made on first read, by a compile: importing the recipe must stay cheap.)

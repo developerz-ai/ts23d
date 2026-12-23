@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.1k / 2.78k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.3k / 20.2k / 2.79k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -20,9 +20,10 @@ The head is the CC0 MakeHuman base (the gender-neutral anthropometric average) w
 (`HERO_FACE` in `../_lib/bust/human/spec.ts`), then planes, muscles, features and skin tones on
 top ([face-base.md](../../docs/research/face-base.md), "Skull stage"). The base is soft, so the
 bones are sculpted over it from `STRUCTURE` (`recipes/_lib/bust/face-forms.ts`): a brow shelf 9 mm
-ahead of the cornea over an orbit 9 mm deep, lids 2.6 mm thick round a 9.6 mm fissure (the upper
-lid covers 16 % of the iris, the lower 2 %), the lateral orbital rim, cheekbones 8 mm proud of the
-buccal plane; and the neck is thickened to 120 mm across (`human/neck.ts`; ANSUR II male neck
+ahead of the cornea over an orbit 9 mm deep, lids 2.6 mm thick round a 9 mm fissure (the upper
+lid covers 21 % of the iris, the lower 5 %: wider open, the eyes stared), the lateral orbital rim, one
+cheekbone at least 6.5 mm proud of the cheek under it, which is not cut in (two bones and a hollow
+left a trench that read as dirt); and the neck is thickened to 120 mm across (`human/neck.ts`; ANSUR II male neck
 circumference 395 mm). `recipes/_lib/bust/face-check.test.ts` measures each on the built skin
 (D570–D572, D575).
 
@@ -79,7 +80,8 @@ under the clothes, no cut face, folds that fall, real thread, far colours) and
 | cord and brooches (LOD0 and LOD1) | `bust_wool`, `brass` | two twisted wool cords slung between two brass brooches |
 
 Face (2026-11): lid and nasolabial folds a fifth deeper (`forms.lines`), sun on nose, cheekbones
-and ears, a pale scar through the left brow's tail, the beard's cheek line fading over 1.8 cm.
+and ears, a pale scar through the left brow's tail, the beard's cheek line fading out within 6 mm. The slit between the lips is filled to a shallow
+dark groove (`../_lib/bust/lip-line.ts`), and the lips' colour runs out to their corners.
 
 ## LODs and budget
 Triangle counts: the preview above. Budgets: `human_head.ts`. Head cells: `cells` in `build.ts`.

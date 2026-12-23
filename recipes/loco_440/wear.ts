@@ -17,6 +17,7 @@ import {
   valueNoise,
 } from '@developerz.ai/ts23d';
 import { enamelOn, hullEnamel } from '../_lib/hull/enamel.ts';
+import { ROOF } from './cab.ts';
 import { BOILER_Z, BRASS, type Layout, RAIL_TOP, SMOKEBOX_R } from './shared.ts';
 
 const SOOT: Vec3 = [0.022, 0.02, 0.019];
@@ -246,9 +247,12 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
         const run = 0.45 + 0.55 * n01(fine, [p[0] * 0.3, p[1] * 2.2, 0]);
         soot = Math.max(soot, 0.7 * fall * run);
       }
-      // Far, there is no soot blanket (soot.ts): the jacket's top facets carry it in the bake.
+      // Far, there is no soot blanket (soot.ts): the jacket's top facets and the middle of the cab
+      // roof carry it in the bake.
       if (ctx.lod === 2 && name === 'boiler_barrel')
         soot = Math.max(soot, 0.9 * smooth(0.3, 0.8, n[2]));
+      if (ctx.lod === 2 && name === 'cab' && p[2] > ROOF.z)
+        soot = Math.max(soot, 0.95 * (1 - smooth(0.4, 1.1, Math.abs(p[1]))));
       // The box headlamp stands right under the stack mouth: its top and back are black.
       if (name === 'headlamp')
         soot = Math.max(soot, 0.75 * Math.max(smooth(0.2, 0.8, n[2]), smooth(0.3, 0.8, -n[0])));

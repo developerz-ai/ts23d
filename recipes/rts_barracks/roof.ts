@@ -221,21 +221,30 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
     if (lod === 1) {
       // A course's mean, and how far its slates drift from it.
       const kk = slateTone(rng, v1, pl.vl, k === 0) * MEAN_TONE * rng.range(0.92, 1.16);
-      for (const [a, b] of runsOf(open, pl.ul))
+      // A course is cut by the hole at its butt too, and where it hangs from the ridge strip over the
+      // hole it ends with the strip.
+      const butt = open ?? o.gap?.(v1 - 1e-3) ?? null;
+      if (butt) holes = [butt];
+      const over: Vec2[] = butt && !open && RIDGE_STRIP - v0 > 0.1 ? [butt] : [];
+      for (const [a, b, held] of [
+        ...runsOf(butt, pl.ul).map(([p, q]) => [p, q, len] as const),
+        ...over.map(([p, q]) => [p, q, RIDGE_STRIP - v0] as const),
+      ])
         out.push(
           onPlane(
             pl,
             shadowEdges(
               box({
-                size: [b - a, len, SLATE.t],
+                size: [b - a, held, SLATE.t],
                 at: [0, 0, -SLATE.t / 2],
                 color: teamShade(kk),
                 strip: 'slate',
-                omit: ['bottom'],
+                // The piece over the hole lies between two others: its ends are against theirs.
+                omit: held < len ? ['bottom', 'front', 'back'] : ['bottom'],
               }),
             ),
             (a + b) / 2,
-            (v0 + v1) / 2,
+            v0 + held / 2,
             w,
             k === n - 1 ? 0 : tl,
           ),

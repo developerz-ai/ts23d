@@ -140,7 +140,7 @@ next saw-toothed), each scale shaded where it slides under its neighbour and lit
 were 26 cm stamps in the mesh with the seam painted on vertices 5.7 cm apart: four vertices across a
 scale have no edge to draw, so they read as soft leopard blobs, and smaller stamps as smaller blobs.
 The paint under the hide carries zones, ember flanks and ragged dark saddles from the spine
-(`saddleAt`), which hold at LOD2, and one kind of seam: the belly's and the tail's plates are darker
+(`saddleAt`), which hold at LOD2 (on the tail as the mean of its bands, `tailPaint(true)`), and one kind of seam: the belly's and the tail's plates are darker
 between each other in the vertex colour too (`plateAt` in `bodyPaint` and `tailPaint`: `bellySeam` →
 `belly`). The scute strip multiplies its own seams onto that, so a change of either shows in both. The tail root is as
 thick as the hips (`tailR` 0.52 → 0.5 → 0.43) and the spade 1.6 × its earlier span (blade

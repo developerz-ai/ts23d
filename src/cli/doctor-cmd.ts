@@ -16,6 +16,7 @@ import { hostedChecks } from './doctor-hosted.ts';
 import { usage } from './flags.ts';
 import { queueChecks } from './queue/index.ts';
 import { envelope, printError } from './report.ts';
+import { runnable } from './runnable.ts';
 import { serverStatus } from './server-cmd.ts';
 import { unknownWord } from './suggest.ts';
 import {
@@ -233,7 +234,7 @@ export function printDoctor(r: DoctorReport): void {
       group = c.group;
     }
     console.log(
-      `  ${MARK[c.status]} ${c.id.padEnd(16)} ${c.detail}${c.fix ? `\n      fix: ${c.fix}` : ''}`,
+      `  ${MARK[c.status]} ${c.id.padEnd(16)} ${c.detail}${c.fix ? `\n      fix: ${runnable(c.fix)}` : ''}`,
     );
   }
   console.log('\nProfiles');

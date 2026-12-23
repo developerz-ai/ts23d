@@ -124,6 +124,9 @@ function line(str: string, l: Line, lod: Lod): Mesh[] {
   ];
 }
 
+/** What the far board's flat paint loses to the wood and the rain streaks that are not on it. */
+const FAR_SHADE = 0.12;
+
 /** Sun-faded paint at height z: green below mid-board, 90 % toward the faded tone at the top. */
 function paintAt(z: number): Vec3 {
   const f = 0.9 * Math.min(1, Math.max(0, (z - BOTTOM - 0.45 * HEIGHT) / (0.5 * HEIGHT)));
@@ -151,21 +154,29 @@ function boardUV(m: Mesh, y0: number, width: number, shift: number): Mesh {
 
 /**
  * Vertical tongue-and-groove boards, each in two lifts (the seam is hidden: U runs on), so the
- * paint stays green to mid-board and fades above it, and damp darkens the foot. LOD2: one box in
- * flat paint (the same fade), no texture to alias at distance.
+ * paint stays green to mid-board and fades above it, and damp darkens the foot. LOD2: one board in
+ * the same two lifts (in one the fade ran down all of it and the board went pale), in flat paint as
+ * dark as the wood makes it, with no texture to alias at distance.
  */
 function planks(lod: Lod): Mesh[] {
-  if (lod === 2) {
-    const slab = box({
-      size: [0.05, WIDTH, HEIGHT],
-      at: [0.075, 0, BOTTOM],
-      color: GREEN,
-      strip: 'plain',
-    });
-    return [{ ...slab, colors: paintColors(slab, 0) }];
-  }
-  const bw = WIDTH / PLANKS;
   const lift = 0.45 * HEIGHT;
+  if (lod === 2)
+    return (
+      [
+        [BOTTOM, lift, 'top'],
+        [BOTTOM + lift, HEIGHT - lift, 'bottom'],
+      ] as const
+    ).map(([z, h, omit]) => {
+      const slab = box({
+        size: [0.05, WIDTH, h],
+        at: [0.075, 0, z],
+        color: GREEN,
+        strip: 'plain',
+        omit: [omit],
+      });
+      return { ...slab, colors: paintColors(slab, FAR_SHADE) };
+    });
+  const bw = WIDTH / PLANKS;
   const out: Mesh[] = [];
   for (let i = 0; i < PLANKS; i++) {
     const y0 = -WIDTH / 2 + i * bw;

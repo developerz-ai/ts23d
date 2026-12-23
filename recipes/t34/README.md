@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ t34** in 3D](https://developerz-ai.github.io/ts23d/t34/)<br>73.8k / 16.3k / 1.46k triangles | [![t34 beauty render](out/t34/hero.png)](out/t34/hero.png) | [![t34 contact sheet](out/t34/sheet.png)](out/t34/sheet.png) |
-| [**▶ t34_1941** in 3D](https://developerz-ai.github.io/ts23d/t34_1941/)<br>70.5k / 15.6k / 1.45k triangles | [![t34_1941 beauty render](out/t34_1941/hero.png)](out/t34_1941/hero.png) | [![t34_1941 contact sheet](out/t34_1941/sheet.png)](out/t34_1941/sheet.png) |
+| [**▶ t34** in 3D](https://developerz-ai.github.io/ts23d/t34/)<br>74.3k / 16.3k / 1.46k triangles | [![t34 beauty render](out/t34/hero.png)](out/t34/hero.png) | [![t34 contact sheet](out/t34/sheet.png)](out/t34/sheet.png) |
+| [**▶ t34_1941** in 3D](https://developerz-ai.github.io/ts23d/t34_1941/)<br>70.9k / 15.6k / 1.45k triangles | [![t34_1941 beauty render](out/t34_1941/hero.png)](out/t34_1941/hero.png) | [![t34_1941 contact sheet](out/t34_1941/sheet.png)](out/t34_1941/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -49,6 +49,8 @@ The 1941 variant is unmarked, since no dated photo of a marked 1941 turret was f
 | What | How | Where it is measured |
 |---|---|---|
 | 4BO green | project material `armour_paint` (a whole matte film, no bare-metal flakes: they came out as rows of black dashes) at true scale; vertex colour = the paint | — |
+| turret casting | `armour_paint_cast` (`casting.ts`): the same film over sand-cast lumps of 4.5 cm and a 1.4 cm grain, on the shell and the gun's cheeks at every LOD; a ridge of flash where the mould parted, 21 cm over the ring (LOD0). Its height is an **estimate** | `casting.test.ts` |
+| bleached top planes | deck, turret roof and glacis a step lighter than the sides, unevenly: sun and rain take the paint from above | — |
 | plate-edge chipping | `chipFlecks`: 150 (hull) + 70 (turret) ragged flecks 1–2 cm across and up to twice as long, within 14 cm of a plate edge; weld beads along the plate joints | geometry (LOD0) |
 | edge rub, rust runs | `weather()` through `fieldWear`: chips on 8 % of the convex edges (12 % on fittings; more smeared into an all-over mottle that read as camouflage), rust streaking down from the exhaust flanges | manifest `weather`, QA `weather` |
 | mud | `fieldGrade` (`afv.ts`): dried earth fading out by 1.3 m (a third higher at the tail), wet mud under it; a smooth field of height, so LOD2's plate corners carry the same grade | — |
@@ -66,7 +68,8 @@ finger's width of clearance between them is a declared gap.
 `plan.ts` dimensions, colours, glacis frame · `track.ts` belt line and waffle link · `wheels.ts`
 spider road wheel, slotted idler, sprocket, far wheels · `guards.ts` mudguards and sill · `glacis.ts`
 hatch, ball MG, hooks, lamp, spare links · `hull.ts` body, engine deck, rear plate, stowage, drums ·
-`turret.ts` shell, cheeks, cupola, slogan · `gun.ts` strip, recoil housing, barrel · `t34.ts` the
+`turret.ts` shell, cheeks, cupola, slogan ·
+`casting.ts` the turret's cast skin and mould flash · `gun.ts` strip, recoil housing, barrel · `t34.ts` the
 family, its finish and assembly. `shape.test.ts` measures the ribs, the holes and the guards.
 
 ## Mass
@@ -92,6 +95,6 @@ dimensioned drawing in the sources above gives the ring station).
   option (glyph set) is left for a follow-up.
 - The fuel drums push the width to 3.13 m (still inside the 5% box). On the real tanks they sit
   just as proud of the side plates.
-- Triangles 73.8k / 16.3k / 1.46k (1941: 70.5k / 15.6k / 1.45k), inside the AFV playbook band
+- Triangles 74.3k / 16.3k / 1.46k (1941: 70.9k / 15.6k / 1.45k), inside the AFV playbook band
   (150k / 25k / 1.5k). The rise over 57.8k is the ribbed wheels, the waffle links and the glacis.
 - 19 draws: one per spinning wheel pivot, track, turret and gun; the static hull is one.

@@ -25,7 +25,6 @@ import {
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { farShade } from '../_lib/creature/far-locks.ts';
 import { recolour } from '../_lib/creature/wild.ts';
 import { fitted } from '../_lib/creature/wild-coat.ts';
 import { legHair } from '../_lib/creature/wild-legs.ts';
@@ -42,9 +41,10 @@ import { type GroomLayer, groom, strands } from '../_lib/creature/wild-parts.ts'
 import { bodyPaint } from './coat.ts';
 import { whiskerSpots } from './face.ts';
 import { farCoat } from './far-coat.ts';
+import { legStripe } from './leg-stripes.ts';
 import { C } from './palette.ts';
 import { HEAD, HEAD_PITCH, HEAD_PIVOT, HEAD_SCALE, headToWorld, SK } from './skeleton.ts';
-import { bodyStripe, legStripe } from './stripes.ts';
+import { bodyStripe } from './stripes.ts';
 import { FORE_CHAIN, HIND_CHAIN } from './zones.ts';
 
 /** The ruff's warm white in the light. */
@@ -113,8 +113,6 @@ const wear = wearPaint(WEAR);
 const keep = wearKeep(WEAR, { mud: 0.8, scar: 0.12 });
 /** The far mesh's wear: the broad layers only (flecks and scars alias on 8 cm cells). */
 const wearFar = wearPaint(WEAR, true);
-/** The shade under the far trunk, which the near coat has from its own depth. */
-const under = farShade(0.95, 0.5);
 
 /** Hair by hair a quarter lighter or darker: coloured like the skin under it, the coat showed no grain
  *  and read as orange plastic. */
@@ -148,11 +146,7 @@ const headLocks = lockPaint(() => [-dmath.cos(HEAD_PITCH), 0, dmath.sin(HEAD_PIT
 export function worn(mesh: Mesh, at: Vec3 = [0, 0, 0], far = false, locks?: 'body' | 'head'): Mesh {
   const locked = far || !locks ? null : locks === 'body' ? bodyLocks : headLocks;
   const paint = far ? wearFar : wear;
-  const m = recolour(mesh, at, (p, n, c) => {
-    const k = far && locks === 'body' ? under(p, n) : 1;
-    const [r, g, b] = paint(p, n, locked ? locked(p, c) : c);
-    return [r * k, g * k, b * k];
-  });
+  const m = recolour(mesh, at, (p, n, c) => paint(p, n, locked ? locked(p, c) : c));
   return at[0] === 0 && at[1] === 0 && at[2] === 0
     ? grime(m, { ground: 0.3, groundStrength: 0.22 })
     : m;

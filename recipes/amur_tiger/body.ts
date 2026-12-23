@@ -6,9 +6,10 @@ import type { Field, Mesh, SculptEdit } from '@developerz.ai/ts23d';
 import { merge, sculptField } from '@developerz.ai/ts23d';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { bodyPaint } from './coat.ts';
+import { legsLowpoly } from './far-legs.ts';
 import { farStripes } from './far-stripes.ts';
 import { bodyFur, furClumps } from './fur.ts';
-import { legEdits, legsLowpoly } from './legs.ts';
+import { legEdits } from './legs.ts';
 import { C } from './palette.ts';
 import { blockOut, features, planes } from './torso.ts';
 
@@ -32,7 +33,7 @@ export function bodyField(lod: number): Field {
 }
 
 /** Sculpt cell per LOD (metres). */
-export const BODY_RES = [0.0146, 0.0284, 0.1] as const;
+export const BODY_RES = [0.0146, 0.0284, 0.102] as const;
 
 /** How far the far shell grows back, metres. */
 const GROW = 0.014;

@@ -1,8 +1,8 @@
 // Failure first: joints and lips finer than the mesh cell came out as a saw-tooth zipper, and the
 // ground round the rocks was a disc of wind-ripple sand that read as planks.
 import { describe, expect, it } from 'bun:test';
-import { compile, createRng, dmath, type Mesh } from '@developerz.ai/ts23d';
-import { assertLodSilhouette } from '@developerz.ai/ts23d/testing';
+import { createRng, dmath, type Mesh } from '@developerz.ai/ts23d';
+import { assertLodSilhouette, compiled } from '@developerz.ai/ts23d/testing';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { boulders } from './boulders.ts';
 import { apronReach } from './footing.ts';
@@ -42,7 +42,7 @@ function folded(m: Mesh): number {
 }
 
 describe('boulders', () => {
-  const c = compile(boulders, { lod: 0 });
+  const c = compiled(boulders, 0);
   for (let i = 0; i < 4; i++)
     it(`boulder_${i} has no saw-tooth edges`, () => {
       const m = c.parts.find((p) => p.name === `boulder_${i}`)?.mesh;
@@ -71,7 +71,7 @@ describe('the apron', () => {
   // As a ring it left the bare floor showing wherever a rock is slimmer than its box.
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: closed under the rock, no hole beside its foot`, () => {
-      const c = compile(boulders, { lod });
+      const c = compiled(boulders, lod);
       for (let i = 0; i < 4; i++) {
         const m = c.parts.find((p) => p.name === `soil_${i}`)?.mesh;
         if (!m) throw new Error('no soil');
@@ -106,7 +106,7 @@ describe('the apron', () => {
 
   it('is what the set stands on: no blade of grass hangs under the floor', () => {
     for (const lod of [0, 1, 2] as const)
-      for (const { name, mesh } of compile(boulders, { lod }).parts)
+      for (const { name, mesh } of compiled(boulders, lod).parts)
         for (let i = 2; i < (mesh?.positions.length ?? 0); i += 3)
           if ((mesh?.positions[i] ?? 0) < -1e-6)
             throw new Error(`${name} LOD${lod} is under z = 0`);
@@ -129,7 +129,7 @@ describe('the far set', () => {
 describe('the granite up close', () => {
   // A row of granite stood for 1.2 m: 26 texels a metre in the glTF's sheet, spots on dough.
   it('is painted with over 75 texels a metre', () => {
-    const c = compile(boulders, { lod: 0 });
+    const c = compiled(boulders, 0);
     for (let i = 0; i < 4; i++) {
       const m = c.parts.find((p) => p.name === `boulder_${i}`)?.mesh;
       if (!m) throw new Error(`no boulder_${i}`);

@@ -13,13 +13,13 @@ import {
   cad,
   checkCadFallback,
   clearNeuralSources,
-  compile,
   defineAsset,
   dmath,
   type Lod,
   type Mesh,
   runQa,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { cadFlange, flangeBody, flange as flangePart, wheel } from '../_parts/index.ts';
 
@@ -38,7 +38,7 @@ const bench = defineAsset({
 });
 const cached = () => provideRecipeNeural(file, ['flange_bench'], true);
 const flangeOf = (lod: Lod) => {
-  const c = compile(bench, { lod });
+  const c = compiled(bench, lod);
   const part = c.parts.find((p) => p.name === 'flange');
   if (!part?.mesh) throw new Error('no flange part');
   return { c, part, mesh: part.mesh };
@@ -157,7 +157,7 @@ describe('wheel', () => {
     });
     // From the styled face (−Y) and all round it, above the ground.
     for (const lod of [0, 1, 2] as const)
-      for (const { view, share } of backViews(compile(bench, { lod })))
+      for (const { view, share } of backViews(compiled(bench, lod)))
         expect({ lod, view, back: share > 0.0005 }).toEqual({ lod, view, back: false });
   });
 });

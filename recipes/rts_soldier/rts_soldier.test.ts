@@ -3,17 +3,8 @@
 // receiver and the cooling ribs, and the bones keep their length. Failure first: a hold out
 // behind the stock must fail.
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  cross,
-  dmath,
-  type Lod,
-  type Mesh,
-  normalize,
-  sub,
-  type Vec3,
-} from '@developerz.ai/ts23d';
-import { assertOutward } from '@developerz.ai/ts23d/testing';
+import { cross, dmath, type Lod, type Mesh, normalize, sub, type Vec3 } from '@developerz.ai/ts23d';
+import { assertOutward, compiled } from '@developerz.ai/ts23d/testing';
 import { clearance, frontAt } from '../_lib/rts/clearance.ts';
 import { HEAD } from '../_lib/rts/head.ts';
 import { armOf } from '../_lib/rts/skeleton.ts';
@@ -94,14 +85,14 @@ describe('rts_soldier carbine', () => {
 });
 
 it('no face of the Warden is turned inward', () => {
-  for (const lod of [0, 1, 2] as const) assertOutward(compile(rts_soldier, { lod }));
+  for (const lod of [0, 1, 2] as const) assertOutward(compiled(rts_soldier, lod));
 });
 
 describe('rts_soldier armour', () => {
   // Bone plates on a bone shell were one smooth lump: nothing told plate from body.
   it('stands out from the dark jacket it is strapped over', () => {
     for (const lod of [0, 1] as const) {
-      const parts = compile(rts_soldier, { lod }).parts;
+      const parts = compiled(rts_soldier, lod).parts;
       /** The part's light at a share of its vertices, darkest first: 0.5 its median. */
       const luma = (name: string, share: number): number => {
         const c = parts.find((p) => p.name === name)?.mesh?.colors ?? [];
@@ -122,7 +113,7 @@ describe('rts_soldier armour', () => {
   // The cop was cut into eight flat sides: the palest thing on the arm, and it read as a block-out.
   it('rounds the elbow cop: the light turns across it without a step', () => {
     for (const lod of [0, 1] as const) {
-      const m = compile(rts_soldier, { lod }).parts.find((p) => p.name === 'elbow_r')?.mesh;
+      const m = compiled(rts_soldier, lod).parts.find((p) => p.name === 'elbow_r')?.mesh;
       const lit = new Map<string, number[][]>();
       for (let i = 0; m && i < m.positions.length; i += 3) {
         const key = [0, 1, 2].map((c) => (m.positions[i + c] ?? 0).toFixed(5)).join();
@@ -139,7 +130,7 @@ describe('rts_soldier armour', () => {
 
   // The far breastplate stopped at mid-chest, and one quad across the breast's ring sinks into it.
   it('wears the breastplate to the collar far away, outside the body all the way up', () => {
-    const parts = compile(rts_soldier, { lod: 2 }).parts;
+    const parts = compiled(rts_soldier, 2).parts;
     const front = (name: string, z: number): number =>
       frontAt(parts.find((p) => p.name === name)?.mesh, 0, z);
     for (const z of [1.05, 1.15, 1.25, 1.3, 1.35, 1.4])
@@ -148,7 +139,7 @@ describe('rts_soldier armour', () => {
 
   // Each was two quads that met on one ring at two heights over it, a slit between them.
   it('closes the far breastplate and straps across the ring their halves meet on', () => {
-    const parts = compile(rts_soldier, { lod: 2 }).parts;
+    const parts = compiled(rts_soldier, 2).parts;
     for (const [name, corners] of [
       ['chest_stripe', 2],
       ['webbing', 4],
@@ -163,7 +154,7 @@ describe('rts_soldier armour', () => {
   });
 
   it('wears belt and straps outside the far cuirass over their whole width', () => {
-    const { parts } = compile(rts_soldier, { lod: 2 });
+    const { parts } = compiled(rts_soldier, 2);
     const body = parts.flatMap((p) => (p.name === 'torso' && p.mesh ? [p.mesh] : []));
     for (const name of ['belt', 'webbing']) {
       const m = parts.find((p) => p.name === name)?.mesh;
@@ -176,7 +167,7 @@ describe('rts_soldier armour', () => {
 
   // The far shins were bare trousers: near, that is where the brightest plates are.
   it('keeps the greaves far away, as the pale front of the shin', () => {
-    const shin = compile(rts_soldier, { lod: 2 }).parts.find((p) => p.name === 'shin_l')?.mesh;
+    const shin = compiled(rts_soldier, 2).parts.find((p) => p.name === 'shin_l')?.mesh;
     expect(light(shin, (n) => n > 0.4)).toBeGreaterThan(1.8 * light(shin, (n) => n < -0.2));
   });
 });
@@ -184,7 +175,7 @@ describe('rts_soldier armour', () => {
 it('lights the crest as it stands: every face by its own direction, raked or not', () => {
   // The rake moved the finished fin, and its top was lit as if it still stood upright.
   for (const lod of [0, 1, 2] as const) {
-    const m = compile(rts_soldier, { lod }).parts.find((p) => p.name === 'crest')?.mesh;
+    const m = compiled(rts_soldier, lod).parts.find((p) => p.name === 'crest')?.mesh;
     const at = (from: ArrayLike<number>, i: number): Vec3 => [
       from[i * 3] ?? 0,
       from[i * 3 + 1] ?? 0,
@@ -211,7 +202,7 @@ it('lights the crest as it stands: every face by its own direction, raked or not
 
 it('has a face under the visor: in its shade at the top, lit at the chin', () => {
   // It was one blank tone from the visor to the jaw.
-  const head = compile(rts_soldier, { lod: 0 }).parts.find((p) => p.name === 'head')?.mesh;
+  const head = compiled(rts_soldier, 0).parts.find((p) => p.name === 'head')?.mesh;
   const at = (lo: number, hi: number) =>
     light(head, (n, z) => n > 0.3 && z > HEAD[2] + lo && z < HEAD[2] + hi);
   expect(at(-0.05, -0.025)).toBeLessThan(0.6 * at(-0.11, -0.085));

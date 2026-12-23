@@ -5,12 +5,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
   CREATURE_MATERIALS,
-  compile,
   defineMaterial,
   strandCells,
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { defineWildCreature } from './wild.ts';
 import { WOLF } from './wolf-spec.ts';
 
@@ -31,7 +31,7 @@ const animal = defineWildCreature(
 
 describe('the far head and neck', () => {
   it('share one coat where they meet, and the face keeps its own', () => {
-    const parts = new Map(worldMeshes(compile(animal, { lod: 2 }).parts));
+    const parts = new Map(worldMeshes(compiled(animal, 2).parts));
     const head = parts.get('head');
     if (!head) throw new Error('no head');
     const xs = head.positions.filter((_, i) => i % 3 === 0);
@@ -85,7 +85,7 @@ describe('the head’s groom layers', () => {
         },
       },
     );
-    const fur = compile(groomed, { lod: 2 }).parts.find((p) => p.name === 'head_fur')?.mesh;
+    const fur = compiled(groomed, 2).parts.find((p) => p.name === 'head_fur')?.mesh;
     if (!fur) throw new Error('no head fur');
     let [front, back] = [0, 0];
     for (let i = 0; i < fur.colors.length; i += 3)

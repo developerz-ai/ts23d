@@ -6,7 +6,6 @@
 
 import {
   type BuildContext,
-  cellRect,
   dmath,
   hex,
   type Mesh,
@@ -20,6 +19,7 @@ import { berries, farHeads, fruiting, type Perch } from './berries.ts';
 import { add, Cards, cross, dot, fitted, lerp, mul, settle, sub, unit } from './cards.ts';
 import { across, along, GOLDEN, reach, type Shoot, UP } from './shoots.ts';
 import { LEAF, LEAF_CELLS } from './strips.ts';
+import { seatOf, TWIG, twigCard } from './twig.ts';
 
 export interface BushParams {
   /** Spread (X, Y) and height, metres. */
@@ -85,6 +85,9 @@ function depth(p: Vec3, size: Vec3): number {
   return 0.46 + 0.54 * Math.min(1, dmath.pow(r, 1.4));
 }
 
+/** The tone of leaves at `v` of full light: what they lose is blue first. */
+const pale = (v: number): Vec3 => [v, v, 0.92 * v];
+
 /** Leaves of one shoot: opposite pairs toward the tip, faces up, tips hanging. */
 function leaves(c: Cards, rng: Rng, s: Shoot, p: BushParams, uv: ReturnType<typeof cellUv>): void {
   const from = s.level === 0 ? 0.72 : 0.24;
@@ -111,7 +114,7 @@ function leaves(c: Cards, rng: Rng, s: Shoot, p: BushParams, uv: ReturnType<type
         lift: mul(top, long * 0.07),
         uv: (x, y) => uv(cell, x, y),
         dark: mul([0.94, 0.95, 0.9], v),
-        light: [v, v, 0.92 * v],
+        light: pale(v),
       });
     }
   }
@@ -136,20 +139,6 @@ function bark(s: Shoot, size: Vec3, sides: number, steps: number, thick: number)
   return { ...m, colors };
 }
 
-/** A leafy-twig card on the built-in broadleaf cell: twig end at `root`, growing along `v`. */
-function twig(c: Cards, root: Vec3, u: Vec3, v: Vec3, tint: Vec3): void {
-  const r = cellRect('foliage_broadleaf');
-  c.quad(
-    add(root, u, -0.5),
-    u,
-    v,
-    (x, y) => [r.u0 + (0.06 + 0.84 * x) * (r.u1 - r.u0), r.v0 + (0.3 + 0.68 * y) * (r.v1 - r.v0)],
-    mul(tint, 0.88),
-    tint,
-  );
-}
-/** Brings the twig cell's green to the painted leaves'. */
-const TWIG_TINT: Vec3 = [0.96, 1, 0.8];
 const FAR_CARDS = 20;
 /** Share of the far cards that stand round the sides; the others close the top. */
 const RIM = 0.7;
@@ -179,16 +168,13 @@ export function bush(ctx: BuildContext, p: BushParams): void {
     const r = rng.fork('cards');
     const r2 = rng.fork('tilt');
     if (lod === 1)
-      for (const s of shoots) {
+      for (const [i, s] of shoots.entries()) {
         // One spray to a shoot, spread flat with its face to the light, as the leaves lie.
         const { at, dir } = along(s.path, s.level === 0 ? 0.62 : 0.12);
-        const tint = mul(
-          TWIG_TINT,
-          (0.62 + 0.38 * depth(along(s.path, 0.8).at, p.size)) * r.range(0.9, 1),
-        );
+        const tint = pale(depth(along(s.path, 0.6).at, p.size) * r.range(0.84, 1));
         const face = unit(add(sub(at, heart), UP, 0.5));
         const u = unit(cross(dir, face));
-        twig(c, at, mul(u, p.size[2] * 0.25), mul(dir, p.size[2] * 0.26), tint);
+        twigCard(c, 'spray', i, at, mul(u, p.size[2] * 0.2), mul(dir, p.size[2] * 0.26), tint);
       }
     // Far off the bush is a vase: twigs stand round an inverted cone, narrow at the root crown and wide
     // above. (Laid on a sphere they made a hollow ball.)
@@ -215,17 +201,17 @@ export function bush(ctx: BuildContext, p: BushParams): void {
           p.size[2] * (top > 0 ? 0.8 : 0.35 + 0.34 * (t / RIM)),
         ];
         const rise = unit(add(v, u, -roll));
-        // A vertex colour ends at 1: the lightest twigs take the painted leaf as it is.
-        const tint = mul(TWIG_TINT, Math.min(1, r2.range(0.92, 1.12) * (0.86 + 0.2 * t)));
-        twig(c, add(at, rise, -h / 2), mul(u, w), mul(rise, h), tint);
+        const tint = pale(Math.min(1, r2.range(0.92, 1.12) * (0.66 + 0.16 * t)));
+        twigCard(c, 'bough', k, add(at, rise, -h / 2), mul(u, w), mul(rise, h), tint);
         if (top === 0) {
-          // Where the twig's picture is all leaf: a head sits on them, 3 cm off the card's outer face.
+          // Where the bough's picture is all leaf: a head sits there, 3 cm off the card's outer face.
+          const [x, y] = seatOf(k, 0.09);
           const face = unit(cross(rise, u));
           const off = mul(face, dot(face, out) < 0 ? -0.03 : 0.03);
-          perches.push({ at: add(add(add(at, u, 0.05 * w), rise, 0.1 * h), off), out });
+          perches.push({ at: add(add(add(at, u, (x - 0.5) * w), rise, (y - 0.5) * h), off), out });
         }
       }
-    return c.build();
+    return c.build(TWIG);
   };
   const fruit = rng.fork('fruit');
   const crown =

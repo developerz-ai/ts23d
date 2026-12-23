@@ -2,12 +2,13 @@
 // decal (a white plate) and the platform paving one stretched band that read as planks.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, DEFAULT_SHEET, sheetFor, stripRect } from '@developerz.ai/ts23d';
+import { DEFAULT_SHEET, sheetFor, stripRect } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { BOARD } from './materials.ts';
 import { station_halt } from './station_halt.ts';
 
 describe('station_halt far LOD', () => {
-  const far = compile(station_halt, { lod: 2 });
+  const far = compiled(station_halt, 2);
   const part = (name: string) => far.parts.find((p) => p.name === name)?.mesh;
 
   it('letters the name board on the board-name strip', () => {
@@ -45,7 +46,7 @@ describe('station_halt far LOD', () => {
   });
 
   it('lays the platform flags at true scale (many bands, not one)', () => {
-    const near = compile(station_halt, { lod: 0 }).parts.find((p) => p.name === 'platform')?.mesh;
+    const near = compiled(station_halt, 0).parts.find((p) => p.name === 'platform')?.mesh;
     const tris = (m: typeof near) => (m?.indices.length ?? 0) / 3;
     // The 30 m paving alone is 34 bands of 0.9 m flags, 68 triangles.
     expect(tris(part('platform'))).toBeGreaterThan(68);

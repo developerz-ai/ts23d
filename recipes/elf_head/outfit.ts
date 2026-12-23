@@ -150,7 +150,7 @@ export const ELF_OUTFIT: Outfit = {
       from: (k) => parting(open(k)),
       to: (k) => 2 * Math.PI - parting(open(k)),
       lift: (_a, k) => (0.0155 + 0.003 * ramp(k, 0.3, 0.6)) * s,
-      color: dyed(t, 'cape', { color: C.cloak, dust: 0.08, edge: 0.2, soil: 0, relief: 0.004 * s }),
+      color: dyed(t, 'cape', { color: C.cloak, dust: 0.2, edge: 0.2, soil: 0, relief: 0.004 * s }),
       size: t.pick([
         [128, 20],
         [78, 12],

@@ -5,15 +5,16 @@
 // colour at LOD1 and LOD2.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, type Vec3 } from '@developerz.ai/ts23d';
+import type { Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { cardStandoff, hairLook, quantile } from '../_lib/bust/hair.ts';
 import { SK } from '../_lib/bust/human/spec.ts';
 import { hairValue } from '../_lib/face/hair-cards.ts';
 import { beardline, hairline } from './hair.ts';
 import { human_head } from './human_head.ts';
 
-const near = compile(human_head, { lod: 1 });
-const far = compile(human_head, { lod: 2 });
+const near = compiled(human_head, 1);
+const far = compiled(human_head, 2);
 const mm = (m: number): number => Math.round(m * 10000) / 10;
 const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const skull: Vec3 = [(SK.glabella[0] + SK.occiput[0]) / 2, 0, SK.euryon[2]];

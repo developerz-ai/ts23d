@@ -63,7 +63,7 @@ for (const cmd of COMMANDS)
     const text = helpText(cmd);
 
     it('has its usage, at least two examples, and no other command’s text', () => {
-      expect(text).toStartWith(`usage: t3d ${cmd}`);
+      expect(text).toStartWith(`usage: bun run t3d ${cmd}`);
       expect(help?.examples.length).toBeGreaterThanOrEqual(2);
       expect(text).not.toContain('daily loop');
       expect(text.split('\n').filter((l) => l.length > 120)).toEqual([]);

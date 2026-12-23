@@ -32,7 +32,16 @@ import {
   valueNoise,
 } from '@developerz.ai/ts23d';
 import { fieldGrade, type Grade, meanDishMud, wheelDirt } from '../_lib/finish/afv.ts';
-import { paintOn, TRACK_STEEL, tint, unitNoise, WET_MUD } from '../_lib/finish/field.ts';
+import {
+  CHIP_STEEL,
+  chipFlecks,
+  EARTH,
+  paintOn,
+  TRACK_STEEL,
+  tint,
+  unitNoise,
+  WET_MUD,
+} from '../_lib/finish/field.ts';
 import {
   type Blob,
   camo,
@@ -43,8 +52,16 @@ import {
   tessellate,
 } from '../_lib/finish/finish.ts';
 import { farBelt, innerRows } from '../_lib/tracks/far-belt.ts';
-import { mudguards, sidePlateNose } from './corners.ts';
+import { frontGuard, GUARD, mudguards, sidePlateNose } from './corners.ts';
 import { type FarPaint, farDigit, farDisc } from './far.ts';
+import {
+  type Bin,
+  binFittings,
+  guardFittings,
+  hatchFittings,
+  type Look,
+  visorFittings,
+} from './fittings.ts';
 import { engineDeck, exhaustAt, type RearSpec, rearPlate, sideExtensions } from './rear.ts';
 import { COLUMN, type Coating, coatFaces, coating, TURRET_PITCH } from './zimmerit.ts';
 
@@ -85,6 +102,8 @@ const primer = hex('#7d4a36');
 
 /** The painted steel: its triangles go onto the matte armour-paint strip (`paintOn`, vertex
  *  colour = the paint; the sparse flakes show the steel). */
+/** Paint, the same in a groove, and bare fittings. */
+const LOOK: Look = { paint: dunkelgelb, groove: weldDark, steel };
 const PAINTS: readonly Vec3[] = [dunkelgelb, paintDark, primer, weldDark];
 /** Authoring colour → library material: tyres on a rough greyscale strip (the earth packed on
  *  them shows; `rubber` is near black), dark manganese-steel track with road-polished grousers
@@ -127,6 +146,19 @@ const HULL_REAR = -3.158;
 const DECK = 1.8;
 const PANNIER_Z = 1.16;
 const SIDE_Y = 1.61;
+/** The stowage bin behind the turret (Rommelkiste), turret space. */
+const BIN: Bin = {
+  lid: [
+    [-1.5, 0.62],
+    [-1.95, 0.6],
+  ],
+  back: [
+    [-1.95, 0.6],
+    [-2.02, 0.4],
+    [-1.95, 0.17],
+  ],
+  half: 0.775,
+};
 /** The turret sits on a ring collar above the deck, so deck stowage clears its traverse. */
 const RING = 0.08;
 /** Plate angles from vertical (Jentz armour table via armorsite; recipes/tiger_1/README.md). */
@@ -1001,8 +1033,14 @@ export const tiger_1 = defineAsset({
         bead([GLACIS_TOP[0], -1.58, GLACIS_TOP[1]], [GLACIS_TOP[0], 1.58, GLACIS_TOP[1]]),
         bead([NOSE_TOP[0], -1.58, NOSE_TOP[1]], [NOSE_TOP[0], 1.58, NOSE_TOP[1]]),
       );
+      hull.push(visorFittings({ x: 2.55, y: 0.72, foot: 1.48, head: 1.68 }, LOOK));
       for (const s of [1, -1])
         hull.push(
+          // The side plate to the glacis, along its edge.
+          bead(
+            [NOSE_TOP[0] - 0.02, s * 1.58, NOSE_TOP[1]],
+            [GLACIS_TOP[0], s * 1.58, GLACIS_TOP[1]],
+          ),
           bead([frontX(1.32), s * SIDE_Y, 1.32], [frontX(DECK), s * SIDE_Y, DECK]),
           bead(
             [rearX(PANNIER_Z), s * (SIDE_Y - 0.09), PANNIER_Z],
@@ -1164,7 +1202,32 @@ export const tiger_1 = defineAsset({
     const structure = 2 + stubs.length;
     // Hull wall: 45 mm is the area-weighted mean of the armour table in README.md (25 mm deck,
     // belly and pannier floors; 60–80 mm sides; 80–100 mm front and rear).
-    const hullMesh = paintJob(merge(hull.slice(0, structure)), [0, 0, 0], { soot });
+    // Dust and dry earth lie in the corner the glacis makes with the driver's plate, and the rain draws
+    // them forward in tongues: one tone of mud over the whole of it was the largest bare plate in view.
+    const drift = unitNoise(valueNoise(ctx.rng.fork('glacis_dust'), { scale: 0.35, octaves: 2 }));
+    const settled = (p: Vec3, n: Vec3): number => {
+      if (n[2] < 0.9 || p[2] > GLACIS_TOP[1] + 0.02 || p[0] < GLACIS_TOP[0] - 0.02) return 0;
+      const out = (p[0] - GLACIS_TOP[0]) / (NOSE_TOP[0] - GLACIS_TOP[0]);
+      return Math.max(0, 0.85 - out * (0.6 + 1.1 * drift([0, p[1], 0])));
+    };
+    const hullMesh = tint(
+      paintJob(merge(hull.slice(0, structure)), [0, 0, 0], { soot }),
+      EARTH,
+      settled,
+    );
+    if (lod === 0) {
+      // Boots and tow cables take the paint off the glacis along its edges.
+      const [front, top] = [NOSE_TOP, GLACIS_TOP];
+      const glacis: Vec3[] = [
+        [front[0], -1.55, front[1]],
+        [front[0], 1.55, front[1]],
+        [top[0], 1.55, top[1]],
+        [top[0], -1.55, top[1]],
+      ];
+      hull.push(
+        chipFlecks(ctx.rng.fork('bow_chips'), [glacis], [1, 0, 1], 70, hullMesh, [CHIP_STEEL]),
+      );
+    }
     ctx.part('hull', lod > 0 ? coatFaces(hullMesh, onHullPlates) : hullMesh, { shell: 0.045 });
     // Zimmerit is a 6 mm cement-like paste, not armour: weighed as a 6 mm skin of paste
     // (~1600 kg/m³, unverified), ≈ 200 kg over the tank as in the 29 Dec 1943 allotment.
@@ -1213,6 +1276,30 @@ export const tiger_1 = defineAsset({
           );
     }
     fenders.push(...mudguards(PANNIER_Z, lod, dunkelgelb));
+    if (lod === 0) {
+      const top = frontGuard(PANNIER_Z);
+      const sheet = merge(fenders);
+      for (const s of [1, -1] as const) {
+        const [, brow = [0, 0], fold = [0, 0], foot = [0, 0]] = top;
+        const face = ([ax, az]: Vec2, [bx, bz]: Vec2): Vec3[] => [
+          [ax, s * GUARD.inner, az],
+          [ax, s * GUARD.outer, az],
+          [bx, s * GUARD.outer, bz],
+          [bx, s * GUARD.inner, bz],
+        ];
+        fenders.push(
+          guardFittings(top, s, GUARD, LOOK),
+          // Rubbed bare along the fold and the lip's foot.
+          chipFlecks(
+            ctx.rng.fork(`guard_chips_${s}`),
+            [face(brow, fold), face(fold, foot)],
+            [2.9, s * 1.4, 0.8],
+            45,
+            sheet,
+          ),
+        );
+      }
+    }
     // Fenders: splashed from below, their tops dusted with dried earth rather than buried in it.
     // (Pressed sheet: they weigh as 6 mm, not as the hull's armour.)
     ctx.part('fenders', paintJob(merge(fenders), [0, 0, 0], { mudStrength: 0.6 }), {
@@ -1417,14 +1504,8 @@ export const tiger_1 = defineAsset({
       }),
       // Rear stowage bin (Rommelkiste).
       prism({
-        profile: [
-          [-1.5, 0.15],
-          [-1.5, 0.62],
-          [-1.95, 0.6],
-          [-2.02, 0.4],
-          [-1.95, 0.17],
-        ],
-        depth: 1.55,
+        profile: [[-1.5, 0.15], ...BIN.lid, ...BIN.back.slice(1)],
+        depth: 2 * BIN.half,
         plane: 'xz',
         color: dunkelgelb,
       }),
@@ -1554,6 +1635,11 @@ export const tiger_1 = defineAsset({
           },
         ),
       );
+      const hatchAt = {
+        at: [-0.2 + 1.305 * dmath.cos(hatchA), 1.305 * dmath.sin(hatchA), 0.42] as Vec3,
+        yaw: hatchA,
+      };
+      turret.push(place(hatchFittings(0.08, LOOK), hatchAt), binFittings(BIN, LOOK));
       // Spare track links on both turret sides (flat stretch behind the front corners).
       // Hung face to the wall, guide horns out (Bundesarchiv 101I-299-1805-10).
       const link = place(trackLink(0.13, true), { pitch: Math.PI });

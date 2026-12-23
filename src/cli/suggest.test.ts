@@ -11,15 +11,15 @@ it('picks what was meant: a typo, a cut-off word, a short flag', () => {
 
 it('quotes what a shell would split or expand', () => {
   expect(shellLine(['build', 'my crate/a.ts', "it's.ts", '$HOME/a.ts', 'recipes/t34/t34.ts'])).toBe(
-    "t3d build 'my crate/a.ts' 'it'\\''s.ts' '$HOME/a.ts' recipes/t34/t34.ts",
+    "bun run t3d build 'my crate/a.ts' 'it'\\''s.ts' '$HOME/a.ts' recipes/t34/t34.ts",
   );
   // A folder named `~` stays that folder when the line is pasted back.
-  expect(shellLine(['init', '--dir', '~/models'])).toBe("t3d init --dir '~/models'");
+  expect(shellLine(['init', '--dir', '~/models'])).toBe("bun run t3d init --dir '~/models'");
 });
 
 it('shows the whole line put right, and lists the known words when they are few', () => {
   const e = unknownWord('flag', '--otu', ['--out', '--json'], ['shot', 'a.ts', '--otu', 'dir']);
   expect(e.code).toBe('T3D_CLI_USAGE');
   expect(e.message).toContain('unknown flag --otu for t3d shot');
-  expect(e.fix).toBe('did you mean --out? t3d shot a.ts --out dir   (known: --out --json)');
+  expect(e.fix).toBe('did you mean --out? bun run t3d shot a.ts --out dir   (known: --out --json)');
 });

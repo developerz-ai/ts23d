@@ -3,12 +3,13 @@
 // four legs as solid opaque frustums, a value and density pop at the switch.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, stripRect } from '@developerz.ai/ts23d';
+import { stripRect } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { eiffel_tower } from './eiffel_tower.ts';
 import { FAR_LATTICE, lattice } from './far.ts';
 
 describe('eiffel_tower far lattice', () => {
-  const far = compile(eiffel_tower, { lod: 2 });
+  const far = compiled(eiffel_tower, 2);
   const legs = far.parts.filter((p) => /^leg_\d$/.test(p.name));
 
   it('draws every far leg as a cutout part on the lattice strip', () => {

@@ -29,12 +29,14 @@ import {
   fieldWear,
   paintOn,
   SOOT,
+  smooth,
   TRACK_STEEL,
   tint,
   unitNoise,
   WET_MUD,
 } from '../_lib/finish/field.ts';
 import { reproject, restrip, type StripRule, tessellate } from '../_lib/finish/finish.ts';
+import { CAST_PAINT, flash } from './casting.ts';
 import { glacisKit } from './glacis.ts';
 import { trackGuards } from './guards.ts';
 import { barrel, MUZZLE, mantlet } from './gun.ts';
@@ -103,6 +105,9 @@ function keepTone(clean: Mesh, soiled: Mesh, tone: Vec3): Mesh {
 /** Trunnion height above the turret ring. */
 const GUN_Z = 0.36;
 
+/** Where the turret's mould parted, over its ring: under the slogan and the rails. */
+const FLASH_Z = 0.21;
+
 /** The tank's paint shop: materials at true scale, wear, and graded field dirt, for one build. */
 function finishes(ctx: BuildContext, paint: Vec3) {
   // 4BO green as matte armour paint (vertex colour = paint; `fieldWear` rubs its edges), rubber
@@ -122,11 +127,21 @@ function finishes(ctx: BuildContext, paint: Vec3) {
   ];
   const grain = unitNoise(valueNoise(ctx.rng.fork('weather'), { scale: 0.3, octaves: 3 }));
   const fine = unitNoise(valueNoise(ctx.rng.fork('mud'), { scale: 0.09, octaves: 2 }));
-  const dress = (m: Mesh): Mesh =>
+  const ready = (m: Mesh): Mesh =>
     // (the far LOD keeps its plates whole: the AFV band's 1.5k has no room for splits)
-    paintOn(reproject(restrip(tessellate(m, ctx.pick([0.45, 0.8, 10])), rules)), paints);
+    reproject(restrip(tessellate(m, ctx.pick([0.45, 0.8, 10])), rules));
+  const dress = (m: Mesh): Mesh => paintOn(ready(m), paints);
   return {
     dress,
+    /** The same paint over the turret's sand-cast skin. */
+    cast: (m: Mesh): Mesh => paintOn(ready(m), paints, CAST_PAINT),
+    /** Sun and rain bleach what faces the sky: a step lighter than the sides, unevenly. */
+    bleached: (m: Mesh): Mesh =>
+      tint(
+        m,
+        [paint[0] * 1.55, paint[1] * 1.5, paint[2] * 1.6],
+        (p, n) => smooth(0.8, 0.97, n[2]) * (0.3 + 0.5 * grain([p[0] * 0.5, p[1] * 0.5, 7])),
+      ),
     fine,
     // Dirt: dried mud from the ground up (gone at the sill, higher at the tail), wet mud under it, a
     // thin dust only on the plates that face the sky, soot fanning up the rear plate.
@@ -315,7 +330,7 @@ const t34Family = defineFamily<Params>({
     // Mass: the hull's shells weigh as a 30 mm wall, which over this model's faces (the tub and
     // the upper hull share one) comes to the ~16 t of armour, engine, gearbox, fuel and
     // ammunition; fittings are sheet steel and bar.
-    ctx.part('hull', dirt(hull.hull), { shell: 0.03 });
+    ctx.part('hull', dirt(f.bleached(hull.hull)), { shell: 0.03 });
     ctx.part('fittings', dirt(fittings.fittings), { shell: 0.004 });
     for (const [side, s] of [
       ['l', 1],
@@ -342,7 +357,9 @@ const t34Family = defineFamily<Params>({
     const shell = turretShell(p.turret);
     const roof = shell.top[0]?.[2] ?? 0.7;
     const armour = castShell(shell, lod, paint);
-    const turret: Mesh[] = [armour, cheeks(shell, GUN_Z, lod, paint)];
+    const casting: Mesh[] = [armour, cheeks(shell, GUN_Z, lod, paint)];
+    if (lod === 0) casting.push(flash(armour, shell.belt, FLASH_Z, paint));
+    const turret: Mesh[] = [];
     if (p.cupola) turret.push(cupola([-0.4, 0.36], roof, lod, segs, paint));
     if (lod < 2) turret.push(turretKit(p.turret, shell, lod, segs, paint));
     if (lod === 0) {
@@ -358,12 +375,21 @@ const t34Family = defineFamily<Params>({
         turret.push(slogan(p.slogan, shell, face, armour, lod));
     const turretWorn = fieldWear(
       ctx,
-      { turret_body: f.dress(merge(turret)) },
+      {
+        turret_body: merge([
+          f.cast(merge(casting)),
+          ...(turret.length ? [f.dress(merge(turret))] : []),
+        ]),
+      },
       { name: 't34_turret', seed: 35, resolution: res, chips: 0.08 },
     );
-    ctx.part('turret_body', f.grade(turretWorn.turret_body, { at: TURRET_AT, dust: 0.28 }), {
-      parent: 'turret',
-    });
+    ctx.part(
+      'turret_body',
+      f.grade(f.bleached(turretWorn.turret_body), { at: TURRET_AT, dust: 0.28 }),
+      {
+        parent: 'turret',
+      },
+    );
 
     // ---- Gun: the elevating strip with its recoil housing, and the F-34 barrel ----
     const front = frontX(shell, GUN_Z);

@@ -55,15 +55,22 @@ export type NeuralReader = <T extends NeuralTask>(
 ) => NeuralResult<T> | null;
 
 const sources = new Map<string, NeuralSource>();
+let changes = 0;
 
 /** Serve `names` (a recipe and its asset names) from `source` until replaced or cleared. */
 export function provideNeuralSource(names: readonly string[], source: NeuralSource): void {
   for (const n of names) sources.set(n, source);
+  changes++;
 }
+
+/** A number that is another one after every change of a source: an asset that asks for outputs, or uses
+ *  one that does, may compile to something else then. */
+export const neuralSourcesAt = (): number => changes;
 
 /** Forget every provided source (tests; a long-lived process switching recipes). */
 export function clearNeuralSources(): void {
   sources.clear();
+  changes++;
 }
 
 const INPUT_FIELDS = [

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.8k / 13.3k / 3.28k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.9k / 13.3k / 3.26k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -71,7 +71,7 @@ Triangle counts: the preview above. Budgets: `goblin_head.ts`. Head cells: `cell
 
 | LOD | What changes |
 |---|---|
-| 0 | the full head, finer round the eyes, ears and mouth; strand cards for the wisps; whipped edges |
+| 0 | the full head, finer round the eyes, ears and mouth; strand cards for the wisps, laid on the dome; only the tufts behind the ears stand off; whipped edges |
 | 1 | a coarser head with a finer box over the face; the lacing and toggles stay, the whipping goes; a few hair cards |
 | 2 | the ears as tapered blades its cell can hold (`farEars`); clothes on coarse grids, no lacing; the crown wisps and ear tufts as a few wide cards |
 

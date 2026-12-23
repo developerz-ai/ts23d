@@ -1,10 +1,11 @@
 // The far roof covers its walls: LOD0 hides the wall's outer top edge under slates, LOD2 has none.
 import { describe, expect, it } from 'bun:test';
-import { compile, type Vec3 } from '@developerz.ai/ts23d';
+import type { Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { EAVES, HALF_X, HALF_Y, WALL_T } from './plan.ts';
 import { rts_barracks } from './rts_barracks.ts';
 
-const { parts } = compile(rts_barracks, { lod: 2 });
+const { parts } = compiled(rts_barracks, 2);
 
 /** Heights of the roof's lowest and highest surface over (x, y): its underside and its upper face. */
 function roofOver(x: number, y: number): readonly [under: number, top: number] {

@@ -3,7 +3,7 @@ import { ELF_BUST } from '../../elf_head/build.ts';
 import * as ELF from '../../elf_head/spec.ts';
 import { skullLandmarks, skullOf } from '../face/skull.ts';
 import type { FaceSpec } from '../face/spec.ts';
-import { earBlade, faceStructure } from './face-bands.ts';
+import { closedLips, earBlade, faceStructure } from './face-bands.ts';
 
 describe('face structure on the built skin (D570–D572)', () => {
   faceStructure('elf', ELF_BUST, 0.024, 0.012);
@@ -26,4 +26,8 @@ describe('pointed ears (D573, D574)', () => {
     expect(up).toBeLessThan(0.25);
     expect((Math.abs(k.earTip[1]) - k.euryon[1]) / ELF.H).toBeGreaterThanOrEqual(0.13);
   });
+});
+
+describe('mouth', () => {
+  closedLips('elf', ELF_BUST);
 });

@@ -2,11 +2,12 @@
 // LOD2, and its lettering costs fall with the LOD knob. Failure case first: a face that silently drops out of TEXT_FONTS
 // coverage (or a row typed in an unsupported character) would throw here, not ship blank.
 import { describe, expect, it } from 'bun:test';
-import { compile, type Lod, TEXT_FONTS, Ts23dError, text } from '@developerz.ai/ts23d';
+import { type Lod, TEXT_FONTS, Ts23dError, text } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { type_specimen } from './type_specimen.ts';
 
 const board = (lod: Lod) => {
-  const p = compile(type_specimen, { lod }).parts.find((q) => q.name === 'board');
+  const p = compiled(type_specimen, lod).parts.find((q) => q.name === 'board');
   if (!p?.mesh) throw new Error('type_specimen has no board mesh');
   return p.mesh;
 };

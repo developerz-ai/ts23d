@@ -47,64 +47,70 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 18k / 3.67k / 660, inside the building band.",
+      "reason": "QA PASS at 19.9k / 3.8k / 788, inside the building band.",
       "fixes": [
         "a splintered board at the foot of the breach"
       ]
     }
   },
   "renders": {
-    "hero.png": "a6f6cc76ca910966d9225a76272f21331cdfff94a1af8c991faf39ca1ecbe01a",
-    "sheet.png": "5daf7fb2534467717d715be97202771a9e5f0b10db6a9591282211bd9d9d83f4"
+    "hero.png": "ac6c1e0c9ce6b059ab36c758bad81f45e402705b05d3014502da5922eaec3cf2",
+    "sheet.png": "6a5b76ec13746f3e62d66da639d27c33bdd9ffc47c1ecdaa2d0bfd2c97c1ffa7",
+    "raking.png": "5a7a50e36ac84c37676a7b9fc1c548285ec1ac2c7ba7c5c02dde49a674cedb40",
+    "raking_detail.png": "3fda2221c37a291efcb8053ce40a0189d2f051f2e22675b02bd20bbbe60ca914",
+    "lods.png": "e629db13345315d9ad9aacfe7292ae975e561b812dc04bec1fd12cecdb65e24e",
+    "silhouette.png": "34da5c5f4ca81dd6e9aab7ab9c8ec84d43734c5ff430a057d59b5a93e91d9d0e",
+    "value.png": "5260bfc740e43e284b342c95bed46062b5cada61986f4f513366cb4348cf45ed",
+    "detail.png": "d0bddff61aca1c8487337e477f1dbcc1f3962c09c9144ddef38906de26ab2836"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.94
+        "iou": 0.932
       },
       {
         "view": "side",
-        "iou": 0.846
+        "iou": 0.836
       },
       {
         "view": "3/4",
-        "iou": 0.938
+        "iou": 0.941
       }
     ],
     "focal": {
       "peakPart": "scaffold_decks",
       "peak": [
-        638,
-        152
+        595,
+        158
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "scaffold_decks",
-          "share": 0.316
+          "share": 0.374
         },
         {
           "part": "apron",
-          "share": 0.227
+          "share": 0.196
         },
         {
           "part": "scaffold",
-          "share": 0.142
+          "share": 0.133
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.43,
-      "spread": 0.761,
+      "share": 0.433,
+      "spread": 0.765,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.229,
-      "straightShare": 0.752,
-      "taper": 0.756,
+      "acuteShare": 0.146,
+      "straightShare": 0.761,
+      "taper": 0.766,
       "shape": "stable"
     }
   }

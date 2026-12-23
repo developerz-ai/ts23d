@@ -145,10 +145,13 @@ export function insideBy(poly: readonly [number, number][], x: number, y: number
 }
 
 /** Ground contacts of a compiled asset: every vertex within `eps` of its lowest point. Hair cards
- *  carry nothing: a snake whose chin hair hung lowest stood on that alone. */
+ *  and claws carry nothing: a snake whose chin hair hung lowest stood on that alone, an ogre on the
+ *  tips of its claws, which dig in 2 cm deeper than its heels. */
 export function groundPoints(a: CompiledAsset, eps = 0.02): [number, number][] {
-  const hair = new Set(a.parts.filter((p) => p.surface === 'cutout').map((p) => p.name));
-  const ms = [...worldMeshes(a.parts)].filter(([name]) => !hair.has(name)).map(([, m]) => m);
+  const light = new Set(
+    a.parts.filter((p) => p.surface === 'cutout' || p.name.endsWith('claws')).map((p) => p.name),
+  );
+  const ms = [...worldMeshes(a.parts)].filter(([name]) => !light.has(name)).map(([, m]) => m);
   let low = Infinity;
   for (const m of ms)
     for (let i = 2; i < m.positions.length; i += 3) low = Math.min(low, m.positions[i] ?? 0);

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ joint_demo** in 3D](https://developerz-ai.github.io/ts23d/joint_demo/)<br>4.95k / 1.46k / 298 triangles | [![joint_demo beauty render](out/joint_demo/hero.png)](out/joint_demo/hero.png) | [![joint_demo contact sheet](out/joint_demo/sheet.png)](out/joint_demo/sheet.png) |
+| [**▶ joint_demo** in 3D](https://developerz-ai.github.io/ts23d/joint_demo/)<br>4.95k / 1.46k / 300 triangles | [![joint_demo beauty render](out/joint_demo/hero.png)](out/joint_demo/hero.png) | [![joint_demo contact sheet](out/joint_demo/sheet.png)](out/joint_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -52,7 +52,8 @@ roll) with `hand_clamp` and `bar`. Joints in the manifest: `shoulder`, `elbow`, 
   24 painted texels high, so a board in one row was a blur (12 mm a texel): the face runs over four rows and
   the sawn ends over two, 1.4 mm a texel, with rings, rays and drying checks on the ends.
 - **LODs**: LOD1 keeps the window, the elbow's bolts and blank plates; LOD2 closes the socket (the
-  window is under a pixel) and drops bolts, plates and the bar's sleeve.
+  window is under a pixel) and drops bolts and the bar's sleeve. Its plates are three bare quads, the
+  middle two in one, paid for with the post's hidden ends: without them the base turned brown.
 - **Hero view**: from in front of the plates, a little above, so each joint stands over its name.
 
 ## History

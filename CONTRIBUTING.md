@@ -7,7 +7,7 @@ Most contributors are coding agents. These rules are written for them and apply 
 ## Setup
 
 ```sh
-git clone https://github.com/developerz-ai/ts23d && cd ts23d
+git clone --filter=blob:none https://github.com/developerz-ai/ts23d && cd ts23d   # without the filter: 1 GB of old renders
 bun run setup        # checks .bun-version, bun install, hooks, and takes over the recipe folders main has proven
 ```
 
@@ -24,7 +24,7 @@ bun run verify --json                # for agents: { ok, failed, results, output
 
 | Step | Checks | Alone |
 |---|---|---|
-| `lint` | Biome: format + lint | `bun run lint` (`lint:fix` to write) |
+| `lint` | Biome: format + lint; `bun run lint:fix` repairs most of it | `bun run lint` (shows the warnings too) |
 | `typecheck` | `tsc --noEmit`, strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` | `bun run typecheck` |
 | `boundaries` | Imports only go down a tier, only through `index.ts` ([architecture](docs/architecture/README.md)) | `bun run boundaries` |
 | `determinism` | No `Math.random`, wall clock, `performance.now`, locale formatting in `src/` / `recipes/` | `bun run determinism` |
@@ -34,7 +34,7 @@ bun run verify --json                # for agents: { ok, failed, results, output
 | `docs` | Every relative or repository link (Markdown and HTML), path, command, flag, code and import in the docs, skills and README resolves against the code; other sites are not fetched | `bun run verify --only docs` |
 | `site` | The gallery builds | `bun run site:build` |
 | `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`, the shared `recipes/_*`), one process per core | `bun run test` |
-| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, passes its own `*.test.ts`, and compiles as in a visitor's browser: the gallery's worker in Node, without `Buffer`, `process` and `node:` modules, on a 500 KB stack (no Node: a note, and CI does it) | `bun run recipes [name…]` |
+| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, keeps LOD0's colours at its far LODs, passes its own `*.test.ts`, and compiles and paints its texture sheet as in a visitor's browser: the gallery's worker in Node, without `Buffer`, `process` and `node:` modules, on a 500 KB stack (no Node: a note, and CI does it) | `bun run recipes [name…]` |
 | `renders` | The committed `recipes/*/out/` equal a fresh render, byte for byte; a difference leaves before / after / moved images in `renders/stale/` | `bun run renders [name…]` |
 | `pack` | Builds `dist/`, packs the tarball, installs it in an empty project, imports every `exports` subpath under Bun and Node, runs `t3d build`, holds the tarball to the size budget in `scripts/pack-budget.ts` | `bun run scripts/pack-smoke.ts` |
 
@@ -64,7 +64,15 @@ Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps 
 
 ## Recipes
 
-New or changed recipe → attach its contact sheet (`bun run t3d shot recipes/x/x.ts` → `out/x/sheet.png`) to the PR. If CI finds a committed render stale, its `stale-renders-*` artefact holds the fresh files. Real dimensions with `sources`, so the `proportions` gate can hold them.
+The pictures and the manifest are committed with the code, and `renders` fails when they show another version. So after every change to a recipe:
+
+```sh
+bun run shots <name>              # writes recipes/<name>/out/ and the README's preview; READ sheet.png and hero.png
+git add recipes/<name>            # a new recipe's pictures too: `conventions` asks git for them
+bun run verify --changed
+```
+
+A new recipe starts with `bun run t3d new <name>` and also needs a `critique.json`: the [author-recipe skill](.claude/skills/author-recipe/SKILL.md#critique) says how to score it. If only CI finds a stale render, its `stale-renders-*` artefact holds the fresh files.
 
 ## Pull requests
 

@@ -2,7 +2,8 @@
 // ran down them as black lines; far, bays whose washed colour matched no strip rule fell onto the
 // plain strip beside bays that did, a patchwork of grey and teal.
 import { describe, expect, it } from 'bun:test';
-import { compile, type Lod, stripRect } from '@developerz.ai/ts23d';
+import { type Lod, stripRect } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { luminance } from '../_lib/finish/wear.ts';
 import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
@@ -10,7 +11,7 @@ import { coveredShare, stretchedShare } from '../_lib/hull/stretch.ts';
 import { cargo_container_scifi, hexHead } from './cargo_container_scifi.ts';
 
 const part = (lod: Lod, name: string) => {
-  const m = compile(cargo_container_scifi, { lod }).parts.find((p) => p.name === name)?.mesh;
+  const m = compiled(cargo_container_scifi, lod).parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no part ${name} at LOD${lod}`);
   return m;
 };

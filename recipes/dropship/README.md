@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>22.3k / 6.78k / 2.08k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
+| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>25.4k / 6.76k / 2.09k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -59,7 +59,7 @@ glowing exhausts; an upswept tail boom with a V-tail and twin thrusters; a chin 
 | seams, dark metal | `#1f2326`, `#222528` |
 | accent stripe | `#c8641c` |
 | hazard | `#d9a421` + `#17181a` |
-| portholes | `#3f7598` |
+| portholes | `#24404f` (armoured glass over an unlit cabin); dirty water `#3b4043` |
 | canopy glazing | `#1c3649` smoked (surface `glass`, `optics.glass`: transmission 0.3, roughness 0.1); `#101d28` opaque at LOD2 |
 | cockpit shade behind the canopy | `#0d0f12` (`canopy_shade`, LOD0–1) |
 | cockpit fittings on the shade | seats `#5d574c`, headrests `#34322e`, console and pedestal `#2a2d31`, screens `#3d9fc4` (LOD0–1) |
@@ -105,6 +105,12 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
 - Plates (LOD0–1): two replaced roof panels in the lighter grey, two older roof panels, the
   tumblehome ahead of the first porthole and the nose access hatches a tone darker, each on one
   skin face between two frame stations.
+- Plating (`plating.ts`, LOD0): the skin is sheet on frames. Lap joints run over the portholes, half way up
+  the flank ahead of the sponsons and round the boom; a row of fasteners, 15 cm apart, stands either side
+  of every joint. An escape hatch opposite the crew door carries yellow corners, a pull handle and
+  `RESCUE`. The crew door is bent with the hull at the waist (a flat slab stood 16 cm off it at the head).
+  One porthole a metre, half way between frames, the same on both sides.
+- Dirty water has a source: the roof boxes and the porthole sills, nothing else.
 - Canopy: the white speckle on one pane was the beauty render's noise, not geometry: clear
   glass (transmission 1) reflects 4 % face-on, the path tracer picks that lobe for 4 % of its 16
   samples and weights it 25×, so the pane that mirrors the key light came back as scattered
@@ -118,7 +124,7 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
   stations themselves unchanged). Straight spans made every nose panel a twisted quad that
   shaded as two triangles; the canopy panes and frames follow the faired sections.
 - LOD1 and LOD2 keep the nacelle hazard rings (one stripe per cowl facet) and LOD2 keeps the
-  hull number on the sponsons: the strongest colour accents no longer vanish at distance.
+  hull number on the sponsons, their orange stripe and two portholes a side: the strongest colour accents no longer vanish at distance.
 - Paint: at LOD0 and LOD1 every hull colour is on `hull_rained` (`recipes/_lib/hull/rained.ts`), at
   LOD2 on the plain film `hull_enamel_far`. The first is sun-faded clouds and thin rain runs in the
   strip itself, never as vertex colour, mapped at true scale (`enamelOn` cuts the plates where a 1.6 m
@@ -129,5 +135,5 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
 - Materials go on before the wash and the AO. The wash (dust, mud) is read at the asset-space position on
   the nacelles, thrusters and gun too (their dirt used to start again at each pivot); the AO is baked on
   the static parts only, at LOD0 and LOD1.
-- Triangles: 22.3k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k), 3k of LOD0's for the cuts that keep
+- Triangles: 25.4k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k), 2.9k of LOD0's in fasteners and joints, 3k for the cuts that keep
   the paint at scale (its budget, 29k, dates from bands of 0.5 m, which cost 9k).

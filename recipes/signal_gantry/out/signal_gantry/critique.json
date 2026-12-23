@@ -42,14 +42,14 @@
     },
     "lod": {
       "score": 7.5,
-      "reason": "The far posts are laced on all four faces and one sees the far faces through them (sheet.png, FAR LOD2), so posts and girder both stay lattice; six steep bars a face for sixteen crossed bays, so the lacing opens up at the switch, and the ladder drops out.",
+      "reason": "The arms keep red fronts with their band and white backs, and the walkway its pale path. The far posts are laced on all four faces and one sees the far faces through them (sheet.png, FAR LOD2); six steep bars a face for sixteen crossed bays, so the lacing opens up at the switch, and the ladder drops out.",
       "fixes": [
         "keep the ladder stiles at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 9.0k / 3.9k / 944, 6 draws for four moving arms.",
+      "reason": "QA PASS, 9.0k / 3.9k / 950, 6 draws for four moving arms.",
       "fixes": [
         "merge the lamp lenses into one glow part"
       ]
@@ -57,6 +57,6 @@
   },
   "renders": {
     "hero.png": "d6afe2d7da610695af0b2d456f7c18e09d51f6a866aa1e13700d06f93a8c2df0",
-    "sheet.png": "98c3b6f19cd9581c5bb1d2722198100c23e4ca991f166d05f790cd14ff55e444"
+    "sheet.png": "de0818e159f22843b5c0800c2fa7fcf1a958ee6f52ef340f9ec4a99626a1092c"
   }
 }

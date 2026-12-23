@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>96.4k / 21.7k / 6.29k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
+| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>98.1k / 22.6k / 6.81k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
 <!-- /t3d:preview -->
 
 One small, attributable block of real city: the West Village between West 10th Street, Bleecker,
@@ -49,8 +49,8 @@ lots with rear yards (the light wells in the footprints), party walls without wi
 LOD0, each upper window with its grime streak;
 decals on street faces and window-row bands elsewhere at LOD1; bands on every open face LOD2),
 `b<id>_street` (shopfronts with doors and awnings, stoops, fire escapes), `rooftop_<id>` (stair
-bulkheads, water tanks, vents: not part of the tagged height), `trees` (trunks and limbs), `tree_leaves` (cutout), `streets` (asphalt,
-kerbs, lane paint), `ground`. `scene()` exports the plan's windows as one mesh × N with
+bulkheads, water tanks, vents: not part of the tagged height), `trees` (trunks and limbs), `tree_leaves` (cutout), `tree_beds` (soil and
+setts, LOD0/1), `streets` (asphalt, kerbs, lane paint, roadworks), `ground`. `scene()` exports the plan's windows as one mesh × N with
 EXT_mesh_gpu_instancing.
 
 ## How the block is built (`block.ts`, `facade.ts`, `edges.ts`, `trees.ts`, `wear.ts`)
@@ -64,11 +64,17 @@ awning on three in four), a brownstone stoop up to a panelled door (row houses) 
 (walk-ups of 4+ storeys). Rear-yard faces get flat sash decals 2 mm proud (their triangles
 pay for the streaks). Water tanks stand on two in
 three of the buildings over 14 m; `real.height` includes the tallest tank. Streets: worn asphalt
-(`city_asphalt_worn`, `materials.ts`: a 4 m band with utility-cut patches in their own greys and
-faint oil blots, cut along the band's folds by `../_lib/trees/flat-ground.ts`: two long triangles
+(`city_asphalt_worn`, `materials.ts`: a 4 m band, aged to a mid grey, with faint patches and oil blots, cut along the band's folds by `../_lib/trees/flat-ground.ts`: two long triangles
 per road drew the patches out into streaks), gutter-stained granite kerbs on both edges and
 a dashed centre line plus parking lines in greyed paint, each dash its own fade and one in five
-worn away, all cut at the crossings; the slab is 5 ft concrete flags with stained flags. The 58 street trees (`trees.ts`) are
+worn away, all cut at the crossings; the slab is 5 ft concrete flags with stained flags.
+On the asphalt (`roadworks.ts`): lanes worn into it (LOD0/1: paler wheel paths, oil down the middle of a
+lane and under the parked cars, dust in the gutter), trenches the utilities cut, each with its own age
+and a sealed edge, manhole covers in a collar of tar and catch basins at the kerb (LOD0), and at every
+LOD a ladder crosswalk with its stop line where a street meets another or ends at the block's rim. Lane
+paint stops at all of them. Crosswalk sizes follow the MUTCD (3B.16, 3B.18: bars 12 to 24 in wide and 12
+to 60 in apart, stop line 4 ft or more ahead); **unverified**, the FHWA page did not answer on 2026-12-23.
+Every street tree stands in a 5 by 4 ft bed of soil, edged with granite setts at LOD0. The 58 street trees (`trees.ts`) are
 London planes and honey locusts about 7–11 m tall, New York's two commonest street trees: three of
 each are grown per LOD by `../_lib/trees/street.ts` (limbs, bark up the bole, cutout leaf sprays) and
 placed many times, each with its own turn, size and green, clear of walls and carriageways.
@@ -86,10 +92,10 @@ so it takes the wall's mean wear rather than the black of its grime and soot ban
 building keeps its brick, brownstone or stucco colour (tested).
 Budget 100k / 24k / 8k (scene band 500k / 120k / 15k): LOD0 has it all, LOD1 (street faces in 2.7 m bands, other faces one
 band with window rows as bands, decal windows, no stoops or fire escapes),
-LOD2 (massing, window rows as bands on every open face, trees as eight leaf cards on a
+LOD2 (massing, window rows as bands on every open face, kerbs and lane paint, trees as eight leaf cards on a
 three-sided trunk). The hero is a
-fixed street view down West 10th Street (`hero.eye`/`target`, ~75 m from the corner), so the
-facades' sill streaks and cornice soot, the storefronts, kerbs and lane paint fill the frame.
+fixed street view down West 10th Street over its crosswalk (`hero.eye`/`target`), so the worn lanes,
+tree beds, storefronts, the facades' sill streaks and cornice soot fill the frame.
 
 ## Open questions and known gaps
 - The trees are merged into the block, not exported as instances: `scene()` still instances the windows

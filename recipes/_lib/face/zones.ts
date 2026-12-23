@@ -43,6 +43,37 @@ const paint = (at: Vec3, size: Vec3, color: Vec3, blend: number): SculptEdit => 
 const zone = (at: Vec3, size: Vec3, color: Vec3): SculptEdit =>
   paint(at, size, color, 2.5 * Math.min(...size));
 
+/** One lip's vermilion, from the line between the lips to its border (`k.labraleSup` or
+ *  `labraleInf`), thin at the corners. It follows the line back to them: an ellipsoid at the stomion
+ *  ended a centimetre in front of the corners, and the lips faded into the skin on both sides. */
+function lip(k: SkullLandmarks, H: number, color: Vec3, border: Vec3): SculptEdit {
+  const [s, c] = [k.stomion, k.cheilion];
+  const cy = Math.abs(c[1]) * 0.96;
+  const way = Math.sign(border[2] - s[2]);
+  const full = Math.abs(border[2] - s[2]);
+  return {
+    field: (p) => {
+      const t = Math.min(1, Math.abs(p[1]) / cy);
+      const x = s[0] + (c[0] - s[0]) * t * t;
+      const up = (p[2] - s[2]) * way;
+      const high = 0.004 * H + full * dmath.pow(1 - t * t, 0.7);
+      return Math.max(
+        up - high,
+        -up - 0.004 * H,
+        Math.abs(p[1]) - cy,
+        Math.abs(p[0] - x) - 0.035 * H,
+      );
+    },
+    bounds: [
+      [Math.min(s[0], c[0]) - 0.05 * H, -cy - 0.02 * H, s[2] - 0.08 * H],
+      [Math.max(s[0], c[0]) + 0.05 * H, cy + 0.02 * H, s[2] + 0.08 * H],
+    ],
+    op: 'paint',
+    color,
+    blend: 0.007 * H,
+  };
+}
+
 /** Paint edits for the tone zones (left side; the sculpt mirrors). `H` = head height, metres. */
 export function zoneEdits(k: SkullLandmarks, H: number, z: Zones): SculptEdit[] {
   const out: SculptEdit[] = [];
@@ -77,18 +108,8 @@ export function zoneEdits(k: SkullLandmarks, H: number, z: Zones): SculptEdit[] 
     zone(add(k.cheek, 0.004 * H, 0.004 * H, 0), [0.05 * H, 0.045 * H, 0.04 * H], z.flush),
     zone(add(k.tragion, -0.045 * H, 0.035 * H, 0.02 * H), [0.03 * H, 0.035 * H, 0.07 * H], z.flush),
     // Lips: the upper vermilion between the white roll and the stomion, the fuller lower lip.
-    paint(
-      [s[0] - 0.006 * H, 0, s[2] + 0.009 * H],
-      [0.03 * H, cy * 0.98, 0.011 * H],
-      z.lips,
-      0.006 * H,
-    ),
-    paint(
-      [s[0] - 0.008 * H, 0, s[2] - 0.011 * H],
-      [0.03 * H, cy * 0.88, 0.014 * H],
-      z.lips,
-      0.007 * H,
-    ),
+    lip(k, H, z.lips, k.labraleSup),
+    lip(k, H, z.lips, k.labraleInf),
   );
   if (z.lashes) {
     // Lash line: overlapping dabs on an arc over the front of the ball, inner → outer corner,

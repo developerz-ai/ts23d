@@ -2,14 +2,8 @@
 // mesh, finlet rows, and the swim numbers read off the baked clips. `bun test recipes/bluefin_tuna`.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  dmath,
-  type Mesh,
-  stripRect,
-  swimFindings,
-  triangleCount,
-} from '@developerz.ai/ts23d';
+import { dmath, type Mesh, stripRect, swimFindings, triangleCount } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { bodyChain, measureWave } from '../../src/qa/chain-wave.ts';
 import { bluefin_tuna, CLIPS, PLAN } from './bluefin_tuna.ts';
 import { scaleLossAt } from './colour.ts';
@@ -17,7 +11,7 @@ import { finlets, pectoralTip } from './fins.ts';
 import { SKIN } from './material.ts';
 import { FL, plainPoint, topZ, xOf, Z0 } from './shape.ts';
 
-const lod0 = compile(bluefin_tuna, { lod: 0 });
+const lod0 = compiled(bluefin_tuna, 0);
 const mesh = (name: string): Mesh => {
   const m = lod0.parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no part ${name}`);
@@ -217,7 +211,7 @@ describe('detail by LOD', () => {
     expect(open({ ...first, positions }, second)).toBeLessThan(0);
   });
   it('keeps LOD2 to a few hundred triangles', () => {
-    const c = compile(bluefin_tuna, { lod: 2 });
+    const c = compiled(bluefin_tuna, 2);
     expect(c.parts.reduce((t, p) => t + (p.mesh ? triangleCount(p.mesh) : 0), 0)).toBeLessThan(800);
   });
 });

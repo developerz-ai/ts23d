@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
-  compile,
   createRng,
   dmath,
   type Mesh,
@@ -12,6 +11,7 @@ import {
   triangleCount,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { onPlinth, topAt } from './fall.ts';
 import { ARRIS, COURSE, HALF_X, HALF_Y, PLINTH, PLINTH_OUT, TOWER, WALL_T } from './plan.ts';
 import { rts_barracks_foundation_rubble } from './rts_barracks.ts';
@@ -79,7 +79,7 @@ describe('the scaffold wreck', () => {
 describe('what leans on the tower footing of a raided site', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: its foot on the ground beside the slab, its weight on the footing`, () => {
-      const { parts } = compile(rts_barracks_foundation_rubble, { lod });
+      const { parts } = compiled(rts_barracks_foundation_rubble, lod);
       const of = (n: string): Mesh => {
         const m = parts.find((p) => p.name === n)?.mesh;
         if (!m) throw new Error(`no ${n}`);
@@ -124,6 +124,23 @@ describe('what came down in one piece', () => {
       expect(right.min[0] - left.max[0]).toBeLessThan(lod === 0 ? 0.1 : 1e-6);
       expect(upper.min[1] - Math.max(left.max[1], right.max[1])).toBeLessThan(1e-6);
     });
+    it(`LOD${lod}: a fallen piece of roof is closed from below`, () => {
+      // One looked up through the boards at the backs of the slates.
+      const { bare } = roofPiece(lod, createRng(3), 1.6, 2, false);
+      let down = 0;
+      const m = merge(bare);
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => {
+          const v = (m.indices[t + k] ?? 0) * 3;
+          return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0] as const;
+        });
+        if (!a || !b || !c) continue;
+        const twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        if (twice < 0) down -= twice / 2;
+      }
+      expect(down).toBeGreaterThan(0.8 * 1.6 * 2);
+    });
+
     it(`LOD${lod}: every slate of a fallen roof touches the boards under it`, () => {
       for (const burnt of [false, true])
         for (let seed = 1; seed <= 6; seed++) {

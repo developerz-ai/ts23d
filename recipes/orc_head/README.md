@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>116k / 30k / 4.37k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
+| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>113k / 29.7k / 4.38k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -99,7 +99,7 @@ Measured on the built head against `ORC_PROPORTIONS` (the human bands, each orc 
 | tusk ivory / worn tip / gum-line stain / spike bone / scars | `#c9ab6c` / `#ddc99a` / `#3e2810` / `#e4d8b4` / `#b49e80` |
 | plate tint on `aluminium` (bare dark steel; `steel_painted` read as grey plastic, D547) / rolled wires / rivets / rubbed edges / rust / soot | `#5c5955` / `#8a857c` / `#7a756c` / `#b5b0a6` / `#573019` / `#2b2927` |
 | strap tint on `leather` / thread / necklace cord / fur | `#e6d2b8` / `#c8b48a` / `#3a2618` / `#5c4632` → `#8c7556` |
-| hair root → tip / wraps | `#2a2018` → `#6e5842` / `#5b3a22` |
+| hair root → tip / cord | `#2a2018` → `#6e5842` / `#5b3a22` |
 
 ## Parts the engine needs
 | Part | Pivot | Note |
@@ -116,7 +116,7 @@ front, below the massive jaw, and under the fur mantle at the back.
 Intended creases (`creases.ts`): the skull stage's folds (`skullCreases`), the orc's forehead
 furrows, mouth line, underbite, the jaw's underside, the skull's base and the neck's
 sternocleidomastoid, scars, warts and tusk roots; pectoral and deltoid borders; spike collars;
-baldric and buckle; fur clumps and the spine; the necklace; scalp lock, bun, wraps and tail locks.
+baldric and buckle; fur clumps and the spine; the necklace; scalp lock, coil, cord and tail locks.
 Every region ≤ 3 cm.
 
 ## LODs and budget
@@ -155,13 +155,13 @@ war paint.
 | Stylised orc busts (method, not likeness) | https://www.zbrushcentral.com/t/orc-bust/371776 · https://80.lv/articles/sculpting-texturing-a-broken-orc-bust-in-zbrush-3ds-max-substance-3d-painter/ | primary → secondary → tertiary, hand-painted tone |
 
 ## Known gaps
-The closed lip line is a crease drawn a cell wide in the skin's crevice olive (near-black it read as a ragged seam; the lower teeth now cover it between the tusks, D526); the beard is three card layers (dense
-flat base, hanging locks, wiry strays) over a hair-painted chin, coarse brow cards sit on the
+The closed lip line is a crease drawn a cell wide in the skin's crevice olive (near-black it read as a ragged seam; the lower teeth now cover it between the tusks, D526); the beard is four card layers (dense
+flat base, locks combed into points, paler strands down their middles, wiry strays) over a hair-painted chin, coarse brow cards sit on the
 shelf (both root on the finished head, not the stage-2 skin); pores are `poreField` stamps on the
 nose, cheeks and forehead (LOD0); the tusks are rigid parts, so the `talk` clip's jaw morph opens
 the lips round them without moving them; the plates' scratches and rubbed edges are vertex colour on rings about a centimetre apart, so
 they read as worn patches, not hairline scratches (a wear texture would need its own strip); the skin is the shared tiling pore strip (matte cheeks, a glossier brow, nose and chin: `../_lib/face/skin-strip.ts`) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the
-tail's locks are sculpted, not strand cards. Rig: `head` and `bust` carry the blink / talk / breathe morphs under the `face` node
+topknot (`topknot.ts`) is a wound coil bound with cord and a tail of five thin sculpted locks under strand cards. Rig: `head` and `bust` carry the blink / talk / breathe morphs under the `face` node
 (`headClips('face')`).
 
 ## Triangle budget (As of 2026-11-21)

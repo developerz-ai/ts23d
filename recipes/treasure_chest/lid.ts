@@ -3,7 +3,7 @@
 // chest's own space; the entry moves it onto the hinge.
 
 import { dmath, type Mesh, merge, type Rng, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
-import { besideStraps, oakTint, smooth01, stain } from './box.ts';
+import { besideStraps, meanStain, oakTint, smooth01, stain } from './box.ts';
 import { flared } from './cage.ts';
 import { drive, type Knot, knuckles, nailHeads, strap } from './iron.ts';
 import { OAK, PAINTING, REED } from './materials.ts';
@@ -108,6 +108,8 @@ export function lidWood(lod: number): Mesh {
     { p: [x0, UNDER + r] },
   ];
   const cuts = besideStraps(-HALF, HALF, BACK_STRAPS, lod);
+  const covered = STRAP.width / 2 - 0.002;
+  const mean = meanStain(-HALF, HALF, BACK_STRAPS, covered);
   const stations = [
     ...new Set([...cuts, picture.from, picture.to, ...ends(0).flatMap((e) => [e.from, e.to])]),
   ].sort((a, b) => a - b);
@@ -125,7 +127,7 @@ export function lidWood(lod: number): Mesh {
       const edge =
         1 - smooth01((Math.min(LID.front - p[0], HALF - Math.abs(p[1])) - 0.001) / 0.014);
       return oakTint([p[0], p[1], 1], {
-        stained: p[2] > LOW ? stain(p[1], BACK_STRAPS, STRAP.width / 2 - 0.002) : 0.9,
+        stained: p[2] > LOW ? (lod === 1 ? mean : stain(p[1], BACK_STRAPS, covered)) : 0.9,
         worn: edge * (0.3 + 0.3 * cloud(p, 0.03, 6)) + 0.05,
       });
     },

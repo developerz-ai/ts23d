@@ -3,7 +3,8 @@
 
 import { afterEach, expect, it } from 'bun:test';
 import { join } from 'node:path';
-import { clearNeuralSources, compile } from '@developerz.ai/ts23d';
+import { clearNeuralSources } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { bonesOf } from '../_lib/creature/hybrid/rest.ts';
 import { bodyMaps, missed, standing, standsOff } from '../_lib/creature/hybrid/scar-fixture.ts';
@@ -30,7 +31,7 @@ it(
   async () => {
     clearNeuralSources();
     await provideRecipeNeural(join(import.meta.dir, 'bear_hybrid.ts'), ['bear_hybrid'], true);
-    const asset = compile(bear_hybrid, { lod: 0 });
+    const asset = compiled(bear_hybrid, 0);
     const maps = bodyMaps(asset);
     const cuts = bearCuts(bonesOf({ fitted: asset.skeleton?.bones ?? [] }), BEAR.height);
     expect(cuts).toHaveLength(4);

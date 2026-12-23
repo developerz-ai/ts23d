@@ -3,7 +3,8 @@
 // while a bounding-box check called it landed.
 
 import { describe, expect, it } from 'bun:test';
-import { backViews, boundsOf, compile, runQa } from '@developerz.ai/ts23d';
+import { backViews, boundsOf, runQa } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { acrossStrips } from '../_lib/hull/stretch.ts';
 import { signal_gantry, signal_gantry_4 } from './signal_gantry.ts';
 
@@ -11,27 +12,62 @@ describe('signal_gantry knees', () => {
   for (const asset of [signal_gantry, signal_gantry_4])
     for (const lod of [0, 1, 2] as const)
       it(`${asset.name} LOD${lod}: every knee foot touches a post member`, () => {
-        const knees = runQa(compile(asset, { lod })).filter((f) => f.part?.startsWith('knee_'));
+        const knees = runQa(compiled(asset, lod)).filter((f) => f.part?.startsWith('knee_'));
         expect(knees.map((f) => f.message)).toEqual([]);
       });
 });
 
 describe('signal_gantry arm wear', () => {
-  /** Mean vertex colour of a part. */
+  /** Mean vertex colour of a part's paint, its white left out (linear G ≈ 0.7; mud is below 0.3). */
   const mean = (lod: 0 | 1 | 2, name: string): [number, number, number] => {
-    const m = compile(signal_gantry, { lod }).parts.find((p) => p.name === name)?.mesh;
+    const m = compiled(signal_gantry, lod).parts.find((p) => p.name === name)?.mesh;
     if (!m) throw new Error(`no part ${name} at LOD${lod}`);
     const out: [number, number, number] = [0, 0, 0];
-    const n = m.colors.length / 3;
-    for (let i = 0; i < n; i++)
-      for (let k = 0; k < 3; k++) out[k as 0 | 1 | 2] += (m.colors[i * 3 + k] ?? 0) / n;
+    const painted = Array.from({ length: m.colors.length / 3 }, (_, i) => i).filter(
+      (i) => (m.colors[i * 3 + 1] ?? 0) < 0.4,
+    );
+    // The four corners of the red front, and its rim.
+    expect(painted.length).toBeGreaterThanOrEqual(4);
+    for (const i of painted)
+      for (let k = 0; k < 3; k++)
+        out[k as 0 | 1 | 2] += (m.colors[i * 3 + k] ?? 0) / painted.length;
     return out;
   };
   it('reads the blade at its height up the mast: no ground mud or splash rust on the red paint', () => {
-    // LOD2's blade is all signal red (linear G ≈ 0.02). Read pivot-local (z ≈ 0), the mud line
+    // LOD2's blade is signal red in front (linear G ≈ 0.02), white behind and in its band. Read pivot-local (z ≈ 0), the mud line
     // (0.6 m) and the ballast-splash rust (below 2.2 m) muddied it to G ≈ 0.13.
     expect(mean(2, 'arm_0_home_blade')[1]).toBeLessThan(0.08);
   });
+});
+
+describe('the distant arm', () => {
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: one looks through the notch in its end, from the back too`, () => {
+      const m = compiled(signal_gantry, lod).parts.find(
+        (p) => p.name === 'arm_0_distant_blade',
+      )?.mesh;
+      if (!m) throw new Error('no distant blade');
+      const end = boundsOf(m).max[1];
+      const at = (t: number, k: number): readonly [number, number] => {
+        const v = (m.indices[t * 3 + k] ?? 0) * 3;
+        return [m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+      };
+      /** Triangles that the eye along X meets at (y, z). */
+      const over = (y: number, z: number): number => {
+        let n = 0;
+        for (let t = 0; t < m.indices.length / 3; t++) {
+          const side = [0, 1, 2].map((k) => {
+            const [[ay, az], [by, bz]] = [at(t, k), at(t, (k + 1) % 3)];
+            return (by - ay) * (z - az) - (bz - az) * (y - ay);
+          });
+          if (side.every((s) => s > 1e-9) || side.every((s) => s < -1e-9)) n++;
+        }
+        return n;
+      };
+      expect(over(end - 0.06, 0.003)).toBe(0);
+      expect(over(end - 0.06, 0.095)).toBeGreaterThan(0);
+      expect(over(end - 0.4, 0.003)).toBeGreaterThan(0);
+    });
 });
 
 describe('signal_gantry posts', () => {
@@ -40,7 +76,7 @@ describe('signal_gantry posts', () => {
     // the plain strip and the angles above them were banded black and rust all the way up.
     for (const asset of [signal_gantry, signal_gantry_4])
       for (const lod of [0, 1, 2] as const)
-        for (const p of compile(asset, { lod }).parts)
+        for (const p of compiled(asset, lod).parts)
           if (p.mesh) expect([p.name, lod, acrossStrips(p.mesh)]).toEqual([p.name, lod, 0]);
   });
 
@@ -49,7 +85,7 @@ describe('signal_gantry posts', () => {
   for (const asset of [signal_gantry, signal_gantry_4])
     for (const lod of [0, 1, 2] as const)
       it(`${asset.name} LOD${lod}: the lacing on a post's far side is seen through it`, () => {
-        for (const { view, share } of backViews(compile(asset, { lod })))
+        for (const { view, share } of backViews(compiled(asset, lod)))
           expect([view, share < 0.002]).toEqual([view, true]);
       });
 
@@ -57,7 +93,7 @@ describe('signal_gantry posts', () => {
   for (const asset of [signal_gantry, signal_gantry_4])
     for (const lod of [0, 1, 2] as const)
       it(`${asset.name} LOD${lod}: both posts are laced on all four faces, all the way up`, () => {
-        const { parts } = compile(asset, { lod });
+        const { parts } = compiled(asset, lod);
         for (const name of ['post_l', 'post_r']) {
           const m = parts.find((p) => p.name === name)?.mesh;
           if (!m) throw new Error(`no ${name}`);

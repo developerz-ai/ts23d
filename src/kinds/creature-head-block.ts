@@ -108,14 +108,20 @@ export function blockOut(l: Block, coarse = false): SculptEdit[] {
   ];
 }
 
+/** The tightest blend of the generic head, metres, and the most of its length it may be: on a goblin's
+ *  14 cm the stop of the muzzle and the cheekbones were creases to the seam gate, which knows no small
+ *  heads, and on 2 cm the whole head would swell. */
+const SOFT = { least: 0.018, share: 0.125 } as const;
+
 /** The generic head: braincase, occiput, cheekbones and the muzzle as one tapering skin. */
 function wedge(l: Block): SculptEdit[] {
   const { L, W, H, lc, rt, zt } = l;
   const rs = Math.max(Math.min(0.34 * W, 0.36 * H), rt * 1.25);
+  const soft = (share: number): number => Math.max(share * L, Math.min(SOFT.least, SOFT.share * L));
   return [
     blob([0.5 * lc, 0, 0.08 * H], [0.55 * lc, 0.5 * W, 0.48 * H], 0),
-    blob([0.14 * lc, 0, 0.02 * H], [0.34 * lc, 0.4 * W, 0.4 * H], 0.1 * L),
-    blob([0.78 * lc, 0.3 * W, -0.1 * H], [0.28 * lc, 0.2 * W, 0.24 * H], 0.12 * L),
+    blob([0.14 * lc, 0, 0.02 * H], [0.34 * lc, 0.4 * W, 0.4 * H], soft(0.1)),
+    blob([0.78 * lc, 0.3 * W, -0.1 * H], [0.28 * lc, 0.2 * W, 0.24 * H], soft(0.12)),
     // Muzzle: from under the stop to the nose, the bridge lifted mid-way.
     skin(
       [
@@ -123,7 +129,7 @@ function wedge(l: Block): SculptEdit[] {
         { at: [lc + 0.45 * (L - lc - rt), 0, zt + 0.25 * (rs - rt)], r: (rs + rt) / 2 },
         { at: [L - rt, 0, zt], r: rt },
       ],
-      { blend: 0.08 * L },
+      { blend: soft(0.08) },
     ),
   ];
 }

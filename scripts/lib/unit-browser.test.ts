@@ -70,6 +70,24 @@ clearTimeout(n[0]); clearInterval(n[1]);`;
     expect((await gate(cleared)).violations).toEqual([]);
   }, 60_000);
 
+  it('is a finding for a material that needs Node only when its texture is painted', async () => {
+    // It compiles: nothing asks the painter before the page paints the sheet.
+    const text = recipe('', '../../../src/index.ts')
+      .replace('box, defineAsset', 'box, defineAsset, defineMaterial, stripRect')
+      .replace(
+        'const part =',
+        `const paint = () => { throw new Error('painted ' + typeof Buffer); };
+const oak = defineMaterial({ id: 'crate_oak', roughness: 0.6, paint });
+const part =`,
+      )
+      .replace('color: [1, 1, 1] }', 'color: [1, 1, 1], uv: stripRect(oak) }');
+    await Bun.write(unit.file, text);
+    const { violations } = await browserGate(unit, ['crate'], node, {});
+    expect(violations.map((v) => v.message.split('\n')[0])).toEqual([
+      'crate LOD0 does not compile in a browser: painting its texture sheet: Error: painted undefined',
+    ]);
+  }, 60_000);
+
   it('is a finding for a call with more arguments than its stack holds, which Bun allows', async () => {
     const code = 'if (ctx.lod === 0) Math.max(...new Array(70_000).fill(1));';
     expect(Math.max(...new Array(70_000).fill(1))).toBe(1);

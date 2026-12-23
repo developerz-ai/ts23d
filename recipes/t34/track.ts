@@ -20,7 +20,13 @@ import { farBelt } from '../_lib/tracks/far-belt.ts';
 import { bare, LINK_T, mudPack, spareRust, steel, TRACK_W, trackSteel, WHEEL_Z } from './plan.ts';
 
 /** LOD2 belt: the link plate's steel with the earth of the near links already in it. */
-const FAR_BELT_TONE: Vec3 = hex('#7d6b58');
+const FAR_BELT_TONE: Vec3 = hex('#b3a597');
+/** LOD1's pack is one slab over what near is grousers and pockets: mud with their bright steel in it. */
+const MID_PACK: Vec3 = [
+  0.55 * mudPack[0] + 0.45 * trackSteel[0],
+  0.55 * mudPack[1] + 0.45 * trackSteel[1],
+  0.55 * mudPack[2] + 0.45 * trackSteel[2],
+];
 
 export type Circle = { readonly x: number; readonly z: number; readonly r: number };
 type Station = { readonly p: Vec2; readonly pitch: number; readonly len: number };
@@ -216,7 +222,7 @@ export function trackMesh(
         box({
           size: [len * 0.8, TRACK_W * 0.9, 0.0045],
           at: [0, 0, LINK_T / 2 - 0.0045],
-          color: mudPack,
+          color: MID_PACK,
           omit: ['bottom'],
         }),
       ]),

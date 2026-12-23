@@ -2,13 +2,14 @@
 // gauge's bearing (−0.7 rad) while the band facet under it faces −0.589 rad, so one edge of the
 // 26 cm board sank about 1 cm into the bands.
 import { describe, expect, it } from 'bun:test';
-import { backMap, compile, dmath, massProperties } from '@developerz.ai/ts23d';
+import { backMap, dmath, massProperties } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { FAR_HOOP, farGauge, water_tower } from './water_tower.ts';
 
 describe('water_tower tub', () => {
   // It was one open sheet: 0 kg, and from between the posts one looked through it at the roof.
   for (const lod of [0, 1, 2] as const) {
-    const tower = compile(water_tower, { lod });
+    const tower = compiled(water_tower, lod);
     it(`LOD${lod}: weighs its 3 in cypress, about 4.4 t`, () => {
       const tub = massProperties(tower).parts.find((p) => p.name === 'tank');
       expect(tub?.mass).toBeWithin(3900, 4700);
@@ -26,9 +27,7 @@ describe('water_tower tub', () => {
 
   for (const lod of [0, 1] as const)
     it(`LOD${lod}: is one closed body`, () => {
-      const tub = massProperties(compile(water_tower, { lod })).parts.find(
-        (p) => p.name === 'tank',
-      );
+      const tub = massProperties(compiled(water_tower, lod)).parts.find((p) => p.name === 'tank');
       expect([tub?.openShells, tub?.invertedShells]).toEqual([0, 0]);
     });
 });
@@ -37,7 +36,7 @@ describe('water_tower housing and roof', () => {
   // Both close, so both weighed as solid timber: a 16 t core and, where the far shingles weld into
   // one pyramid, a 13 t roof (5 t up close, of loose courses).
   const kg = ([0, 1, 2] as const).map((lod) => {
-    const { parts } = massProperties(compile(water_tower, { lod }));
+    const { parts } = massProperties(compiled(water_tower, lod));
     return (name: string): number => parts.find((p) => p.name === name)?.mass ?? 0;
   });
   it('the housing weighs its two skins of 1 in boards, the roof its boards and shingles', () => {

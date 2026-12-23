@@ -91,7 +91,7 @@ export interface BustRecipe {
    *  a skull-stage head on the pore strip gets clear skin off its nose and cheeks either way. */
   readonly complexion?: Complexion;
   /** A beard's line (≤ 0 inside): its edge fades into the skin as the stubble strip's cut hairs,
-   *  dithered from 4 mm inside to 1.2 cm outside (D523); omit for none. */
+   *  dithered from 4 mm inside to 6 mm outside (D523); omit for none. */
   readonly stubble?: Field;
   /** The glow of light through thin ear skin (rim, helix, a long tip), painted on a skull-stage
    *  head's ears (skin.ts `translucent`, D522); omit for none. */
@@ -177,11 +177,12 @@ export function complexionOf(b: BustRecipe): { readonly freckle?: Field; readonl
   return complexionZones(k, k.eyeR / 0.0128, b.complexion);
 }
 
-/** A beard line as a soft stubble mask: 1 from 4 mm inside it, 0 at 1.2 cm outside. */
+/** A beard line as a soft stubble mask: 1 from 4 mm inside it, 0 at 6 mm outside (at 12 mm the
+ *  last few triangles of it lay alone on the cheek, like dirt). */
 const stubbleEdge =
   (line: Field): Field =>
   (p) =>
-    Math.min(1, Math.max(0, (0.012 - line(p)) / 0.016));
+    Math.min(1, Math.max(0, (0.006 - line(p)) / 0.01));
 
 /** A skull-stage head's ears as a region (1 on them): beside the head past the tragion's
  *  width less 6 mm, behind the cheek's front, from under the lobe up past the helix tip. */
@@ -420,6 +421,9 @@ function inside(m: Mesh, solid: Field): boolean {
   return true;
 }
 
+/** The lower lid's rim: wet skin in the shade of the lashes over it. */
+const shade = (c: V): V => [c[0] * 0.62, c[1] * 0.55, c[2] * 0.52];
+
 /** The lashes on the built head (../face/lashes.ts), in the lash line's colour, for a bust that
  *  gives one; from afar they are less than a pixel. */
 function lashesOn(ctx: BuildContext, b: BustRecipe, head: Mesh): Mesh | undefined {
@@ -431,6 +435,7 @@ function lashesOn(ctx: BuildContext, b: BustRecipe, head: Mesh): Mesh | undefine
     color: [line[0] * 0.5, line[1] * 0.5, line[2] * 0.5],
     count: ctx.pick([33, 0, 0]),
     steps: ctx.pick([18, 8, 0]),
+    ...(ctx.lod === 0 ? { lower: { color: shade(b.eye.colours.wet), steps: 20 } } : {}),
   });
 }
 
@@ -575,7 +580,7 @@ export function buildBust(
     finish: 'cornea',
     // (Out of the coarse lids a little; LOD2's face box holds its sockets at half its cell, D551.)
     proud: lod === 0 ? 0 : farEye ? b.eye.r * 0.12 : cell * 0.15,
-    lidShadow: farEye ? 0.3 : 0.55,
+    lidShadow: farEye ? 0.3 : 0.7,
     far: farEye,
     // The orbit's seat resolves at LOD0 only (coarser cells close a 1 cm-radius hollow).
     ...(lod === 0 ? { socketIn: 'head' } : {}),

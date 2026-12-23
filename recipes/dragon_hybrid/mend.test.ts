@@ -3,7 +3,8 @@
 
 import { afterEach, expect, it } from 'bun:test';
 import { join } from 'node:path';
-import { clearNeuralSources, compile, type Vec3 } from '@developerz.ai/ts23d';
+import { clearNeuralSources, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { type Stroke, strokeAt } from '../_lib/creature/hybrid/noise.ts';
 import { bonesOf } from '../_lib/creature/hybrid/rest.ts';
@@ -55,7 +56,7 @@ it(
   async () => {
     clearNeuralSources();
     await provideRecipeNeural(join(import.meta.dir, 'dragon_hybrid.ts'), ['dragon_hybrid'], true);
-    const asset = compile(dragon_hybrid, { lod: 0 });
+    const asset = compiled(dragon_hybrid, 0);
     const maps = bodyMaps(asset);
     const bone = bonesOf({ fitted: asset.skeleton?.bones ?? [] });
     const wing = wingAt(bone, DRAKE.height);

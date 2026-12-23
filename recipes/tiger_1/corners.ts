@@ -71,8 +71,9 @@ export function sidePlateNose(s: number, paint: Vec3, steel: Vec3): Mesh {
   ]);
 }
 
-const INNER = 1.06;
-const OUTER = 1.78;
+/** Inner and outer edge of a mudguard, |y|. */
+export const GUARD = { inner: 1.06, outer: 1.78 } as const;
+const { inner: INNER, outer: OUTER } = GUARD;
 const SHEET = 0.018;
 
 /**
@@ -134,14 +135,17 @@ function foldedGuard(line: readonly Vec2[], s: 1 | -1, lod: Lod, paint: Vec3): M
   return merge(parts);
 }
 
+/** The top of a front guard over the pannier floor `z0`: hinge, brow, folded lip, foot. */
+export const frontGuard = (z0: number): readonly Vec2[] => [
+  [2.62, z0],
+  [3.14, z0 - 0.045],
+  [3.3, z0 - 0.12],
+  [3.325, z0 - 0.21],
+];
+
 /** The four guards, hinged at the pannier floor `z0`: front pair on the brow, rear at the plate. */
 export function mudguards(z0: number, lod: Lod, paint: Vec3): Mesh[] {
-  const front: readonly Vec2[] = [
-    [2.62, z0],
-    [3.14, z0 - 0.045],
-    [3.3, z0 - 0.12],
-    [3.325, z0 - 0.21],
-  ];
+  const front = frontGuard(z0);
   // Hinge line tucked under the hull floor (welded to nothing, so no shared shell).
   const rear: readonly Vec2[] = [
     [-3.1, z0 - 0.003],

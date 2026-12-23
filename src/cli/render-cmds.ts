@@ -6,7 +6,7 @@
 
 import { dirname, join, relative, resolve } from 'node:path';
 import { type Asset, Ts23dError } from '../core/index.ts';
-import { poseFrames } from '../qa/index.ts';
+import { lodColourWarnings, poseFrames } from '../qa/index.ts';
 import {
   beauty,
   blueprint,
@@ -19,6 +19,7 @@ import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import { grantedCpu } from './queue/index.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
+import { runnable } from './runnable.ts';
 import { outDir, writeWhole } from './write-file.ts';
 
 export interface RenderResult {
@@ -96,9 +97,11 @@ export async function reviewOne(
 ): Promise<RenderResult> {
   const dir = await outDir(args.out, asset.name, 'review');
   const refs = await refsFor(asset.name, recipe);
+  const lods = ([0, 1, 2] as const).map((lod) => compileOnce(asset, { lod }));
   const pack = reviewPack(asset, {
     ...args.render,
-    lods: ([0, 1, 2] as const).map((lod) => compileOnce(asset, { lod })),
+    lods,
+    warnings: lodColourWarnings(lods),
     ...('albedo' in look ? { sheet: look } : { sheetRecipe: look }),
     ...(refs ? { refs } : {}),
   });
@@ -122,5 +125,6 @@ export function printRendered(r: RenderResult): void {
     `${r.name}  ${r.warnings.length ? `${r.warnings.length} warning(s)` : 'no warnings'}`,
   );
   for (const f of r.files) console.log(`  → ${f}`);
-  for (const w of r.warnings) console.log(`  ! ${w.code}: ${w.message}\n    fix: ${w.fix}`);
+  for (const w of r.warnings)
+    console.log(`  ! ${w.code}: ${w.message}\n    fix: ${runnable(w.fix)}`);
 }

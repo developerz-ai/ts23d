@@ -4,10 +4,12 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { compile, defineAsset, type Vec3 } from '../../src/core/index.ts';
 import { builtinMaterialsOnly } from '../../src/material/index.ts';
+import { box } from '../../src/primitives/index.ts';
 import { CRITERIA } from '../../src/qa/critique.ts';
 import { append } from './files.ts';
-import { gateFolder, runTests, staleOutputs } from './recipe-gate.ts';
+import { farColours, gateFolder, runTests, staleOutputs } from './recipe-gate.ts';
 
 const root = await mkdtemp(join(tmpdir(), 'ts23d-recipes-'));
 afterAll(() => rm(root, { recursive: true, force: true }));
@@ -58,6 +60,27 @@ describe('staleOutputs', () => {
     const v = await staleOutputs(dir, 'x.ts', 'crate', [10, 8, 4]);
     expect(v[0]?.message).toContain('stale (tris 12/8/4 vs 10/8/4 now)');
   });
+});
+
+it('fails a far LOD in another colour, and names it, the part and the way to see it', () => {
+  const crate = (far: Vec3) => {
+    const asset = defineAsset({
+      name: 'crate',
+      kind: 'prop',
+      budget: { triangles: [12, 12, 12] },
+      build: (ctx) => {
+        const color: Vec3 = ctx.lod === 2 ? far : [0.3, 0.1, 0.05];
+        ctx.part('lid', box({ size: [1, 1, 1], color }));
+      },
+    });
+    return ([0, 1, 2] as const).map((lod) => compile(asset, { lod }));
+  };
+  const file = 'recipes/crate/crate.ts';
+  expect(farColours(file, crate([0.3, 0.1, 0.05]))).toEqual([]);
+  const found = farColours(file, crate([0.05, 0.1, 0.3]));
+  expect(found).toHaveLength(1);
+  expect(found[0]?.message).toMatch(/^crate: LOD2 changes colour, .* on 'lid'/);
+  expect(found[0]?.fix).toContain(`bun run t3d review ${file}`);
 });
 
 describe('runTests', () => {

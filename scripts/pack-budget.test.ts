@@ -43,6 +43,15 @@ it('rejects any recipes/*/neural/ file, however small: model outputs stay in git
   expect(problems[0]).toContain('"!recipes/*/neural"');
 });
 
+it('rejects what Python left beside a script on the machine that packs', () => {
+  const problems = budgetProblems(
+    [{ path: 'examples/cad/__pycache__/glb.cpython-315.pyc', size: 9 }],
+    1,
+  );
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toStartWith('ships a Python cache: examples/cad/__pycache__/');
+});
+
 it('accepts a listing inside every limit', () => {
   expect(budgetProblems([{ path: 'dist/index.js', size: 0.5 * MB }], 0.2 * MB)).toEqual([]);
 });

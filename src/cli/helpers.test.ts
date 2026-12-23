@@ -164,7 +164,7 @@ it('inputs that cannot be read: the build goes on alone, and the cores are given
   let given = 0;
   const free = async () => ({ weight: 2, release: async () => void given++ });
   const got = (task: (h: Helpers | undefined) => Promise<unknown>) =>
-    withHelpers(parseArgs(argv), argv, 1, task, free);
+    withHelpers(parseArgs(argv), argv, { files: 1 }, task, free);
   await chmod(join(dir, 'shut/neural'), 0o000);
   try {
     expect(await got(async (h) => h)).toBeUndefined();
@@ -182,6 +182,18 @@ it('a small asset gets no helper, on its first build either', () => {
   const { findings, looks } = oneHelper(files[0] ?? '').ahead(files[0] ?? '', small);
   expect([findings, looks]).toEqual([undefined, undefined]);
 });
+
+it('unless its sheet is still to be painted: a helper draws while the build paints, once', async () => {
+  const file = await recipe('tiny', 10, '');
+  const tiny = defineAsset({ ...big('tiny'), budget: { triangles: [600, 24, 24] } });
+  const argv = ['build', file, '--out', join(dir, 'tiny-out'), '--size', '96x54'];
+  const h = helpersOn(2, parseArgs(argv), argv, { paints: true });
+  const { findings, looks } = h.ahead(file, tiny);
+  expect(findings).toBeUndefined(); // quick work: the build does it itself
+  expect((await looks)?.map((l) => l.key)).toEqual(['hero', 'sheet', 'thumb']);
+  expect(h.ahead(file, tiny).looks).toBeUndefined(); // the sheet is kept by now
+  h.close();
+}, 60_000);
 
 it('a helper that cannot be started costs time only', async () => {
   // One argument over what any system takes.

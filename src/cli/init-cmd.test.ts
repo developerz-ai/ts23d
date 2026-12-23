@@ -80,7 +80,7 @@ describe('t3d init', () => {
     await expect(init('--engine', 'cry')).rejects.toThrow(/--engine takes/);
     // A folder name with a space stays one argument in the line to paste.
     const e = await init('my game').catch((x: unknown) => x);
-    expect(e).toMatchObject({ fix: "t3d init --dir 'my game'" });
+    expect(e).toMatchObject({ fix: "bun run t3d init --dir 'my game'" });
     await expect(init('--engine', 'godot', '--out', '../shared')).rejects.toThrow(
       /outside the project/,
     );

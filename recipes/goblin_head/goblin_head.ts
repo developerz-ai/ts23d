@@ -28,11 +28,12 @@ export const goblin_head = defineAsset({
   ],
   // Design spec (an invented character): overall size as built; the measure is the eye spacing.
   // Length is nose tip → back of the bust (0.223 m): card hair lies on the skull, where the old
-  // sculpted wisps stood 2 cm proud behind it (0.235 m).
+  // sculpted wisps stood 2 cm proud behind it (0.235 m). Height is socle → crown: the wisps lie on the
+  // dome too, where they stood 3 cm over it (0.482 m).
   real: {
     length: 0.223,
     width: 0.276,
-    height: 0.482,
+    height: 0.45,
     measures: [
       {
         label: 'eye spacing (pupil to pupil)',

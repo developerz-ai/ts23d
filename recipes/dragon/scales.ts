@@ -253,12 +253,13 @@ export function tailRelief(): Relief {
   };
 }
 
-export function tailPaint(): (p: Vec3, c: Vec3) => Vec3 {
+/** The tail's colours; `mean` for a tail whose rings lie wider apart than its bands do. */
+export function tailPaint(mean = false): (p: Vec3, c: Vec3) => Vec3 {
   return (p, c) => {
     const n = nearest(TAIL, p);
     const top = (p[2] - n.at[2]) / tailRadius(n.t);
     // Dark crimson saddle bands across the top, like an iguana's banded tail.
-    const band = smoothstep(0.35, 0.5, Math.abs(((n.t * 5.5) % 1) - 0.5));
+    const band = mean ? 0.15 : smoothstep(0.35, 0.5, Math.abs(((n.t * 5.5) % 1) - 0.5));
     let col = mixRgb(c, C.back, smoothstep(-0.1, 0.6, top) * (0.6 + 0.35 * band));
     const b = tailBelly(p);
     if (b.w > 0)

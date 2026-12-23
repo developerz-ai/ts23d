@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   MATERIAL_LIBRARY,
   type MaterialDef,
   type Mesh,
@@ -13,6 +12,7 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { STEEL_STRIP, STEEL_TINT } from './metal.ts';
 import { rts_tank } from './rts_tank.ts';
 
@@ -58,7 +58,7 @@ describe('bare steel', () => {
   });
 
   const part = (name: string): Mesh => {
-    const m = compile(rts_tank, { lod: 0 }).parts.find((p) => p.name === name)?.mesh;
+    const m = compiled(rts_tank, 0).parts.find((p) => p.name === name)?.mesh;
     if (!m) throw new Error(`no ${name}`);
     return m;
   };

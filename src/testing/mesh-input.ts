@@ -5,7 +5,6 @@
 import {
   type Asset,
   type CompiledAsset,
-  compile,
   dmath,
   isAsset,
   type Lod,
@@ -15,6 +14,7 @@ import {
   worldMeshes,
 } from '../core/index.ts';
 import { glob } from '../qa/index.ts';
+import { compiled } from './compiled.ts';
 
 export type MeshInput = Mesh | Asset | CompiledAsset;
 
@@ -35,7 +35,7 @@ const isMesh = (v: MeshInput): v is Mesh => 'positions' in v && 'indices' in v;
 /** The compiled asset behind an input (Asset → compiled at `lod`), or null for a bare Mesh. */
 export function compiledOf(input: MeshInput, lod: Lod = 0): CompiledAsset | null {
   if (isMesh(input)) return null;
-  return isAsset(input) ? compile(input, { lod }) : (input as CompiledAsset);
+  return isAsset(input) ? compiled(input, lod) : (input as CompiledAsset);
 }
 
 /** Named world meshes for an input; throws T3D_ASSERT_INPUT when a part filter matches nothing. */

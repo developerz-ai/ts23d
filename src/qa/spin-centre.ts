@@ -133,6 +133,12 @@ const alike = (a: Round, b: Round): boolean =>
   dmath.hypot(a.by[0] - b.by[0], a.by[1] - b.by[1], a.by[2] - b.by[2]) <
   OFF_MIN * Math.min(a.radius, b.radius);
 
+/** What is left of `a`'s way once it has gone `b`'s. */
+const less = (a: Round, b: Round): Round => ({
+  ...a,
+  by: [a.by[0] - b.by[0], a.by[1] - b.by[1], a.by[2] - b.by[2]],
+});
+
 /** `by`, or the way back, in the axes of a frame turned by `yaw`: to a ten-thousandth of the radius,
  *  for a watch gear is off by hundredths of a millimetre. */
 function wayIn(yaw: number, { by: [x, y, z], radius }: Round, sign: 1 | -1): string {
@@ -147,6 +153,7 @@ export const spinCentre: Gate = (asset: CompiledAsset): Finding[] => {
   const meshes = worldMeshes(asset.parts);
   const xf = worldTransforms(asset.parts);
   const tree = treeOf(asset.parts);
+  const byName = new Map(asset.parts.map((q) => [q.name, q]));
   return spinners.flatMap((p): Finding[] => {
     const t = xf.get(p.name);
     if (p.motion?.kind !== 'spin' || !t) return [];
@@ -204,14 +211,24 @@ export const spinCentre: Gate = (asset: CompiledAsset): Finding[] => {
             ),
           ];
     }
-    return off.map(({ q, round }) => {
+    const moved = new Map(off.flatMap(({ q, round }) => (q === p ? [] : [[q.name, round]])));
+    return off.flatMap(({ q, round }): Finding[] => {
+      // What hangs on a wheel that has to move goes with it: only the rest is its own to go.
+      let up = q === p ? undefined : byName.get(q.parent ?? '');
+      while (up && up !== p && !moved.has(up.name)) up = byName.get(up.parent ?? '');
+      const carried = up && moved.get(up.name);
+      if (carried && alike(round, carried)) return [];
       // The spinner's own mesh is written in its own axes, a part's `at` in those of its parent.
       const [what, frame] = q === p ? ['the mesh of ', q.name] : ['', q.parent ?? ''];
-      return finding(
-        q.name,
-        round,
-        `move ${what}'${q.name}' by ${wayIn(xf.get(frame)?.yaw ?? 0, round, -1)} (in the axes of '${frame}')`,
-      );
+      const way = wayIn(xf.get(frame)?.yaw ?? 0, carried ? less(round, carried) : round, -1);
+      const after = carried ? `, once '${up?.name}' is moved and takes it along` : '';
+      return [
+        finding(
+          q.name,
+          round,
+          `move ${what}'${q.name}' by ${way} (in the axes of '${frame}')${after}`,
+        ),
+      ];
     });
   });
 };

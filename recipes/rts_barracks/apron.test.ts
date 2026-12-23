@@ -2,14 +2,8 @@
 // stood beside the plinth on nothing at all.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  boundsOf,
-  compile,
-  type Lod,
-  type Mesh,
-  type Vec3,
-  worldMeshes,
-} from '@developerz.ai/ts23d';
+import { boundsOf, type Lod, type Mesh, type Vec3, worldMeshes } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { EARTH } from './apron.ts';
 import { onPlinth, topAt } from './fall.ts';
 import { HALF_X, HALF_Y, PLINTH, PLINTH_OUT } from './plan.ts';
@@ -20,7 +14,7 @@ const STATES = Object.values(hall).filter((a) => typeof a === 'object');
 
 /** Feet outside the plinth (half a metre apart) and how many of them have no earth under them. */
 function bare(lod: Lod, asset: (typeof STATES)[number], earth: string): [number, number] {
-  const parts = [...worldMeshes(compile(asset, { lod }).parts)];
+  const parts = [...worldMeshes(compiled(asset, lod).parts)];
   const ground = parts.find(([name]) => name === earth)?.[1];
   const feet = new Map<string, readonly [number, number]>();
   for (const [name, m] of parts) {
@@ -83,7 +77,7 @@ const ELSEWHERE = /^(apron|yard_litter|slab_chunks|debris_beams)$/;
  * plinth, and how many there are. `lift` raises everything but the earth (the failure case).
  */
 function clearance(lod: Lod, asset: (typeof STATES)[number], lift = 0): [number, number] {
-  const parts = [...worldMeshes(compile(asset, { lod }).parts)];
+  const parts = [...worldMeshes(compiled(asset, lod).parts)];
   const earth = parts.find(([name]) => name === 'apron')?.[1] as Mesh;
   let [count, worst] = [0, Number.NEGATIVE_INFINITY];
   for (const [name, m] of parts) {
@@ -115,7 +109,7 @@ const touch = (a: Bounds, b: Bounds): boolean =>
  * one that does, piece by piece. `lift` raises the named one (the failure case).
  */
 function adrift(lod: Lod, asset: (typeof STATES)[number], lift?: string): [string[], string[]] {
-  const parts = [...worldMeshes(compile(asset, { lod }).parts)];
+  const parts = [...worldMeshes(compiled(asset, lod).parts)];
   const earth = parts.find(([name]) => name === 'apron')?.[1] as Mesh;
   const props = parts.filter(([name]) => PROPS.test(name));
   const loose = props.filter(([name, m]) => {
@@ -169,7 +163,7 @@ describe('the yard', () => {
     // The corner's bite, a hand clear of its edge: ground, or a piece of the slab lying on it.
     const [px, py] = [HALF_X + PLINTH_OUT, HALF_Y + PLINTH_OUT];
     for (const lod of [0, 1, 2] as const) {
-      const parts = [...worldMeshes(compile(hall.rts_barracks_foundation_damaged, { lod }).parts)];
+      const parts = [...worldMeshes(compiled(hall.rts_barracks_foundation_damaged, lod).parts)];
       const earth = parts.find(([name]) => name === 'apron')?.[1] as Mesh;
       const plinth = parts.find(([name]) => name === 'plinth')?.[1] as Mesh;
       let open = 0;
@@ -184,7 +178,7 @@ describe('the yard', () => {
   });
   it('carries the tarp the raid threw on it: the hem touches, the folds show', () => {
     for (const lod of [0, 1, 2] as const) {
-      const parts = [...worldMeshes(compile(hall.rts_barracks_foundation_damaged, { lod }).parts)];
+      const parts = [...worldMeshes(compiled(hall.rts_barracks_foundation_damaged, lod).parts)];
       const earth = parts.find(([name]) => name === 'apron')?.[1] as Mesh;
       const tarps = parts.find(([name]) => name === 'tarps')?.[1] as Mesh;
       const over: number[] = [];
@@ -203,7 +197,7 @@ describe('the yard', () => {
     }
   }, 60_000);
   it('is low: a foot is bedded in it, never buried', () => {
-    const earth = [...worldMeshes(compile(hall.rts_barracks, { lod: 0 }).parts)].find(
+    const earth = [...worldMeshes(compiled(hall.rts_barracks, 0).parts)].find(
       ([name]) => name === 'apron',
     )?.[1] as Mesh;
     const z = Array.from(

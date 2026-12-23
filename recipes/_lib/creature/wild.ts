@@ -23,9 +23,11 @@ import {
   type PartOptions,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { farLimbs } from './far-limbs.ts';
 import { boxed } from './wild-box.ts';
 import { coatCards } from './wild-coat.ts';
 import { wearKeep } from './wild-marks.ts';
+import { evened, matched } from './wild-match.ts';
 import { lockPaint, mix, smooth, wearPaint } from './wild-paint.ts';
 import { type GroomLayer, groom, joinSkinned, pitched, unpitched, whiskers } from './wild-parts.ts';
 import type { Wild } from './wild-spec.ts';
@@ -88,7 +90,8 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
   const keep = keepAt ? (p: Vec3): number => keepAt(p) : undefined;
   const base = wild.base?.(info);
   const lie = chainSeed(furChains(info.bones), { gravity: 0.35, blend: 0.1 });
-  const lock = wild.locks && lod < 2 ? lockPaint((p) => lie(p, [0, 0, 1]), wild.locks) : null;
+  const locks = lod < 2 ? wild.locks : wild.far?.locks;
+  const lock = locks ? lockPaint((p) => lie(p, [0, 0, 1]), locks) : null;
   // Coat colour, then the locks in it, then what the season left on top.
   const coatAt = (p: Vec3, n: Vec3, c: Vec3, part: string): Vec3 => {
     const coat = base ? base({ p, n, c, lod, part }) : c;
@@ -101,7 +104,15 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
     const q = unpitched(frame, [p[0] - atlas[0], p[1] - atlas[1], p[2] - atlas[2]]);
     return smooth(info.head.lc * 0.6, info.head.lc * 0.1, q[0]) * (1 - onEar(info.bare, q));
   };
-  const paint = (p: Vec3, n: Vec3, c: Vec3, part: string): Vec3 => {
+  const match = lod === 0 ? undefined : wild.match?.[lod];
+  const factor = match ? matched(match, info.bones) : null;
+  const toNear = (p: Vec3, c: Vec3): Vec3 => {
+    const k = factor?.(p);
+    return k ? [c[0] * k[0], c[1] * k[1], c[2] * k[2]] : c;
+  };
+  const paint = (p: Vec3, n: Vec3, c: Vec3, part: string): Vec3 =>
+    toNear(p, painted(p, n, c, part));
+  const painted = (p: Vec3, n: Vec3, c: Vec3, part: string): Vec3 => {
     const own = coatAt(p, n, c, part);
     const seam = lod === 2 && part === 'head' ? nape(p) : 0;
     const coat = seam > 0 ? mix(own, coatAt(p, n, c, 'body'), seam) : own;
@@ -115,8 +126,8 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
   const eyes = new Set([info.parts.eyeL, info.parts.eyeR]);
   const plan = wild.groom?.(info, lod);
   const frame = info.bones.head;
-  // The far locks are seen in raster panels only, where a card shades like the skin.
-  const lift = lod < 2 ? (wild.cardLift ?? 1) : 1;
+  // (The path-traced hero's lift is not for the far locks: they are never in it.)
+  const lift = (lod < 2 ? (wild.cardLift ?? 1) : 1) * (match?.cards ?? 1);
   let coat: Mesh | null = null;
   let headFur: Mesh | null = null;
   // The groom's head layers join the kind's own head cards when it grew them (one part, one draw).
@@ -127,6 +138,11 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
     const at: Vec3 = [up[0] + own[0], up[1] + own[1], up[2] + own[2]];
     offsets.set(h.name, at);
     let mesh = h.mesh;
+    if (mesh && lod === 2 && h.name === info.parts.body) {
+      const { limbs, even } = wild.far ?? {};
+      if (limbs) mesh = info.rig.body(farLimbs(mesh, info.bones, limbs));
+      if (even) mesh = evened(mesh, even);
+    }
     const part = h.name.slice(prefix.length);
     if (mesh && !eyes.has(h.name)) {
       // With `cardWear` a card takes its coat colour and locks where each vertex lies (the
@@ -135,7 +151,7 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
       mesh = cards
         ? cardWear(
             recolour(mesh, at, (p, n, c) => coatAt(p, n, c, part)),
-            { paint: wear, keep },
+            { paint: (p, n, c) => toNear(p, wear(p, n, c)), keep },
             at,
           )
         : recolour(mesh, at, (p, n, c) => paint(p, n, c, part));

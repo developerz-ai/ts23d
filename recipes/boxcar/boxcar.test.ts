@@ -1,7 +1,8 @@
 // The sliding door's stops: the same block at both ends of the track, clear of the door's travel.
 // The wheels: flanges face outwards on both rails (the right ones were drawn from the inside).
 import { describe, expect, test } from 'bun:test';
-import { compile, dmath, massProperties } from '@developerz.ai/ts23d';
+import { dmath, massProperties } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { backOf, backsSeen } from '../_lib/backs.ts';
 import { boxcar, boxcar_nw, DOOR_SLIDE, DOOR_STOPS } from './boxcar.ts';
 
@@ -19,6 +20,21 @@ describe('boxcar door stops', () => {
   });
 });
 
+describe('boxcar sides', () => {
+  // Right of the door five metres of boards carried two chalk marks and nothing else.
+  test.each([0, 1, 2] as const)('LOD%i: both halves of both sides are lettered', (lod) => {
+    for (const car of [boxcar, boxcar_nw]) {
+      const letters = compiled(car, lod).parts.find((p) => p.name === 'lettering')?.mesh;
+      const quarters = new Set<string>();
+      for (let i = 0; i < (letters?.positions.length ?? 0); i += 3)
+        quarters.add(
+          `${Math.sign(letters?.positions[i] ?? 0)}:${Math.sign(letters?.positions[i + 1] ?? 0)}`,
+        );
+      expect(quarters.size).toBe(4);
+    }
+  });
+});
+
 describe('boxcar as an engine draws it', () => {
   // Both doors' boards, the flanges and the rivets of one side were built facing the car.
   test.each([
@@ -26,20 +42,20 @@ describe('boxcar as an engine draws it', () => {
     [1, 0.015],
     [2, 0.1],
   ] as const)('LOD%i: no part shows the back of its faces', (lod, most) => {
-    const shown = [...backsSeen(compile(boxcar, { lod }), 0.02)].filter(([, m2]) => m2 > most);
+    const shown = [...backsSeen(compiled(boxcar, lod), 0.02)].filter(([, m2]) => m2 > most);
     expect(shown).toEqual([]);
   });
 
   // Together the rivets of one side are a square decimetre: under the limit above.
   test('LOD0: the rivets on both sides dome outward', () => {
-    const shown = backOf(compile(boxcar, { lod: 0 }), 'body_framing', 0.01);
+    const shown = backOf(compiled(boxcar, 0), 'body_framing', 0.01);
     expect(shown).toBeLessThan(0.003);
   });
 });
 
 describe('boxcar doors', () => {
   test('weigh their boards as wood and their irons as steel, which slide with them', () => {
-    const car = compile(boxcar, { lod: 0 });
+    const car = compiled(boxcar, 0);
     const kg = (name: string): number =>
       massProperties(car).parts.find((p) => p.name === name)?.mass ?? 0;
     for (const door of ['door_l', 'door_r']) {
@@ -52,7 +68,7 @@ describe('boxcar doors', () => {
 
 describe('boxcar wheelsets', () => {
   test('no flange faces its axle, on either rail', () => {
-    const set = compile(boxcar, { lod: 1 }).parts.find((p) => p.name === 'axle_a_0_set')?.mesh;
+    const set = compiled(boxcar, 1).parts.find((p) => p.name === 'axle_a_0_set')?.mesh;
     if (!set) throw new Error('no axle_a_0_set at LOD1');
     const { positions: P, normals: N } = set;
     const rims = [0, 0];
@@ -74,7 +90,7 @@ describe('boxcar brake rigging', () => {
     ['boxcar', boxcar],
     ['boxcar_nw', boxcar_nw],
   ] as const)('%s: every rod passes the flanges with 1 cm to spare', (_, car) => {
-    const m = compile(car, { lod: 0 }).parts.find((p) => p.name === 'air_brake')?.mesh;
+    const m = compiled(car, 0).parts.find((p) => p.name === 'air_brake')?.mesh;
     if (!m) throw new Error('no air_brake');
     /** 33 in wheel and its 1 in flange, on axles 5 ft 6 in apart under trucks 9.37 m apart. */
     const [axleZ, flange] = [0.419, 0.419 + 0.025];
@@ -95,4 +111,31 @@ describe('boxcar brake rigging', () => {
     expect(nearest).toBeLessThan(1);
     expect(nearest).toBeGreaterThan(flange + 0.01);
   });
+});
+
+// Failure first: the far cars had 1,040 and 1,056 triangles, a third above the class band, in post
+// backs against the boards, hubs inside the side frames and stencils cut letter by letter.
+describe('the far boxcar', () => {
+  test.each([
+    ['boxcar', boxcar],
+    ['boxcar_nw', boxcar_nw],
+  ] as const)(
+    '%s keeps to the 800 triangles of a wagon, with both ends of every wheel',
+    (_, car) => {
+      const far = compiled(car, 2).parts;
+      const count = far.reduce((n, p) => n + (p.mesh?.indices.length ?? 0) / 3, 0);
+      expect(count).toBeLessThanOrEqual(800);
+      const wheels = far.filter((p) => /_wheel_[lr]$/.test(p.name));
+      expect(wheels.length).toBe(8);
+      for (const { mesh } of wheels) {
+        const faces = [...(mesh?.normals ?? [])].filter((_n, i) => i % 3 === 1);
+        expect([Math.min(...faces), Math.max(...faces)]).toEqual([-1, 1]);
+        // The discs and the tread are one hexagon: turned against each other they were a star.
+        const corners = new Set<string>();
+        for (let i = 0; i < (mesh?.positions.length ?? 0); i += 3)
+          corners.add([0, 2].map((k) => ((mesh?.positions[i + k] ?? 0) + 1).toFixed(3)).join());
+        expect(corners.size).toBe(6);
+      }
+    },
+  );
 });

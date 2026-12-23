@@ -2,7 +2,8 @@
 // side that converged to half their spread at the foot read as one lavender sheet, and the
 // smokebox and tank stretched one 0.5 m band of their strip into hair-like streaks.
 import { describe, expect, it } from 'bun:test';
-import { compile, type Lod, stripRect } from '@developerz.ai/ts23d';
+import { type Lod, stripRect } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { hullEnamel } from '../_lib/hull/enamel.ts';
 import { stretchedShare } from '../_lib/hull/stretch.ts';
@@ -10,7 +11,7 @@ import { loco_440 } from './loco_440.ts';
 import { PILOT } from './pilot.ts';
 
 const LODS = [0, 1, 2] as const satisfies readonly Lod[];
-const built = LODS.map((lod) => compile(loco_440, { lod }));
+const built = LODS.map((lod) => compiled(loco_440, lod));
 const mesh = (lod: Lod, name: string) => {
   const m = built[lod]?.parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no part ${name} at LOD${lod}`);

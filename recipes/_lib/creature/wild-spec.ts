@@ -3,8 +3,10 @@
 // coat's sheen and whether the fur cards carry the wear themselves (`cardWear`).
 
 import type { CreatureInfo, Lod, Vec3 } from '@developerz.ai/ts23d';
+import type { FarLimbs } from './far-limbs.ts';
 import type { CoatOptions } from './wild-coat.ts';
 import type { CardKeep } from './wild-marks.ts';
+import type { Match } from './wild-match.ts';
 import type { Locks, WearSpec } from './wild-paint.ts';
 import type { GroomLayer, WhiskerOptions } from './wild-parts.ts';
 
@@ -56,6 +58,17 @@ export interface Wild {
    */
   readonly box?: { readonly y?: number; readonly z?: number };
   readonly whiskers?: WhiskerOptions;
+  /** What the far mesh (LOD2) needs to pass for the near one. */
+  readonly far?: {
+    /** Its legs' outline: the near leg's landmarks and hair, laid into the rings they have. */
+    readonly limbs?: FarLimbs;
+    /** Rounds its trunk's colours are evened out over their neighbours (wild-match.ts, `evened`). */
+    readonly even?: number;
+    /** `locks` for its cells: as wide as two of them, so light and dark stay on the flanks. */
+    readonly locks?: Locks;
+  };
+  /** What brings LOD1 and LOD2 back to LOD0's colour, skin and cards alike (wild-match.ts). */
+  readonly match?: { readonly 1?: Match; readonly 2?: Match };
   /**
    * Sheen of the coat (KHR_materials_sheen on body, head and jaw): the soft rim a fur coat shows
    * against the light, in the guard hairs' tip colour, linear and faint (≈ 0.1: a strong sheen

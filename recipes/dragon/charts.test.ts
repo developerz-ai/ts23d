@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   defineAsset,
   type Lod,
   type Mesh,
@@ -12,6 +11,7 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { v3 } from '../_lib/creature/curve.ts';
 import { bodyMesh } from './body.ts';
 import { HALVES, HIDE, RANK, SCUTES, scaleAt, WIDTH } from './hide.ts';
@@ -40,7 +40,7 @@ function built(make: () => Mesh, lod: Lod = 0): Mesh {
       ctx.part('sample', make());
     },
   });
-  const mesh = compile(asset, { lod }).parts[0]?.mesh;
+  const mesh = compiled(asset, lod).parts[0]?.mesh;
   if (!mesh) throw new Error('the sample has no mesh');
   return mesh;
 }

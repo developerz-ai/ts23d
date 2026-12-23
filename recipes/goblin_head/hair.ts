@@ -52,7 +52,11 @@ export const hairBaseEdits = (_scalp: Field, _lod: number): SculptEdit[] => [];
  *  lift stood them off the skull as 6 cm quills. */
 export function goblinCardHair(b: BustRecipe, lod: number): CardHairStyle {
   const style = nearHair(b, lod);
-  if (lod === 0) return style;
+  if (lod === 0) {
+    // On the dome, combed back in thin groups; only the tufts behind the ears stand off it.
+    const flat = hugStyle(style, { keep: ['wisps'], lift: 0.05, hug: 1 });
+    return { ...flat, layers: [...flat.layers, ...style.layers.filter((l) => l.name === 'tufts')] };
+  }
   return hugStyle(style, {
     keep: ['wisps', 'tufts'],
     lift: 0.55,
@@ -83,7 +87,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
     cell: 0.004,
     comb: (p: Vec3): Vec3 => [-1, Math.sign(p[1]) * 0.5, 0.35],
     collide: skin,
-    segments: 5,
+    segments: 6,
     color: mix(C.hairRoot, C.hairTip, 0.4),
     // The lock style (D461): the wisps and tufts on its fine stray cells (on its coarse cells,
     // narrowed and doubled, they read as quills), sparse and wiry.
@@ -93,9 +97,9 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         name: 'wisps',
         kind: 'wisp',
         region: patch,
-        density: 2600,
-        length: 0.06,
-        width: 0.007,
+        density: 2300,
+        length: 0.04,
+        width: 0.0045,
         lift: 0.38,
         bend: 0.8,
         droop: 0.6,

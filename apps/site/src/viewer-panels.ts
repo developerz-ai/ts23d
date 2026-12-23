@@ -32,6 +32,9 @@ const kib = (n: number): string =>
 const kg = (n: number): string =>
   n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 1 : 2)} t` : `${n.toFixed(n >= 10 ? 0 : 2)} kg`;
 
+const took = (ms: number): string =>
+  ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms.toFixed(0)} ms`;
+
 export function renderStats(
   target: HTMLElement,
   b: BuildResult,
@@ -41,7 +44,7 @@ export function renderStats(
   const rows: [string, string][] = [
     ['triangles', `${formatCount(b.triangles)} / ${formatCount(b.budget)}`],
     ['glb', kib(b.glb.byteLength)],
-    ['compile', b.ms >= 1000 ? `${(b.ms / 1000).toFixed(1)} s` : `${b.ms.toFixed(0)} ms`],
+    ['compile', `${took(b.ms)}${b.ahead ? ', when published' : ''}`],
     ...(emitters ? [['emitters', String(emitters)] as [string, string]] : []),
     ...(b.mass ? [['mass', kg(b.mass.kg)] as [string, string]] : []),
     ...sets.map((s) => ['textures', describeSet(s)] as [string, string]),

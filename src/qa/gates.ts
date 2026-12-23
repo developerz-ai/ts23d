@@ -41,14 +41,16 @@ import type { Finding, Gate } from './types.ts';
 import { weatherGate } from './weather.ts';
 
 export const triangleBudget: Gate = (asset) => {
-  const tris = asset.parts.reduce((s, p) => s + (p.mesh ? triangleCount(p.mesh) : 0), 0);
+  const by = asset.parts.map((p) => [p.name, p.mesh ? triangleCount(p.mesh) : 0] as const);
+  const tris = by.reduce((s, [, n]) => s + n, 0);
   const cap = asset.budget.triangles[asset.lod];
+  const most = by.toSorted((a, b) => b[1] - a[1]).slice(0, 3);
   return tris > cap
     ? [
         {
           gate: 'triangle-budget',
           code: 'T3D_QA_TRIANGLE_BUDGET',
-          message: `LOD${asset.lod} has ${tris} triangles, budget ${cap}`,
+          message: `${tris} triangles, budget ${cap}; most in ${most.map(([name, n]) => `'${name}' (${n})`).join(', ')}`,
           fix: 'drop detail at this LOD (read ctx.lod) or raise the budget with a reason',
         },
       ]
@@ -127,7 +129,7 @@ export const proportions: Gate = (asset) => {
           {
             gate: 'proportions',
             code: 'T3D_QA_PROPORTIONS',
-            message: `${axis} ${got.toFixed(2)} m vs real ${want} m (±${tol * 100}%)`,
+            message: `${axis} ${+got.toFixed(3)} m vs real ${want} m (±${tol * 100}%)`,
             fix: sizeFix('XYZ'[k] ?? 'X', got, want),
           },
         ]

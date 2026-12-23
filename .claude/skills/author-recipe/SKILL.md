@@ -112,7 +112,7 @@ Every finding prints its own `fix:`; `bun run t3d explain <code>` prints the who
 
 | Gate | Do | Never |
 |---|---|---|
-| `measures`, `proportions` | rebuild the part from the number | edit the spec or its tolerance |
+| `measures`, `proportions` | rebuild the part from the number. `real` is the whole asset with all that sticks out (crank, antenna); a source that sizes the body alone is a `measures` entry on `parts: ['body']` | edit the spec or its tolerance |
 | `floating-parts` | move it onto its support; the support must exist at that LOD too | add an invisible connector |
 | `clashes` | give the moving part running clearance | `clearOf`, unless the two interlock by design (axle in bearing) |
 | `gaps` | close the slit (`bun run t3d gaps <recipe>` → READ `gaps/overlay.png`) | declare it in `gaps: [{ parts, why }]`, unless the real thing has that opening |

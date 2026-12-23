@@ -4,13 +4,13 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Bounds,
   boundsOf,
-  compile,
   type Lod,
   type Mesh,
   svgShape,
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import * as drawings from './drawings.ts';
 import { CAR_FRONT, CAR_SIDE, CAR_TOP } from './drawings.ts';
 import { inlays } from './plinth.ts';
@@ -117,7 +117,7 @@ describe('the inlays', () => {
 describe('the inlays far off', () => {
   it('stay on the front as flat shapes: they are the brightest thing on it', () => {
     const seen = (lod: Lod): Bounds => {
-      const m = compile(svg_showcase, { lod }).parts.find((p) => p.name === 'drawings')?.mesh;
+      const m = compiled(svg_showcase, lod).parts.find((p) => p.name === 'drawings')?.mesh;
       if (!m) throw new Error(`no drawings at LOD${lod}`);
       return boundsOf(m);
     };
@@ -130,7 +130,7 @@ describe('the inlays far off', () => {
     expect(far.max[0] - far.min[0]).toBeLessThan(1e-6);
     expect(far.min[0]).toBeGreaterThan(0.252);
     // By the order of its corners, as an engine culls it.
-    const m = compile(svg_showcase, { lod: 2 }).parts.find((p) => p.name === 'drawings')?.mesh;
+    const m = compiled(svg_showcase, 2).parts.find((p) => p.name === 'drawings')?.mesh;
     const at = (i: number, k: 1 | 2): number => m?.positions[(m.indices[i] ?? 0) * 3 + k] ?? 0;
     let back = 0;
     for (let t = 0; t < (m?.indices.length ?? 0); t += 3) {
@@ -146,7 +146,7 @@ describe('the board', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: every exhibit stands inside the plinth's top, clear of its neighbours`, () => {
       // As placed: every part turned and moved to where it stands.
-      const world = worldMeshes(compile(svg_showcase, { lod }).parts);
+      const world = worldMeshes(compiled(svg_showcase, lod).parts);
       const box = (name: string): Bounds => {
         const m = world.get(name);
         if (!m) throw new Error(`no part '${name}'`);

@@ -1,11 +1,12 @@
 // The cover of a crown is the sky its leaves hide. Failure cases first: cards laid twice in one place, and
 // cards that show the clear part of the sheet, both counted as leaves by their area.
 import { describe, expect, it } from 'bun:test';
-import { type CompiledAsset, compile, dmath, type Mesh, merge } from '@developerz.ai/ts23d';
+import { type CompiledAsset, dmath, type Mesh, merge } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { oak } from '../../oak/oak.ts';
 import { crownCover } from './cover.ts';
 
-const crown = compile(oak, { lod: 2 });
+const crown = compiled(oak, 2);
 const leaves = (change: (m: Mesh) => Mesh): CompiledAsset => ({
   ...crown,
   parts: crown.parts.map((p) =>

@@ -2,16 +2,8 @@
 // after the ground grime had darkened the column feet, so 120 triangles ran through every strip of
 // the sheet; and the brick strip shown whole lost the bed joint at each wall row.
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  defineAsset,
-  dmath,
-  grime,
-  hex,
-  lathe,
-  merge,
-  stripRect,
-} from '@developerz.ai/ts23d';
+import { defineAsset, dmath, grime, hex, lathe, merge, stripRect } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { restrip } from '../_lib/finish/finish.ts';
 import { cornersOf, cross } from '../_lib/hull/bands.ts';
@@ -56,7 +48,7 @@ describe('station_halt surfaces', () => {
       build: (ctx) => ctx.part('roof', merge(Object.values(canopyRoof(o, ctx.lod)))),
     });
     for (const lod of lods) {
-      const m = compile(roof, { lod }).parts[0]?.mesh;
+      const m = compiled(roof, lod).parts[0]?.mesh;
       if (!m) throw new Error('no roof');
       for (let t = 0; t < m.indices.length; t += 3) {
         const [a, b, c] = cornersOf(m, t);
@@ -69,7 +61,7 @@ describe('station_halt surfaces', () => {
 
   for (const lod of lods)
     it(`LOD${lod}: the canopy's glazing is glass, and nothing shows the back of its faces`, () => {
-      const station = compile(station_halt, { lod });
+      const station = compiled(station_halt, lod);
       const glass = station.parts.find((p) => p.name === 'canopy_glass');
       expect(glass?.surface).toBe('glass');
       expect(glass?.mesh?.indices.length).toBeGreaterThanOrEqual(12);
@@ -80,7 +72,7 @@ describe('station_halt surfaces', () => {
 
   it('both dials of the platform clock face away from its case', () => {
     // Each faced the other: an engine drew a brown box.
-    const m = compile(station_halt, { lod: 0 }).parts.find((p) => p.name === 'clock')?.mesh;
+    const m = compiled(station_halt, 0).parts.find((p) => p.name === 'clock')?.mesh;
     if (!m) throw new Error('no clock');
     const dials = { left: 0, right: 0 };
     for (let t = 0; t < m.indices.length; t += 3) {
@@ -103,7 +95,7 @@ describe('station_halt surfaces', () => {
   });
 
   it('the sheets lap at the same places on top of the canopy and under it', () => {
-    const m = compile(station_halt, { lod: 2 }).parts.find((p) => p.name === 'canopy')?.mesh;
+    const m = compiled(station_halt, 2).parts.find((p) => p.name === 'canopy')?.mesh;
     if (!m) throw new Error('no canopy');
     const r = stripRect(CANOPY);
     const laps = new Map<boolean, Set<number>>([
@@ -126,14 +118,14 @@ describe('station_halt surfaces', () => {
 
   for (const lod of lods)
     it(`LOD${lod}: no triangle runs from one strip to another`, () => {
-      for (const p of compile(station_halt, { lod }).parts)
+      for (const p of compiled(station_halt, lod).parts)
         if (p.mesh) expect([p.name, acrossStrips(p.mesh)]).toEqual([p.name, 0]);
     });
 
   for (const lod of lods)
     for (const name of ['building', 'roof', 'platform'])
       it(`LOD${lod} ${name}: brick stands at true scale, clear of the strip's smeared edges`, () => {
-        const m = compile(station_halt, { lod }).parts.find((p) => p.name === name)?.mesh;
+        const m = compiled(station_halt, lod).parts.find((p) => p.name === name)?.mesh;
         if (!m) throw new Error(`no ${name}`);
         const r = stripRect(BRICK);
         // Up the wall the strip is painted squeezed to 5/9 and shown stretched back by it: 1.8.

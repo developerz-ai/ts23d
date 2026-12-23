@@ -47,64 +47,70 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 19.5k / 4.27k / 730, inside the building band with 2 % to spare at LOD0.",
+      "reason": "QA PASS at 18.1k / 3.49k / 788, inside the building band.",
       "fixes": [
         "trim chips inside the hall"
       ]
     }
   },
   "renders": {
-    "hero.png": "a0af43d101a0db6cd9cbede80d189be5eaab73482582bc8383f449263306e3b4",
-    "sheet.png": "10250c463e362035fc46200a403fa09a6a24cb1854d1bc897f76aac0f2ca196e"
+    "hero.png": "909a3b2c7095c8b21afda732aef3632e1a625a305dba934f43248476eb48d56e",
+    "sheet.png": "675a1fdb0745075836e4ea930db598794d130476b87c50c9282b0e8a61de4981",
+    "raking.png": "92232c8fb897c8d974c833565215ebc9155335a00647e4821bfc02afcc235dc9",
+    "raking_detail.png": "4443aed81d039d29e9863b4cf739d85ddc7f434f16fcf9c71da06e2542b5de95",
+    "lods.png": "35080e5338228059d33517c8123b20f02423360a4920613f8f04af17e331c20f",
+    "silhouette.png": "4e214339e263be96b42f49200dfe75de6e3422d72cede44a0c995ab01fc68c34",
+    "value.png": "1bbb77428c5122f6d74ae2631df4533a9eae64b94b8611621258283cc5791e27",
+    "detail.png": "86d8ee155667aeb74603a4c2befe53798404dcda44d24ff162a90ad6eb1d6027"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.926
+        "iou": 0.915
       },
       {
         "view": "side",
-        "iou": 0.925
+        "iou": 0.922
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.944
       }
     ],
     "focal": {
       "peakPart": "scaffold_wreck",
       "peak": [
-        230,
-        237
+        208,
+        291
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "scaffold_wreck",
-          "share": 0.358
-        },
-        {
           "part": "apron",
-          "share": 0.238
+          "share": 0.249
         },
         {
           "part": "walls",
-          "share": 0.084
+          "share": 0.18
+        },
+        {
+          "part": "rubble",
+          "share": 0.168
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.374,
-      "spread": 0.685,
+      "share": 0.361,
+      "spread": 0.689,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.228,
-      "straightShare": 0.614,
-      "taper": 0.67,
+      "acuteShare": 0.246,
+      "straightShare": 0.624,
+      "taper": 0.625,
       "shape": "stable"
     }
   }

@@ -2,7 +2,8 @@
 // so its grain (and the ends of the strip's floor boards) lay across every stave.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, lathe, type Mesh } from '@developerz.ai/ts23d';
+import { lathe, type Mesh } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { uprightShare } from '../_lib/wood/grain.ts';
 import { finish_demo } from './finish_demo.ts';
 
@@ -10,7 +11,7 @@ import { finish_demo } from './finish_demo.ts';
 const TALL = 0.05;
 
 const cask = (lod: 0 | 1 | 2): Mesh => {
-  const m = compile(finish_demo, { lod }).parts.find((p) => p.name === 'cask')?.mesh;
+  const m = compiled(finish_demo, lod).parts.find((p) => p.name === 'cask')?.mesh;
   if (!m) throw new Error('no cask');
   return m;
 };

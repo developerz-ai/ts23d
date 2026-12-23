@@ -51,6 +51,10 @@ describe('t34', () => {
 });
 ```
 
+For a check of your own, `compiled(t34, 0)` is the asset at a LOD, built once for the whole file: the
+helpers above read the same one. Never write into its arrays. (`compile` builds again each time, which a
+sculpted asset takes seconds for; the `conventions` step finds it in recipe tests.)
+
 Keep the braces: a helper that returns its measurement is not a valid test return type. Write the failing case first: change one
 number and confirm the test goes red before you trust it.
 

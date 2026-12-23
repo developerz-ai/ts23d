@@ -19,15 +19,15 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Brick, stucco, asphalt and leaves separate; the road no longer streaks. Grounded reads MISS (-0.06): the pale sidewalk makes the base brighter than the roofs.",
+      "reason": "Brick, stucco, asphalt and leaves separate; the asphalt is an aged mid grey with paler wheel paths and oil in the lanes. Grounded still reads MISS (-0.07): the white crosswalk and the street are brighter than the tar roofs.",
       "fixes": [
-        "darken the sidewalk towards the walls",
-        "add variation to the stucco"
+        "add variation to the stucco",
+        "darken the sidewalk towards the walls"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Sashes, cornices, fire escapes, shopfronts and lane paint carry the street view; the trees have limbs and leaf sprays. Focal point reads MISS: contrast peaks on other windows than the declared corner building. The street is empty.",
+      "reason": "Sashes, cornices, fire escapes, shopfronts, trenches with sealed edges, manholes, catch basins and a ladder crosswalk carry the street view. Focal point reads MISS: contrast peaks on the crosswalk, not on the declared corner building. No cars, lamps or hydrants.",
       "fixes": [
         "parked cars, lamps and hydrants from the street props",
         "signs on the shopfronts"
@@ -35,14 +35,14 @@
     },
     "wear": {
       "score": 7,
-      "reason": "Soot, sill streaks, patched roofs and faint asphalt patches; tree pits are missing, so trunks stand straight in the concrete.",
+      "reason": "Soot, sill streaks, patched roofs, lanes worn into the asphalt and street cuts each of their own age; every tree stands in a bed of soil. Sidewalks are evenly stained.",
       "fixes": [
-        "a tree pit with soil and an iron guard under each tree"
+        "gum spots and dark patches where the shop doors are"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "Trees keep place, height and colour at every LOD. At LOD2 window rows become dark bands and the brick stretches into vertical grain.",
+      "reason": "Trees, kerbs, lane paint and crosswalks keep place and colour at every LOD. At LOD2 window rows become dark bands and the brick stretches into vertical grain.",
       "fixes": [
         "window-sized decals on the street faces at LOD2",
         "map the LOD2 brick at true scale"
@@ -50,21 +50,21 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA clean: 96.6k / 21.5k / 6.3k triangles, 2 draws. The trees are merged, not instanced: 40k of the triangles repeat six meshes.",
+      "reason": "QA clean: 98.1k / 22.6k / 6.8k triangles, 2 draws. The trees are merged, not instanced: 40k of the triangles repeat six meshes.",
       "fixes": [
         "export the trees as instances once the exporter supports cutout materials"
       ]
     }
   },
   "renders": {
-    "hero.png": "1f6bf6fafa3dd1079e91ff94fb19b1c1d077eb5fb5534ff6fabb717a56d342e0",
-    "sheet.png": "08aca66f89ada4471037784ef5a1a1e60666aaebcfdd8cb7a4779eed22d12db6",
-    "raking.png": "1e6c3aef8a7355f87210b0384c50c3b0a019e81349af223816b102802790b8e4",
-    "raking_detail.png": "e7f8964859d5185f4eb567ec1f7d16acb29542e1e3c2dfbcb37493e3d5ca5270",
-    "lods.png": "ea482dca7fd6f4d62fd02f2b83f523dfbeb8590dd7b0610363dae2efcd3730b2",
+    "hero.png": "e07718c861f4390889b05dceeebf6eeea5b118f6dc47266cbda2b0225134c1a4",
+    "sheet.png": "8d505fc4dafbdd4ba3076889df5351b8a3f45c01ae70a0c6a752899f384d9b70",
+    "raking.png": "bc2b676f344afaa8b1e1349f6ed4d05c9c9c80c8ff57e75ca10ebf18b23927c6",
+    "raking_detail.png": "e9d9f2a02e0298c9b456f21757cb1e82771da3670ed66fd72e2e86682b57cc12",
+    "lods.png": "277d3aefd65922e18e70424a7f6c2b6be3e8bff429f32dd21f937194ac961664",
     "silhouette.png": "50dbb0a3bbfb6ae9c898dc0f5e3c784fc75f11b40aaae427606e57c8c83c8dd5",
-    "value.png": "6d286c4cd69dcf0178325967132cfa4aee02c6fc5a2b82e4a36463a00b722a87",
-    "detail.png": "91c026366bad52caaf96da95afbe647cf20fe54edb3ebbbed9b707c6dcc2927f"
+    "value.png": "3f126ed6ba34d56b073199abfa57bc4722723c109dd178050e48c4276025eaed",
+    "detail.png": "c2eca9d29984a224aea76f5d3049163ac1caacf3588c132c22dc470bc565d8d3"
   },
   "metrics": {
     "silhouette": [
@@ -82,25 +82,25 @@
       }
     ],
     "focal": {
-      "peakPart": "b250474830_windows",
+      "peakPart": "streets",
       "peak": [
-        716,
-        324
+        510,
+        425
       ],
-      "focalShare": 0.003,
-      "focalArea": 0.001,
+      "focalShare": 0.002,
+      "focalArea": 0.003,
       "top": [
         {
+          "part": "streets",
+          "share": 0.253
+        },
+        {
           "part": "b250474830_windows",
-          "share": 0.256
+          "share": 0.221
         },
         {
           "part": "b250474830",
-          "share": 0.144
-        },
-        {
-          "part": "b250474834_windows",
-          "share": 0.122
+          "share": 0.111
         }
       ],
       "declared": [
@@ -109,17 +109,17 @@
     },
     "rest": {
       "share": 0.752,
-      "spread": 0.714,
+      "spread": 0.721,
       "min": 0.25
     },
     "grounded": {
-      "rise": -0.06,
+      "rise": -0.069,
       "bands": [
-        0.313,
-        0.292,
-        0.273,
-        0.274,
-        0.262
+        0.323,
+        0.284,
+        0.265,
+        0.278,
+        0.257
       ]
     },
     "shape": {

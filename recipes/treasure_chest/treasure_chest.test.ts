@@ -8,7 +8,6 @@ import {
   box,
   type Clip,
   type CompiledAsset,
-  compile,
   defineAsset,
   dmath,
   inspect,
@@ -17,7 +16,8 @@ import {
   place,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { assertQaPass } from '@developerz.ai/ts23d/testing';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { assertQaPass, compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { OPEN_DEG } from './open-clip.ts';
 import { BACK_STRAPS, BODY, HASPS, HINGE } from './plan.ts';
@@ -56,7 +56,7 @@ interface Key {
 let keys: readonly Key[] | undefined;
 /** The closed chest at LOD1 as the compiled clip turns it, key by key; posed once for every test. */
 const opening = (): readonly Key[] => {
-  keys ??= pose(compile(treasure_chest, { lod: 1 }));
+  keys ??= pose(compiled(treasure_chest, 1));
   return keys;
 };
 
@@ -81,7 +81,7 @@ function pose(chest: CompiledAsset): Key[] {
         }
       },
     });
-    return { lid: angle, q: inspect(compile(asset, { lod: 0 })) };
+    return { lid: angle, q: inspect(compiled(asset, 0)) };
   });
 }
 
@@ -142,7 +142,7 @@ describe('treasure_chest', () => {
   }, 60_000);
 
   it('stands open past upright, and comes back to exactly where it started', () => {
-    const chest = compile(treasure_chest, { lod: 2 });
+    const chest = compiled(treasure_chest, 2);
     const [open, close] = [clipOf(chest, 'open'), clipOf(chest, 'close')];
     for (const part of ['lid', ...HASP_NAMES]) {
       const [up, down] = [anglesOf(open, part), anglesOf(close, part)];
@@ -159,14 +159,14 @@ describe('treasure_chest', () => {
   it('keeps every node the engine binds to at every LOD', () => {
     const want = ['lid', ...HASP_NAMES, 'till_lid', 'loot', 'interact', 'padlock_c', 'carry_l'];
     for (const lod of [0, 1, 2] as const) {
-      const names = compile(treasure_chest, { lod }).parts.map((p) => p.name);
+      const names = compiled(treasure_chest, lod).parts.map((p) => p.name);
       expect(want.filter((n) => !names.includes(n))).toEqual([]);
     }
   });
 
   it('hangs every ring in an eye at every LOD', () => {
     for (const lod of [0, 1, 2] as const) {
-      const q = inspect(compile(treasure_chest, { lod }));
+      const q = inspect(compiled(treasure_chest, lod));
       for (const ring of ['ring_l_0', 'ring_l_1', 'ring_r_0', 'ring_r_1']) {
         // The strap behind it ends 3.4 mm short of the ring: only an eye comes nearer.
         const near = q.distance(`${ring}_iron`, 'straps') < 0.0025;
@@ -177,7 +177,7 @@ describe('treasure_chest', () => {
 
   it('splits every hinge barrel: no knuckle turns inside another', () => {
     for (const lod of [0, 1] as const) {
-      const q = inspect(compile(treasure_chest, { lod }));
+      const q = inspect(compiled(treasure_chest, lod));
       for (const hasp of HASP_NAMES)
         expect(q.penetration(`${hasp}_iron`, 'lid_straps').depth).toBeLessThan(0.0015);
       // The lid's own hinge: seven middle knuckles, each between two that stay with the box.
@@ -191,7 +191,7 @@ describe('treasure_chest', () => {
   });
 
   it('is hollow: a 30 × 24 × 24 cm hoard fits inside without touching wood', () => {
-    const chest = compile(treasure_chest, { lod: 0 });
+    const chest = compiled(treasure_chest, 0);
     const filled = defineAsset({
       name: 'filled',
       kind: 'prop',
@@ -201,7 +201,7 @@ describe('treasure_chest', () => {
         ctx.part('hoard', box({ size: [0.24, 0.3, 0.24], at: [0, 0.05, 0.06], color: [1, 1, 1] }));
       },
     });
-    const q = inspect(compile(filled, { lod: 0 }));
+    const q = inspect(compiled(filled, 0));
     expect(q.distance('hoard', 'box')).toBeGreaterThan(0.02);
     expect(q.penetration('hoard', 'box').depth).toBe(0);
   });
@@ -209,7 +209,7 @@ describe('treasure_chest', () => {
 
 describe('the open chest from far', () => {
   it('has a back on every hasp thrown over the lid, and no strap end past the floor', () => {
-    const far = compile(treasure_chest_open, { lod: 2 });
+    const far = compiled(treasure_chest_open, 2);
     for (const v of backViews(far)) expect([v.view, v.share < 0.003]).toEqual([v.view, true]);
     const seen = backsSeen(far, 0.002);
     for (const [part, area] of seen)
@@ -218,4 +218,14 @@ describe('the open chest from far', () => {
       Math.min(...meshOf(far, part).positions.filter((_, i) => i % 3 === 2));
     expect(foot('straps')).toBeGreaterThan(foot('box'));
   }, 60_000);
+});
+
+describe('colour across LODs', () => {
+  it('keeps the tone of its oak: LOD1 had none of the black the straps weep into it', () => {
+    // 2.5 from LOD0 without it.
+    for (const { lod, apart } of lodColour(
+      ([0, 1, 2] as const).map((l) => compiled(treasure_chest, l)),
+    ))
+      expect({ lod, near: apart < 1.8 }).toEqual({ lod, near: true });
+  });
 });

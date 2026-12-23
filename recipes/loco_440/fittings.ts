@@ -6,6 +6,7 @@
 import {
   type BuildContext,
   beam,
+  box,
   dmath,
   type Mesh,
   merge,
@@ -18,10 +19,13 @@ import {
   BOARD_Z,
   BOILER_R,
   BOILER_Z,
+  BRASS,
+  blended,
   bx,
   DECK_Z,
   F,
   type Finish,
+  farPanel,
   jacketRadius,
   type Layout,
   lath,
@@ -37,10 +41,12 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
   // Out in front of the smokebox: the stack's funnel reaches over the smokebox door at the height of
   // the lamp's roof (side photo), and the roof stands 3 cm clear of it.
   const cx = smokeFront + 0.38;
+  // Far, the case has none of its gold lining and posts, and wears them in its blue.
+  const paint = lod === 2 ? blended(F.blue, BRASS, 0.08) : F.blue;
   const m: Mesh[] = [
     // Platform on the smokebox top, the lamp case, its hipped roof.
     bx(cx - 0.42, cx + 0.36, -0.55, 0.55, lampZ - 0.14, lampZ - 0.06, F.blue),
-    bx(cx - 0.3, cx + 0.25, -0.32, 0.32, lampZ - 0.06, lampZ + 0.64, F.blue),
+    bx(cx - 0.3, cx + 0.25, -0.32, 0.32, lampZ - 0.06, lampZ + 0.64, paint),
     translate(
       prism({
         profile: [
@@ -56,7 +62,10 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
       [cx - 0.025, 0, lampZ + 0.64],
     ),
   ];
-  if (lod < 2) {
+  if (lod === 2)
+    for (const s of [1, -1])
+      m.push(farPanel([cx - 0.17, cx + 0.12], [lampZ + 0.05, lampZ + 0.53], 0.324, s, F.red));
+  else {
     const fz = lampZ + 0.29;
     m.push(
       // Lens bezel: red ring round a chrome reflector rim (glass is its own part).
@@ -192,7 +201,15 @@ export function buildBoards(ctx: BuildContext, L: Layout): void {
   const m: Mesh[] = [];
   for (const s of [1, -1]) {
     m.push(
-      bx(barrelFront, cabFront, s * 0.74, s * 1.16, BOARD_Z, BOARD_Z + 0.04, F.black),
+      lod < 2
+        ? bx(barrelFront, cabFront, s * 0.74, s * 1.16, BOARD_Z, BOARD_Z + 0.04, F.black)
+        : // As deep as the brass edge angle it carries near, whose face its own outer one is.
+          box({
+            size: [barrelFront - cabFront, 0.42, 0.095],
+            at: [(barrelFront + cabFront) / 2, s * 0.95, BOARD_Z - 0.05],
+            ...F.black,
+            omit: [s > 0 ? 'left' : 'right'],
+          }),
       // Drop plate ahead of the drivers: inboard of the main rod's plane (ROD_Y ± 0.03), which
       // it used to fill — the rod drove straight through it.
       bx(
@@ -205,7 +222,11 @@ export function buildBoards(ctx: BuildContext, L: Layout): void {
         F.black,
       ),
     );
-    if (lod < 2)
+    if (lod === 2)
+      m.push(
+        farPanel([cabFront, barrelFront], [BOARD_Z - 0.05, BOARD_Z + 0.045], 1.16, s, F.brass),
+      );
+    else
       m.push(
         // Brass edge angle along the board.
         bx(

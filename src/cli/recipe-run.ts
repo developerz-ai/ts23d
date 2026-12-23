@@ -22,6 +22,9 @@ import { walk } from './walk.ts';
 /** One asset of a render command → the files it wrote. */
 type Render = (asset: Asset, file: string, args: Args, look: SheetRecipe) => Promise<RenderResult>;
 
+/** They draw a pack of full-size images, and would be silent for as long. */
+const SLOW: readonly string[] = ['review', 'critique'];
+
 /** Render commands, each loaded when asked for; `paints`: it needs the full trim sheet. */
 const RENDERS: Readonly<Record<string, { paints: boolean; load: () => Promise<Render> }>> = {
   hero: {
@@ -102,6 +105,8 @@ async function renderAll(
   const look: SheetRecipe = { ...DEFAULT_SHEET, size: args.sheetSize };
   const rendered: (RenderResult & { readonly file: string })[] = [];
   const failed = await walk(args, async (asset, file) => {
+    if (SLOW.includes(args.cmd) && !args.json)
+      console.error(`${asset.name}  drawing its close-ups (up to a minute for a heavy asset)`);
     rendered.push({ ...(await render(asset, file, args, look)), file });
   });
   if (!args.json) failed.forEach(printFailed);

@@ -98,6 +98,38 @@ describe('lashes', () => {
     }
   });
 
+  it('the lower lid has a clean rim: a smooth band over the edge of its skin, facing out', () => {
+    const pink = [0.4, 0.2, 0.15] as const;
+    for (const { name, skin, eyes } of faces) {
+      const m = lashes(skin, eyes, { ...LOOK, count: 0, lower: { color: pink, steps: 20 } });
+      if (!m) throw new Error(`${name} has no lashes`);
+      expect([name, against(m) < 0.02]).toEqual([name, true]);
+      for (const e of eyes) {
+        // The band's upper edge: its highest point at each turn round the ball.
+        const top = new Map<number, number>();
+        for (let i = 0; i < m.positions.length; i += 3) {
+          const [x = 0, y = 0, z = 0] = m.positions.slice(i, i + 3);
+          if (Math.abs((m.colors[i] ?? 0) - pink[0]) > 1e-6 || y > 0 !== e.centre[1] > 0) continue;
+          const turn = Math.round(
+            dmath.atan2(Math.abs(y) - Math.abs(e.centre[1]), x - e.centre[0]) * 200,
+          );
+          top.set(turn, Math.max(top.get(turn) ?? -1, (z - e.centre[2]) / e.r));
+        }
+        const edge = [...top.entries()].sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+        expect([name, edge.length >= 8]).toEqual([name, true]);
+        // Under the pupil, and with no step from one point to the next but the curve's own.
+        const bend = edge
+          .slice(1, -1)
+          .map((z, i) => Math.abs(z - ((edge[i] ?? 0) + (edge[i + 2] ?? 0)) / 2));
+        expect([name, Math.min(...edge) < -0.1, Math.max(...bend) < 0.06]).toEqual([
+          name,
+          true,
+          true,
+        ]);
+      }
+    }
+  });
+
   it('fails on lashes turned inside out: every blade faces the way its corners do', () => {
     for (const { name, skin, eyes } of faces) {
       const m = lashes(skin, eyes, LOOK);

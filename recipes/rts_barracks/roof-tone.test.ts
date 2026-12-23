@@ -2,7 +2,8 @@
 // factor between 0.7 and 1, so from any distance the hall, its porch and its towers wore a single red.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, type Mesh } from '@developerz.ai/ts23d';
+import type { Mesh } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { TEAM } from '../_lib/rts/style.ts';
 import { rts_barracks, rts_barracks_damaged } from './rts_barracks.ts';
 
@@ -41,7 +42,7 @@ describe('the roof', () => {
   for (const asset of [rts_barracks, rts_barracks_damaged])
     for (const part of ['roof_l', 'roof_r', 'porch_roof', 'tower_l_cap'])
       it(`${asset.name} ${part}: slates of many tones, a few mended`, () => {
-        const m = compile(asset, { lod: 0 }).parts.find((p) => p.name === part)?.mesh;
+        const m = compiled(asset, 0).parts.find((p) => p.name === part)?.mesh;
         if (!m) throw new Error(`no ${part}`);
         const { mended, spread } = mix(m);
         expect(spread).toBeGreaterThan(0.12);

@@ -16,7 +16,7 @@ import {
   runQa,
   toGlb,
 } from '@developerz.ai/ts23d';
-import { compileLods } from '@developerz.ai/ts23d/testing';
+import { compiled, compileLods } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { LANDMARKS, LIFT, PART, ranger } from './ranger.ts';
 import { TRIANGLES } from './steps.ts';
@@ -40,7 +40,7 @@ const cached = async (): Promise<void> => {
   await provideRecipeNeural(file, ['ranger'], true);
 };
 const sizeOf = (lod: 0 | 1 | 2) => {
-  const mesh = compile(ranger, { lod }).parts[0]?.mesh;
+  const mesh = compiled(ranger, lod).parts[0]?.mesh;
   if (!mesh) throw new Error('no body mesh');
   const b = boundsOf(mesh);
   return { mesh, b, height: b.max[2] - b.min[2] };
@@ -70,9 +70,9 @@ describe('ranger, model tier (committed cache)', () => {
     'a missing cache is not mistaken for the model: the textured part appears only with it',
     async () => {
       clearNeuralSources();
-      expect(compile(ranger, { lod: 2 }).parts[0]?.textures).toBeUndefined();
+      expect(compiled(ranger, 2).parts[0]?.textures).toBeUndefined();
       await cached();
-      const set = compile(ranger, { lod: 2 }).parts[0]?.textures;
+      const set = compiled(ranger, 2).parts[0]?.textures;
       // PNG header: width and height are big-endian at bytes 16 and 20.
       const edge = (at: number) =>
         new DataView(
@@ -91,7 +91,7 @@ describe('ranger, model tier (committed cache)', () => {
     async () => {
       await cached();
       for (const lod of [0, 1, 2] as const) {
-        const a = compile(ranger, { lod });
+        const a = compiled(ranger, lod);
         const { mesh, b, height } = sizeOf(lod);
         expect(Math.abs(height - HEIGHT) / HEIGHT).toBeLessThan(0.02);
         expect(Math.abs(b.min[2])).toBeLessThan(0.01);
@@ -114,7 +114,7 @@ describe('ranger, model tier (committed cache)', () => {
       const band = [30000, 10000, 6000] as const;
       expect([39000, 11800].some((t, lod) => t > (band[lod] ?? 0))).toBe(true);
       for (const lod of [0, 1, 2] as const) {
-        expect(compile(ranger, { lod }).budget.triangles[lod]).toBeLessThanOrEqual(band[lod]);
+        expect(compiled(ranger, lod).budget.triangles[lod]).toBeLessThanOrEqual(band[lod]);
         expect(sizeOf(lod).mesh.indices.length / 3).toBeLessThanOrEqual(band[lod]);
       }
     },
@@ -125,7 +125,7 @@ describe('ranger, model tier (committed cache)', () => {
     'the maps carry the paint: matt wool over waxed boots, mud on the feet',
     async () => {
       await cached();
-      const part = compile(ranger, { lod: 0 }).parts[0];
+      const part = compiled(ranger, 0).parts[0];
       const [mesh, set] = [part?.mesh, part?.textures];
       if (!mesh || !set?.orm) throw new Error('no textured body');
       const sample = (png: Uint8Array, pick: (y: number, z: number) => boolean): number[][] => {
@@ -168,7 +168,7 @@ describe('ranger, model tier (committed cache)', () => {
     '≤ 64 bones at human landmark heights; clips idle, walk, jog on those bones',
     async () => {
       await cached();
-      const a = compile(ranger, { lod: 2 });
+      const a = compiled(ranger, 2);
       const bones = a.skeleton?.bones ?? [];
       expect(bones.length).toBeGreaterThan(15);
       expect(bones.length).toBeLessThanOrEqual(64);
@@ -197,7 +197,7 @@ describe('ranger, model tier (committed cache)', () => {
     'without its lift the idle puts a boot under the floor, and QA gait says by how much',
     async () => {
       await cached();
-      const a = compile(ranger, { lod: 0 });
+      const a = compiled(ranger, 0);
       const lowered = (a.clips ?? []).map((c) =>
         c.name !== 'idle'
           ? c

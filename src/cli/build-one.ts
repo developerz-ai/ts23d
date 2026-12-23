@@ -23,6 +23,7 @@ import { type AssetManifest, manifestOf } from './manifest.ts';
 import { withOutLock } from './out-lock.ts';
 import { foldLods } from './report.ts';
 import type { RunSheets } from './run-sheets.ts';
+import { runnable } from './runnable.ts';
 import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** Per-LOD gates folded across LODs, then the LOD-chain gates and the draw-call budget. */
@@ -40,7 +41,7 @@ function printWarnings(
   warnings: readonly Pick<ExportWarning, 'code' | 'message' | 'fix'>[],
 ): void {
   for (const [message, w] of new Map(warnings.map((x) => [x.message, x])))
-    console.error(`! ${asset}  ${w.code}: ${message}\n  fix: ${w.fix}`);
+    console.error(`! ${asset}  ${w.code}: ${message}\n  fix: ${runnable(w.fix)}`);
 }
 
 /**
@@ -79,6 +80,7 @@ export async function startBuild(
   const lods = args.lods.map((lod: Lod) => compileOnce(asset, { lod }));
   // After the compile: a recipe that throws leaves no empty folder behind.
   const dir = await outDir(args.out, asset.name);
+  sheets?.soon?.();
   const first = !existsSync(join(dir, 'manifest.json'));
   const files: FileToWrite[] = [];
   const show = async (looks: readonly Look[]): Promise<readonly Look[]> => {

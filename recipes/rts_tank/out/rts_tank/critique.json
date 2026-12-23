@@ -42,9 +42,9 @@
     },
     "lod": {
       "score": 7,
-      "reason": "The far tank keeps the bevel, housing, brass brake, lamps and a closed track in 600 triangles, but loses the mud line on the hull side, so it turns cleaner with distance.",
+      "reason": "The far tank keeps the bevel, housing, brass brake, lamps and a closed track in 600 triangles, and now the mean of its mud and rain and a dark tail. The mud lies evenly where near it ends in a ragged line, and the team roof loses its chips.",
       "fixes": [
-        "carry the skirt's mud value up the hull's lower edge at LOD2"
+        "a mud line with corners of its own on the hull side"
       ]
     },
     "technical": {
@@ -56,8 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "18fc37ba440a2c01a301748b94ce760680bb4488c3bf0c2bf7ac5a997621d500",
-    "sheet.png": "80e78c531b8ee6e12ec5b2f1ff9f591887ca40962b436a1bf575651a1e6570d8"
+    "hero.png": "cda50fb999915397e1f49ffeaa104fd15a6aae4cb94e0b7b0f292654542e4eb8",
+    "sheet.png": "2982b80aaafa63511120c3252298a1660d87fa88889caf935d7c7ded1509b596",
+    "raking.png": "b7ef1318091be4c5a2ac419738c15df5f965465c4f84bfbe14fb8efbd756efda",
+    "raking_detail.png": "b0af33b44101564ffa4144bb1f9e54108f69169fdb084b691f98cc7ac99700a8",
+    "lods.png": "cf3b454de468d1d93b935167d48cea7c41c2b63e84da2f817bc4786b75906552",
+    "silhouette.png": "088798d4085d3d3b01aac5f669c2e6721fc9ab726547ec3101ba193dfaf94984",
+    "value.png": "3f550092611803adca76ad3141a7d60b4d8282f3ab391e0b72dd7e9c66428a38",
+    "detail.png": "cd912f17716b5b1f96abfd69811c5f408085791113a639340a9c3e8d3a47ee67"
   },
   "metrics": {
     "silhouette": [
@@ -81,7 +87,7 @@
         255
       ],
       "focalShare": 0.782,
-      "focalArea": 0.685,
+      "focalArea": 0.687,
       "top": [
         {
           "part": "hull_dress",
@@ -103,7 +109,7 @@
       ]
     },
     "rest": {
-      "share": 0.484,
+      "share": 0.485,
       "spread": 0.755,
       "min": 0.25
     },

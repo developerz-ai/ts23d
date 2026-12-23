@@ -15,7 +15,12 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { teamCoverage } from '@developerz.ai/ts23d/render';
-import { assertArt, assertJointsFit, silhouetteReads } from '@developerz.ai/ts23d/testing';
+import {
+  assertArt,
+  assertJointsFit,
+  compiled,
+  silhouetteReads,
+} from '@developerz.ai/ts23d/testing';
 import { TEAMS } from '../_lib/rts/style.ts';
 import {
   rts_barracks,
@@ -134,7 +139,7 @@ describe('the ground round the hall', () => {
   // The hall brought its own earth, and the ridges of the salt under it stood up through it as shards.
   it('no salt ridge comes up through the earth the hall lies on', () => {
     for (const lod of [0, 1] as const) {
-      const parts = compile(rts_faction, { lod }).parts;
+      const parts = compiled(rts_faction, lod).parts;
       const mesh = (name: string): Mesh => {
         const m = parts.find((p) => p.name === name)?.mesh;
         if (!m) throw new Error(`no ${name} at LOD${lod}`);

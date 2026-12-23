@@ -5,7 +5,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
   box,
-  compile,
   defineAsset,
   dmath,
   type Lod,
@@ -13,6 +12,7 @@ import {
   sdf,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { asteroid, asteroid_b, asteroid_c, LENS } from './asteroid.ts';
 import { type Body, bodyOf, type Crater } from './body.ts';
 import { rimmed } from './far-rims.ts';
@@ -37,14 +37,14 @@ function bodyIn(a: Asset, size: V): Body {
       ctx.part('nothing', box({ size: [1, 1, 1], color: [1, 1, 1] }));
     },
   });
-  compile(probe, { lod: 2 });
+  compiled(probe, 2);
   const [body] = out;
   if (!body) throw new Error('no body');
   return body;
 }
 
 function part(a: Asset, lod: Lod, name: string): Mesh {
-  const m = compile(a, { lod }).parts.find((p) => p.name === name)?.mesh;
+  const m = compiled(a, lod).parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no '${name}' at LOD${lod}`);
   return m;
 }
@@ -83,7 +83,7 @@ describe('the far craters', () => {
   for (const [a, size] of ROCKS)
     it(`${a.name}: the biggest one, and three of the five biggest, are bowls with a rim`, () => {
       const body = bodyIn(a, size);
-      const far = compile(a, { lod: 2 });
+      const far = compiled(a, 2);
       const rock = far.parts.find((p) => p.name === 'rock')?.mesh;
       const [mine, pocket] = [far.parts.find((p) => p.name === 'mine_point_0'), body.pockets[0]];
       if (!rock || !mine || !pocket) throw new Error('no rock');

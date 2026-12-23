@@ -2,11 +2,13 @@
 // fur, the colour blocks the kind's zones miss, the coat layers.
 
 import { hex, type Vec3 } from '@developerz.ai/ts23d';
-import { farOutline, farShade } from '../_lib/creature/far-locks.ts';
+import { farOutline } from '../_lib/creature/far-locks.ts';
+import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { faceFur } from '../_lib/creature/wild-head.ts';
 import { legHair } from '../_lib/creature/wild-legs.ts';
 import { grizzle, mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
+import { FOX_MATCH } from './match.ts';
 import { FOX } from './spec.ts';
 
 /**
@@ -17,6 +19,7 @@ import { FOX } from './spec.ts';
  * stockings start at the elbow and hock at every LOD.
  */
 export const FOX_WILD: Wild = {
+  match: FOX_MATCH,
   wear: (info) => {
     const H = info.bones.height;
     const h = info.bones.head;
@@ -51,9 +54,6 @@ export const FOX_WILD: Wild = {
     const lower = [fore, hind].map((x) =>
       nearChain(x ? [...x.joints.slice(1), x.foot] : [], r * 1.3),
     );
-    const [back, belly] = [col.back ?? col.coat, col.belly ?? col.coat];
-    const rump = info.bones.tailRoot[0];
-    const under = farShade(H, 0.45);
     // The white tip: the last fifth of the brush, every LOD (the far mesh's cells lost it).
     const tail = info.bones.tail;
     const girth = Math.max(...tail.map((t) => t.r), 0.01);
@@ -63,25 +63,13 @@ export const FOX_WILD: Wild = {
     );
     return ({ p, n, c: given, lod, part }) => {
       if (part !== 'body' && part !== 'fur') return given;
-      let c = mix(given, col.tailTip ?? given, tip(p) * (lod === 2 ? 1 : 0));
-      if (lod === 2 && part === 'body') {
-        // The far mesh's 4 cm cells turn the sculpt's per-vertex tone into facets: its coat is
-        // the animal's blocks (russet back, red flank, cream underside and chest), with a
-        // fifth of the sculpt's shading; the brush keeps its own paint and white tip.
-        let k = mix(col.coat, back, smooth(0.1, 0.6, n[2]) * smooth(H * 0.7, H * 0.85, p[2]));
-        k = mix(k, belly, smooth(-0.2, -0.7, n[2]) * smooth(H * 0.4, H * 0.55, p[2]));
-        const chest = smooth(0.35, 0.8, n[0]) * smooth(H * 0.5, H * 0.62, p[2]);
-        k = mix(k, belly, chest * smooth(H * 1.0, H * 0.85, p[2]) * 0.85);
-        c = mix(k, c, 0.2 + 0.8 * smooth(rump + 0.01, rump - 0.03, p[0]));
-        const s = p[0] > rump ? under(p, n) : 1;
-        c = [c[0] * s, c[1] * s, c[2] * s];
-      }
+      const c = mix(given, col.tailTip ?? given, tip(p) * (lod === 2 ? 1 : 0));
       // Outward-facing skin of the upper limb: red like the flank, not the belly's cream.
       const out = smooth(-0.1, 0.35, n[1] * Math.sign(p[1]));
       const thigh = Math.max(upper[0]?.(p) ?? 0, upper[1]?.(p) ?? 0) * out;
       let k = mix(c, col.coat, thigh * smooth(H * 0.42, H * 0.55, p[2]));
       // Stockings: black from just under the elbow and hock down, the same edge at every LOD
-      // (the far leg tubes carry a ring where the colour turns).
+      // (the far legs' rings take it from this).
       const top = H * 0.52;
       const sock = Math.max(lower[0]?.(p) ?? 0, lower[1]?.(p) ?? 0);
       k = mix(k, black, sock * smooth(top, top - H * 0.14, p[2]));
@@ -146,6 +134,11 @@ export const FOX_WILD: Wild = {
         where: (p, n) => Math.max(brush(p) * 0.8, outline(p, n), feather(p) * 0.8),
       },
     };
+  },
+  far: {
+    limbs: { marks: limbMarks({ bone: 1.4, waist: 1.3 }), hair: [0.007, 0.002], sole: 0.8 },
+    even: 2,
+    locks: { size: 0.05, strength: 0.45, stretch: 3, seed: 8332 },
   },
   // Locks 1.9 cm across (2.5 body cells) along the coat's lie.
   locks: { size: 0.019, strength: 0.3, seed: 8332 },

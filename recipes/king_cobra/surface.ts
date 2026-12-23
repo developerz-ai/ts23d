@@ -23,7 +23,6 @@ import {
   dustAt,
   dusted,
   marked,
-  NEAR_DUST,
   pinLoftUv,
   SCALE_STRIP,
   scaleUv,
@@ -78,9 +77,19 @@ function bandAt(s: number, a: number): number {
   return d < half + 0.0035 ? -0.5 * fade : 0;
 }
 
+/** A scale's diamond fills half of its cell on the lattice (`scaleSheet`); in the other half the dark
+ *  skin shows. A tube without scales wears the mean of the two. */
+const SCALE_SHARE = 0.5;
+const amongScales = (c: Vec3): Vec3 => mixRgb(COLOUR.skin, c, SCALE_SHARE);
+/** Mean of a scute from its shaded front edge to its free rear one, against its own colour. */
+const SCUTE_SHADE = 0.8;
+
+/** The back between its bands: dark olive, darker toward the tail. */
+const dorsalGround = (s: number): Vec3 =>
+  mixRgb(COLOUR.olive, COLOUR.dark, 0.2 + 0.8 * smooth(TOTAL * 0.55, TOTAL * 0.8, s));
+
 export function dorsalColour(s: number, a: number, seed: number): Vec3 {
-  const tailDark = smooth(TOTAL * 0.55, TOTAL * 0.8, s);
-  const base = mixRgb(COLOUR.olive, COLOUR.dark, 0.2 + 0.8 * tailDark);
+  const base = dorsalGround(s);
   const tone = 0.82 + 0.36 * noise(seed * 0.73, seed * 0.11, 3);
   const b = bandAt(s, a);
   const c =
@@ -92,15 +101,20 @@ export function dorsalColour(s: number, a: number, seed: number): Vec3 {
   return scale(c, tone);
 }
 
-/** Average of the dorsal pattern over a band pitch at s: the far tube's ground colour, before its bands. */
+/** The colour that has `mean` as its mean with `c`. */
+const leftOver = (mean: Vec3, c: Vec3): Vec3 => [
+  Math.max(0, 2 * mean[0] - c[0]),
+  Math.max(0, 2 * mean[1] - c[1]),
+  Math.max(0, 2 * mean[2] - c[2]),
+];
+
+/** Average of the dorsal pattern over a band pitch at s, in the colour of the scales. */
 export function dorsalAverage(s: number, a: number): Vec3 {
   const n = 12;
   let c: Vec3 = [0, 0, 0];
   for (let i = 0; i < n; i++)
     c = add(c, dorsalColour(s + ((i + 0.5) / n - 0.5) * BAND_PITCH, a, 1));
-  // The scales' dark rims and the interscale skin between them pull the seen colour down by about
-  // a third against the scale crowns' own colour (matched by eye to the LOD0 render).
-  return scale(c, 0.52 / n / (0.82 + 0.36 * noise(0.73, 0.11, 3)));
+  return scale(c, 1 / n / (0.82 + 0.36 * noise(0.73, 0.11, 3)));
 }
 
 const ventralAverage = (s: number): Vec3 => {
@@ -124,13 +138,29 @@ export function ventralColour(s: number, across = 0): Vec3 {
   return mixRgb(c, COLOUR.hoodSpot, Math.max(collar * 0.92, net));
 }
 
+/** Half the angle the scutes cover at s, from the middle of the belly: wider on the spread hood. */
+const scuteReach = (s: number): number => 0.86 + 0.5 * hoodShare(s);
+
+/** Mean of what the near snake shows over one of the far belly's two sides, a sixth of the way
+ *  round: the scutes, and past their edge the scales. */
+function bellySide(s: number): Vec3 {
+  const n = 12;
+  const reach = scuteReach(s);
+  let c: Vec3 = [0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const off = ((i + 0.5) / n) * (Math.PI / 3);
+    c = add(
+      c,
+      off < reach
+        ? scale(ventralColour(s, off / reach), SCUTE_SHADE)
+        : amongScales(dorsalAverage(s, Math.PI - off)),
+    );
+  }
+  return scale(c, 1 / n);
+}
+
 /** Stations of the hood ribs: even the farthest LOD keeps flesh on each of them. */
 export const HOOD_RINGS: readonly number[] = [0.125, 0.17, 0.225, 0.3];
-
-/** The far tube's values against the pattern's own (matched to the LOD0 snake): its back, bands, belly. */
-const FAR_SHADE = 0.26;
-const FAR_BAND = 0.3;
-const FAR_BELLY = 1;
 
 /** Quads round the far tube: two over the back a side, two on the belly. */
 const FAR_SIDES = 6;
@@ -163,13 +193,15 @@ export function farPattern(m: Mesh, joints: readonly number[]): Mesh {
     const a = ((side + 0.5) / FAR_SIDES) * 2 * Math.PI;
     if (sideOf(a) > 2)
       return s > COLLAR_END - 0.06 && s < COLLAR_END
-        ? scale(ventralColour(0.47), FAR_BELLY)
+        ? scale(ventralColour(0.47), SCUTE_SHADE)
         : undefined;
     const pale = s > 0.14 && row % 2 === 0;
-    const base = scale(dorsalAverage(s, a), FAR_SHADE);
-    const fade = 1 - 0.55 * smooth(TOTAL * 0.62, TOTAL * 0.8, s);
+    // A dark stretch is the pattern's ground and a pale one what its mean leaves over: the two
+    // together have the colour of the near snake.
+    const ground = dorsalGround(s);
+    const c = pale ? leftOver(dorsalAverage(s, a), ground) : ground;
     // Of the story marks only the broad dust: a small one would paint a whole stretch.
-    return marked(pale ? mixRgb(base, scale(COLOUR.band, FAR_BAND), fade) : base, s, a, true);
+    return amongScales(dusted(c, s, a));
   });
 }
 
@@ -199,13 +231,18 @@ export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
       // The far back is painted face by face once it is skinned (`farPattern`); the belly shades from
       // its cream middle into the dark edge of the hood and neck.
       if (lod === 2) {
-        const cream = scale(ventralAverage(s), FAR_BELLY);
-        const edge = mixRgb(cream, scale(COLOUR.dark, 1.5), 0.75);
-        return marked(sideOf(a) > 2.5 ? cream : edge, s, a, true);
+        if (sideOf(a) < 2) return amongScales(dusted(dorsalAverage(s, a), s, a));
+        const cream = scale(ventralAverage(s), SCUTE_SHADE);
+        // The corner at the edge takes what the middle leaves of the side's mean.
+        const edge = leftOver(bellySide(s), cream);
+        return dusted(sideOf(a) > 2.5 ? cream : edge, s, a);
       }
-      if (sideOf(a) > 2.04) return ventralColour(s, (Math.PI - sideOf(a)) / 1.1);
+      if (sideOf(a) > 2.04) {
+        const c = ventralColour(s, (Math.PI - sideOf(a)) / 1.1);
+        return scale(dusted(c, s, a), SCUTE_SHADE);
+      }
       const c = dorsalColour(s, a, 1);
-      return marked(scale(c, 1 / (0.82 + 0.36 * noise(0.73, 0.11, 3))), s, a);
+      return amongScales(marked(scale(c, 1 / (0.82 + 0.36 * noise(0.73, 0.11, 3))), s, a));
     },
   });
   // Interscale skin is matte; the far tube shows the scales' mean sheen.
@@ -313,7 +350,7 @@ export function scutes(): Mesh {
     const s0 = 0.062 + pitch * (Math.min(i, count) + Math.max(0, i - count) * 1.25);
     if (s0 > TOTAL - 0.06) break;
     const s1 = s0 + pitch * 1.08;
-    const reach = 0.86 + 0.5 * hoodShare(s0);
+    const reach = scuteReach(s0);
     const tone = 0.93 + 0.1 * noise(i * 0.7, 3.1, 8);
     const at = (s: number, k: number, lift: number): Vec3 =>
       surfacePoint(s, Math.PI + (k / segs - 0.5) * 2 * reach, lift);
@@ -334,12 +371,11 @@ export function scutes(): Mesh {
       // Tail scutes dragged over rock are scuffed matte and greyed at the free edge.
       const scuff = scuffAt(s0, k);
       const a = Math.PI + ((k + 0.5) / segs - 0.5) * 2 * reach;
-      // Dust without the story marks (a mark would paint a whole plate), at the near coil's share.
+      // Dust without the story marks: a mark would paint a whole plate.
       const color = dusted(
         mixRgb(scale(ventralColour(s0, across), tone), [0.3, 0.29, 0.26], scuff * 0.5),
         s0,
         a,
-        NEAR_DUST,
       );
       const ids = q.map((p, v) =>
         b.vertex({

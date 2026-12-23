@@ -94,16 +94,28 @@ export function tailEdits(lod: number): SculptEdit[] {
   return [skin(tube(tailPath(), tailRadius), { blend: 0.1, color: C.flank }), ...spade(lod)];
 }
 
+/** What scales leave of their paint's light. */
+const SCALED = 0.85;
+
 /** Far LOD: the tail as a swept tube with three flat-ish blades. */
 function tailLowpoly(): Mesh {
   // Thirteen rings: with nine the far tail's S along the ground read as a kinked stick.
   const path = resample(tailPath(), 13);
   const n = path.length - 1;
+  const tube = skinTube(
+    path.map((at, i) => ({ at, r: tailRadius(i / n) })),
+    { sides: 6, color: C.flank },
+  );
+  const paint = tailPaint(true);
+  const colors = new Float32Array(tube.colors);
+  for (let v = 0; v < colors.length; v += 3) {
+    const at = (a: Float32Array): Vec3 => [a[v] ?? 0, a[v + 1] ?? 0, a[v + 2] ?? 0];
+    const c = paint(at(tube.positions), at(tube.colors));
+    // Near, the seams between its scales and their own shade lie over this.
+    colors.set([c[0] * SCALED, c[1] * SCALED, c[2] * SCALED], v);
+  }
   return merge([
-    skinTube(
-      path.map((at, i) => ({ at, r: tailRadius(i / n) })),
-      { sides: 6, color: C.flank },
-    ),
+    { ...tube, colors },
     ...spadeSpecs(2).map((o) =>
       skinTube(
         hornNodes(o).map((nd) => ({ ...nd, r: Math.min(nd.r, 0.04) })),

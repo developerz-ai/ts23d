@@ -101,6 +101,7 @@ draw. Bones: `spine_0..15` (0 at the snout), `caudal_upper_*`, `caudal_lower_*`,
 | fin edges | dorsal and caudal trailing margins dark over their last third | grey to the edge |
 | wear | a bitten notch in the first dorsal's trailing edge, healed dark; parasitic copepods clustered on that fin (LOD0), 3 to 4 cm long; a healed bite on the camera-side pectoral (`biteAt`: a crescent of pale tooth scars); the healed scars as before | |
 | LOD | LOD1 12.7 k (was 7 k); LOD2 has eight sides so one column bends onto the ragged colour line | the boundary went straight far away |
+| far pectorals | at LOD1 and LOD2 the upper and the under side have corners of their own at the edges (`twoSided`) | the white of the leading edge ran over half of the grey upper side |
 
 ## Bite and seams (2026-12)
 The owner read the tail as two pieces, the mouth as a separate piece stuck on, and the bite as wrong.

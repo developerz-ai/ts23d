@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   createRng,
   dmath,
   MATERIAL_LIBRARY,
@@ -8,6 +7,7 @@ import {
   type StripId,
   type WeatherCoverage,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { dot, sub, type V } from '../_lib/bust/kit.ts';
 import { pauldron } from './armour.ts';
 import { cap, LAP } from './fittings.ts';
@@ -100,7 +100,7 @@ function wearFindings(report: readonly WeatherCoverage[]): string[] {
 }
 
 describe('orc plate wear (D548)', () => {
-  const c = compile(orc_head, { lod: 1 });
+  const c = compiled(orc_head, 1);
   it('a plate with only the fur and strap weathered is caught', () => {
     const others = (c.weather ?? []).filter((w) => w.target !== 'plate');
     expect(others.length).toBeGreaterThan(0);

@@ -16,8 +16,16 @@ import { bodyPaint, heightGrade } from './coat.ts';
 import { C } from './palette.ts';
 import { farStripeLines } from './stripes.ts';
 
-/** Points down a stripe. */
-const STEPS = 5;
+/** Where a stripe's points lie down its length, and its width there ÷ the near one's: even down the flank,
+ *  a point at the belly. The last clear one lies low: from there it sinks to its root in the hide, and the
+ *  flank bulges between (evenly spread, its lower half was under the coat). */
+export const DOWN = [
+  [0, 0.7],
+  [0.28, 1.2],
+  [0.55, 1.1],
+  [0.82, 0.8],
+  [1, 0],
+] as const;
 /** Off the hide, metres: clear of the bend of its cells between two points of a stripe. */
 const PROUD = 0.012;
 /** How deep a stripe is rooted at its ends, metres. */
@@ -53,7 +61,7 @@ export function farStripes(skin: Field, hide: Mesh): Mesh {
     mesh.closest(p, on);
     return v3.add(on, v3.mul(n, up));
   };
-  farStripeLines(STEPS).forEach(({ side, points }, k) => {
+  farStripeLines(DOWN).forEach(({ side, points }, k) => {
     const at = points.flatMap((q) => {
       const p = onCoat(q.x, q.z, side);
       return p ? [{ p, w: q.w, n: normal(p) }] : [];

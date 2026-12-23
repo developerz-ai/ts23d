@@ -49,9 +49,17 @@ export function emptyRecipeDirs(paths: readonly string[]): { dir: string; error:
       dir,
       error: new Ts23dError('T3D_RECIPE_NOT_FOUND', {
         cause: `directory '${dir}' holds no recipe: no <dir>/<name>/<name>.ts or <dir>/<name>.ts entry`,
-        fix: `point at a recipe file or the folder that holds them (e.g. recipes/), or add ${join(dir, '<name>', '<name>.ts')} exporting defineAsset({...})`,
+        fix: `make one there: t3d new <name> --dir ${dir}, or point at the folder that holds them (each is <folder>/<name>/<name>.ts)`,
       }),
     }));
+}
+
+/** `example`, a recipe or folder of this repository, or its like in the project at hand; undefined
+ *  when that has no recipe yet. */
+export function likeHere(example: string): string | undefined {
+  if (existsSync(example)) return example;
+  const dir = ['recipes', 'assets', 'ts23d'].find((d) => recipeEntries(d).length > 0);
+  return dir && (example.endsWith('.ts') ? recipeEntries(dir)[0] : dir);
 }
 
 /** A path as the user would type it: relative under the working directory, else absolute. */

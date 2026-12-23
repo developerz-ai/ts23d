@@ -7,18 +7,22 @@ import {
   type Asset,
   compile,
   dmath,
+  type Lod,
   type Mesh,
   triBvh,
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
 
-const built = new WeakMap<Asset, ReadonlyMap<string, Mesh>>();
+type Parts = ReadonlyMap<string, Mesh>;
+const built = new WeakMap<Asset, Map<Lod, Parts>>();
 
-/** The near animal's parts by name, in the world (built once for all a test asks of it). */
-function near(asset: Asset): ReadonlyMap<string, Mesh> {
-  const parts = built.get(asset) ?? new Map(worldMeshes(compile(asset, { lod: 0 }).parts));
-  built.set(asset, parts);
+/** The animal's parts by name, in the world (built once for all a test asks of it): the near one's. */
+function near(asset: Asset, lod: Lod = 0): Parts {
+  const lods = built.get(asset) ?? new Map<Lod, Parts>();
+  built.set(asset, lods);
+  const parts = lods.get(lod) ?? new Map(worldMeshes(compile(asset, { lod }).parts));
+  lods.set(lod, parts);
   return parts;
 }
 
@@ -75,8 +79,9 @@ export function sections(
   axis: (z: number) => number,
   [lo, hi]: readonly [number, number],
   slices: number,
+  lod: Lod = 0,
 ): { z: number; width: number; depth: number }[] {
-  const hide = near(asset).get('body');
+  const hide = near(asset, lod).get('body');
   const step = (hi - lo) / slices;
   return Array.from({ length: slices }, (_, i) => {
     const z = lo + (i + 0.5) * step;
@@ -97,7 +102,7 @@ export function sections(
 
 /** How many of the far animal's locks (LOD2, a triangle each) stand where `inside` holds. */
 export function farLocks(asset: Asset, inside: (p: Vec3) => boolean): number {
-  const fur = new Map(worldMeshes(compile(asset, { lod: 2 }).parts)).get('fur');
+  const fur = near(asset, 2).get('fur');
   let n = 0;
   for (let t = 0; fur && t < fur.indices.length; t += 3) {
     const [a, b] = [at(fur, fur.indices[t] ?? 0), at(fur, fur.indices[t + 1] ?? 0)];
@@ -143,4 +148,19 @@ export function waistOf(asset: Asset, joints: LegJoints): number {
   const shaft = cuts.filter((s) => s.z > b[2] + (a[2] - b[2]) * 0.15).map((s) => s.width);
   const joint = cuts.filter((s) => s.z < b[2] + (a[2] - b[2]) * 0.12).map((s) => s.width);
   return Math.min(...shaft) / Math.max(...joint);
+}
+
+/** Of each far leg (LOD2), how much wider its wrist or hock is, across the leg, than the thinnest place of
+ *  the shaft over it: 1 is a pipe. */
+export function farJoints(asset: Asset, legs: readonly { readonly joints: LegJoints }[]): number[] {
+  return legs.map(({ joints }) => {
+    const [, a, b] = joints;
+    if (!a || !b) return 1;
+    const over = a[2] - b[2];
+    const widths = (lo: number, hi: number): number[] =>
+      sections(asset, legAxis(joints), [b[2] + over * lo, b[2] + over * hi], 9, 2).map(
+        (s) => s.width,
+      );
+    return Math.max(...widths(-0.12, 0.1)) / Math.min(...widths(0.1, 0.5));
+  });
 }

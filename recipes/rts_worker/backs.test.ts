@@ -2,7 +2,8 @@
 // both sleeves past his hands (8 and 11).
 
 import { describe, expect, it } from 'bun:test';
-import { backViews, compile, type Lod, triangleCount } from '@developerz.ai/ts23d';
+import { backViews, type Lod, triangleCount } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { rts_worker } from './rts_worker.ts';
 
@@ -14,7 +15,7 @@ const PARTS: readonly [Lod, string, number][] = [
 ];
 
 it('LOD2: the pick runs out to a point, no open end to look into', () => {
-  const head = compile(rts_worker, { lod: 2 }).parts.find((p) => p.name === 'tool_head')?.mesh;
+  const head = compiled(rts_worker, 2).parts.find((p) => p.name === 'tool_head')?.mesh;
   if (!head) throw new Error('no pick');
   // Every edge has a face on either side of it.
   const at = (i: number): string =>
@@ -31,7 +32,7 @@ it('LOD2: the pick runs out to a point, no open end to look into', () => {
 describe('no hole where an engine draws one side of a face', () => {
   for (const [lod, part, most] of PARTS)
     it(`LOD${lod}: ${part}`, () => {
-      const asset = compile(rts_worker, { lod });
+      const asset = compiled(rts_worker, lod);
       // A part that is not there shows no back either.
       const mesh = asset.parts.find((p) => p.name === part)?.mesh;
       expect(mesh ? triangleCount(mesh) : 0).toBeGreaterThan(0);

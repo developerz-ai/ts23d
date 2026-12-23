@@ -6,7 +6,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
   box,
-  compile,
   createRng,
   DEFAULT_SHEET,
   defineAsset,
@@ -17,6 +16,7 @@ import {
   shellsOf,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { corner } from '../chassis/points.ts';
 import { C } from '../lib/colors.ts';
 import { rimMesh, wheelMesh } from './corner.ts';
@@ -43,7 +43,7 @@ function drawn(...meshes: readonly Mesh[]): number[] {
       for (const [i, m] of meshes.entries()) ctx.part(`m_${i}`, m);
     },
   });
-  const { size, albedo } = sheetFor([compile(asset, { lod: 0 })], { ...DEFAULT_SHEET, size: 512 });
+  const { size, albedo } = sheetFor([compiled(asset, 0)], { ...DEFAULT_SHEET, size: 512 });
   return meshes.map((m) => {
     const used = [...m.indices];
     const lights = used.map((i) => {

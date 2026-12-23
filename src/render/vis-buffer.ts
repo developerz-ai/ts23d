@@ -8,6 +8,7 @@ import { dmath } from '../core/index.ts';
 import type { PerspectiveCamera } from './camera.ts';
 import { narrow, type Span } from './coverage.ts';
 import { ONE_PLACE, opposed } from './facing.ts';
+import { beforeEye, type Corner, NEAR } from './near-clip.ts';
 import type { Scene } from './scene.ts';
 
 export interface VisBuffer {
@@ -68,6 +69,8 @@ export function footprintMip(
 export type AlphaTest = (tri: number, b1: number, b2: number, mip: number) => boolean;
 
 const span: Span = { x1: 0, y0: 0, y1: 0 };
+/** Where a corner stands on the screen, pixels, and its 1 / depth. */
+type Screen = [x: number, y: number, invw: number];
 
 export function rasteriseVis(
   s: Scene,
@@ -95,7 +98,7 @@ export function rasteriseVis(
     const dy = (P[v * 3 + 1] ?? 0) - ey;
     const dz = (P[v * 3 + 2] ?? 0) - ez;
     const w = dx * cam.f[0] + dy * cam.f[1] + dz * cam.f[2];
-    const q = w > 1e-4 ? 1 / w : -1;
+    const q = w > NEAR ? 1 / w : -1;
     iw[v] = q;
     sx[v] = cam.cx + (dx * cam.r[0] + dy * cam.r[1] + dz * cam.r[2]) * q * cam.focal;
     sy[v] = cam.cy - (dx * cam.u[0] + dy * cam.u[1] + dz * cam.u[2]) * q * cam.focal;
@@ -110,23 +113,39 @@ export function rasteriseVis(
     const [q, r] = [t * 3, o * 3];
     return o >= 0 && opposed(P, at(q), at(q + 1), at(q + 2), P, at(r), at(r + 1), at(r + 2));
   };
-  for (let t = 0; t < s.triangles; t++) {
-    if (skip?.[t]) continue;
+  /** Corner `k` of triangle `t` as the eye sees it. */
+  const corner = (t: number, k: 0 | 1 | 2): Corner => {
+    const v = (I[t * 3 + k] ?? 0) * 3;
+    const d = [(P[v] ?? 0) - ex, (P[v + 1] ?? 0) - ey, (P[v + 2] ?? 0) - ez] as const;
+    const along = (a: readonly [number, number, number]): number =>
+      d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+    return {
+      x: along(cam.r),
+      y: along(cam.u),
+      w: along(cam.f),
+      b1: k === 1 ? 1 : 0,
+      b2: k === 2 ? 1 : 0,
+    };
+  };
+  /** Triangle `t`, or a `part` of it, by its corners on the screen and their 1 / depth. */
+  const draw = (
+    t: number,
+    ax: number,
+    ay: number,
+    qa: number,
+    bx: number,
+    by: number,
+    qb: number,
+    cx: number,
+    cy: number,
+    qc: number,
+    part?: readonly [Corner, Corner, Corner],
+  ): void => {
     const a = I[t * 3] ?? 0;
     const b = I[t * 3 + 1] ?? 0;
     const c = I[t * 3 + 2] ?? 0;
-    const qa = iw[a] ?? -1;
-    const qb = iw[b] ?? -1;
-    const qc = iw[c] ?? -1;
-    if (qa < 0 || qb < 0 || qc < 0) continue;
-    const ax = sx[a] ?? 0;
-    const ay = sy[a] ?? 0;
-    const bx = sx[b] ?? 0;
-    const by = sy[b] ?? 0;
-    const cx = sx[c] ?? 0;
-    const cy = sy[c] ?? 0;
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    if (Math.abs(area) < 1e-12) continue;
+    if (Math.abs(area) < 1e-12) return;
     const lx = ax < bx ? Math.min(ax, cx) : Math.min(bx, cx);
     const hx = ax > bx ? Math.max(ax, cx) : Math.max(bx, cx);
     const ly = ay < by ? Math.min(ay, cy) : Math.min(by, cy);
@@ -135,20 +154,32 @@ export function rasteriseVis(
     span.x1 = hx > W - 1 ? W - 1 : Math.ceil(hx);
     span.y0 = ly < 0 ? 0 : Math.floor(ly);
     span.y1 = hy > H - 1 ? H - 1 : Math.ceil(hy);
-    if (minX > span.x1 || span.y0 > span.y1 || !narrow(span, lx, hx, ly, hy, area)) continue;
+    if (minX > span.x1 || span.y0 > span.y1 || !narrow(span, lx, hx, ly, hy, area)) return;
     const { x1: maxX, y0: minY, y1: maxY } = span;
     const cut = alpha !== undefined && s.surface[t] === 1;
     const ua = UV[a * 2] ?? 0;
     const va = UV[a * 2 + 1] ?? 0;
+    let [ub, vb] = [(UV[b * 2] ?? 0) - ua, (UV[b * 2 + 1] ?? 0) - va];
+    let [uc, vc] = [(UV[c * 2] ?? 0) - ua, (UV[c * 2 + 1] ?? 0) - va];
+    if (part) {
+      const [o, p, q] = part;
+      const [p1, p2, q1, q2] = [p.b1 - o.b1, p.b2 - o.b2, q.b1 - o.b1, q.b2 - o.b2];
+      [ub, vb, uc, vc] = [
+        p1 * ub + p2 * uc,
+        p1 * vb + p2 * vc,
+        q1 * ub + q2 * uc,
+        q1 * vb + q2 * vc,
+      ];
+    }
     const m = footprintMip(
       bx - ax,
       by - ay,
       cx - ax,
       cy - ay,
-      (UV[b * 2] ?? 0) - ua,
-      (UV[b * 2 + 1] ?? 0) - va,
-      (UV[c * 2] ?? 0) - ua,
-      (UV[c * 2 + 1] ?? 0) - va,
+      ub,
+      vb,
+      uc,
+      vc,
       s.sets[(s.texSet[t] ?? 0) - 1]?.size ?? texSize,
       s.surface[t] === 1,
     );
@@ -176,14 +207,40 @@ export function rasteriseVis(
         if (z <= near * apart) continue;
         // Of two sides in one place the one turned to the eye wins, whichever came first.
         if (z * apart <= near && (turned(t, tri[i] ?? -1) ? back : z <= near)) continue;
-        const pb = (w1 * qb) / z;
-        const pc = (w2 * qc) / z;
+        let pb = (w1 * qb) / z;
+        let pc = (w2 * qc) / z;
+        if (part) {
+          const [o, p, q] = part;
+          const pa = 1 - pb - pc;
+          [pb, pc] = [pa * o.b1 + pb * p.b1 + pc * q.b1, pa * o.b2 + pb * p.b2 + pc * q.b2];
+        }
         if (cut && alpha && !alpha(t, pb, pc, m)) continue;
         invw[i] = z;
         tri[i] = t;
         b1[i] = pb;
         b2[i] = pc;
       }
+    }
+  };
+  for (let t = 0; t < s.triangles; t++) {
+    if (skip?.[t]) continue;
+    const a = I[t * 3] ?? 0;
+    const b = I[t * 3 + 1] ?? 0;
+    const c = I[t * 3 + 2] ?? 0;
+    const [qa, qb, qc] = [iw[a] ?? -1, iw[b] ?? -1, iw[c] ?? -1];
+    if (qa > 0 && qb > 0 && qc > 0) {
+      const [ax, ay, bx, by] = [sx[a] ?? 0, sy[a] ?? 0, sx[b] ?? 0, sy[b] ?? 0];
+      draw(t, ax, ay, qa, bx, by, qb, sx[c] ?? 0, sy[c] ?? 0, qc);
+      continue;
+    }
+    if (qa < 0 && qb < 0 && qc < 0) continue;
+    for (const part of beforeEye([corner(t, 0), corner(t, 1), corner(t, 2)])) {
+      const [[ax, ay, pa], [bx, by, pb], [cx, cy, pc]] = part.map(({ x, y, w }) => [
+        cam.cx + (x / w) * cam.focal,
+        cam.cy - (y / w) * cam.focal,
+        1 / w,
+      ]) as [Screen, Screen, Screen];
+      draw(t, ax, ay, pa, bx, by, pb, cx, cy, pc, part);
     }
   }
   return { width: W, height: H, tri, b1, b2, invw, mip };
