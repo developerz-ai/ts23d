@@ -90,7 +90,7 @@ const SKIP = new Set([
   'tmp',
   'out',
   '.ts23d',
-  '.codegraph',
+  '.ulsp',
   'worktrees',
 ]);
 
