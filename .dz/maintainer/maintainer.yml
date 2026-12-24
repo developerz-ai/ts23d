@@ -4,8 +4,9 @@
 # FULLY AI-MAINTAINED (owner ruling 2026-11-14: "AI maintained project 100%"). For everyone,
 # members included, and for the dependency bots, the agent handles issues, pull requests,
 # releases and upkeep end to end: it triages, answers or stays silent, reviews, declines with a
-# reason, merges on green, cuts releases when the weekly judgement says one is due, and closes what
-# has stalled on its reporter or author. The platform's hardcoded asks (security, license, CLA)
+# reason, merges its own and the dependency bots' PRs on green (a person merges the rest), cuts
+# releases when the weekly judgement says one is due, and closes what has stalled on its reporter or
+# author. The platform's hardcoded asks (security, license, CLA)
 # still reach a human; nothing in this file can remove them. docs/maintenance.md maps what decays
 # over a decade (toolchain, actions, runtimes, publishing, docs) to the lane below that catches it.
 #
@@ -45,11 +46,11 @@ handoff:
   ask_reporter_first: false
 
 pr:
-  # Every author's pull requests (the agent's, Dependabot's, members', outside contributors'):
-  # reviewed, babysat and merged when `verify` is green. An outside PR touching CI or release
-  # automation is declined by the last non_goal above.
+  # The bot merges its own and the dependency bots' pull requests. It reviews everyone else's, and a
+  # person with write access merges those once CI is green and every comment is resolved.
+  # An outside PR touching CI or release automation is declined by the last non_goal above.
   auto_merge: true
-  auto_merge_scope: any
+  auto_merge_scope: own_and_dependency_bots
   required_checks: [verify]
   # A PR waiting on its author (red check, unresolved thread, conflict) is pinged, then closed after
   # 60 days with the reason and how to reopen. One waiting on us or on CI is never timed.
