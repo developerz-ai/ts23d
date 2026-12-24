@@ -2,7 +2,7 @@
 // ever happened to one of them; and a mark measured straight to the body faded out in the air under a cloak, or
 // measured along the cloth alone lay on the shoulder above it too.
 import { describe, expect, it } from 'bun:test';
-import { createRng, dmath, triangleCount } from '@developerz.ai/ts23d';
+import { createRng, dmath, type Mesh, triangleCount } from '@developerz.ai/ts23d';
 import { CHARACTERS } from '../../../face_demo/characters.ts';
 import { GOBLIN_BUST } from '../../../goblin_head/build.ts';
 import { GOBLIN_OUTFIT } from '../../../goblin_head/outfit.ts';
@@ -99,6 +99,18 @@ describe('a mark on the cloth', () => {
       expect(lum(q(at(0, 0.5, off), out(0)))[0]).toBeLessThan(0.05);
   });
 
+  it('has a rim of its own round the middle, as a scorch has', () => {
+    const burnt = { ...mark, color: [1, 0, 0], rim: [0, 0, 1] } as const;
+    const seen = marked(tailor(0), [burnt], () => [1, 1, 1]);
+    // From its middle straight down the cloth, a millimetre at a time.
+    const way = Array.from({ length: 50 }, (_, mm) => seen(q(at(0, 0.5 + mm / 400), out(0))));
+    expect(way[0]).toEqual([1, 0, 0]);
+    const rim = way.findIndex(([r, , b]) => b > r + 0.4);
+    expect(rim).toBeGreaterThan(8);
+    expect(rim).toBeLessThan(30);
+    expect(way[49]).toEqual([1, 1, 1]);
+  });
+
   it('ends at its edge, and is not on the shoulder that faces up above it', () => {
     expect(lum(q(at(0, 0.62, 0.01), out(0)))[0]).toBe(1);
     expect(lum(q(at(0, 0.2), [0, 0, 1]))[0]).toBe(1);
@@ -121,4 +133,32 @@ it('has happened to the traveller, the raider, the warden, the hero and the gobl
     }).length;
   const torn = busts.filter((b) => slits(b) > 0).map(({ name }) => name);
   expect(torn.sort()).toEqual(['face_elf', 'face_human', 'face_orc', 'goblin_head', 'human_head']);
+});
+
+it('has burnt the smith: black spots on the red wool, with whole cloth a hand further on', () => {
+  const smith = dressedBusts([], CHARACTERS).find(({ name }) => name === 'face_dwarf');
+  if (!smith) throw new Error('no smith');
+  const lum = (m: Mesh, v: number): number =>
+    0.3 * (m.colors[v * 3] ?? 0) +
+    0.6 * (m.colors[v * 3 + 1] ?? 0) +
+    0.1 * (m.colors[v * 3 + 2] ?? 0);
+  /** How dark the darkest place of a garment is beside the cloth 3 to 6 cm round it: folds reach 0.5. */
+  const darkest = (m: Mesh): number => {
+    const all = Array.from({ length: m.positions.length / 3 }, (_, v) => v);
+    return Math.min(
+      ...all.map((v) => {
+        const p = point(m, v);
+        const round = all.filter((w) => {
+          const r = point(m, w);
+          const d = dmath.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]);
+          return d > 0.03 && d < 0.06;
+        });
+        const mean = round.reduce((sum, w) => sum + lum(m, w), 0) / Math.max(1, round.length);
+        return round.length > 5 ? lum(m, v) / mean : 1;
+      }),
+    );
+  };
+  const [wool] = smith.pieces(1);
+  if (!wool) throw new Error('no garment');
+  expect(darkest(wool.mesh)).toBeLessThan(0.37);
 });

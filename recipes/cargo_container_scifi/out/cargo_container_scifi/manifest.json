@@ -20,12 +20,12 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    15980,
+    16025,
     6712,
     170
   ],
   "trianglesCompiled": [
-    15986,
+    16031,
     6712,
     170
   ],
@@ -166,7 +166,7 @@
       "target": 0.15,
       "actual": 0.15,
       "eligible": "convex-edges",
-      "area": 200.6424,
+      "area": 200.6378,
       "by": {
         "door_r": {
           "target": 0.15,
@@ -181,7 +181,7 @@
         "container": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 182.0151
+          "area": 182.0105
         }
       }
     },
@@ -207,7 +207,7 @@
       "target": 0.08,
       "actual": 0.08,
       "eligible": "convex-edges & side-facing",
-      "area": 139.507,
+      "area": 139.5025,
       "by": {
         "door_r": {
           "target": 0.08,
@@ -222,7 +222,7 @@
         "container": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 121.5945
+          "area": 121.59
         }
       }
     },
@@ -253,7 +253,7 @@
       "target": 0.012,
       "actual": 0,
       "eligible": "exposed-panels",
-      "area": 153.5943,
+      "area": 153.6421,
       "count": 4
     }
   },

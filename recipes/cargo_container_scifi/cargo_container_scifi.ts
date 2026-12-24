@@ -66,6 +66,7 @@ import {
   quad,
   RECESS,
   RULES,
+  RUST_RUN,
   RUST_STAIN,
   SHELL,
   SHELL_DARK,
@@ -217,6 +218,7 @@ export const cargo_container_scifi = defineAsset({
     const lod = ctx.lod;
     const bv = ctx.pick([0.012, 0.006, 0]);
     const statics: [string, Mesh][] = [];
+    const runs: Bleed[] = [];
     const weather = weatherer(ctx.rng.fork('weather'));
     const soft = valueNoise(ctx.rng.fork('stain'), { scale: 0.45, octaves: 2 });
     /**
@@ -451,7 +453,6 @@ export const cargo_container_scifi = defineAsset({
     }
     // Rust bleeding from vents, bolts and the bottom rail; scuffed, dusty, dirty from the ground.
     if (lod === 0) {
-      const src: Bleed[] = [];
       const drawn = ctx.rng.fork('rust');
       const span = L - 2 * CL;
       const bay = span / 6;
@@ -464,7 +465,7 @@ export const cargo_container_scifi = defineAsset({
           for (const dx of i % 2 ? [-edge, -0.15, 0.12, edge] : [-edge, edge]) {
             if (drawn.next() < 0.3) continue;
             const top = i % 2 ? 1.48 : 2.2;
-            src.push({
+            runs.push({
               at: [cx + dx, sy * (HW - RECESS + 0.05), top],
               out: [0, sy, 0],
               width: drawn.range(0.07, 0.15),
@@ -472,7 +473,6 @@ export const cargo_container_scifi = defineAsset({
             });
           }
         }
-      shell.push(bleeding(merge(shell), src, hex('#7a3f22'), drawn, { deep: 0.01 }));
     }
     statics.push(['body', merge(shell)]);
 
@@ -711,8 +711,13 @@ export const cargo_container_scifi = defineAsset({
 
     const occ = merge(statics.map(([, m]) => m));
     const done = new Map<string, Mesh>();
+    const wet = ctx.rng.fork('runs');
     for (const [name, mesh] of statics) {
-      const m = material(mesh);
+      const film = material(mesh);
+      // Runs are cut out of the wall once it has its film. (Before, their tinted middles matched none of the
+      // colours `material` goes by and stayed on another strip than their rims.)
+      const m =
+        name === 'body' ? merge([film, bleeding(film, runs, RUST_RUN, wet, { deep: 0.01 })]) : film;
       done.set(
         name,
         dusty(lod === 0 ? bakeAo(m, { samples: 16, radius: 0.6, strength: 0.5 }, occ) : m),

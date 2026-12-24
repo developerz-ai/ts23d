@@ -176,7 +176,7 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   bite 3.4 cm across subtracted from the outer rim). The far mesh takes only the broad layers
   (`worn(…, far)`): flecks and scars alias on 8 cm cells.
 - Coat: strand cards over the painted sculpt (`fur` part, cutout): a dense short undercoat on the trunk
-  and legs (6 200 cards per m², 3 cm long, 1.8 cm down the legs, and 7.8 mm wide, each a quarter lighter or darker than the skin it grows
+  and legs (5 870 cards per m², 3 cm long; 6 200 of 1.8 cm down the legs, and 7.8 mm wide, each a quarter lighter or darker than the skin it grows
   from: at 760 in the skin's own value the hide read as orange plastic, 3 380 of 14.5 mm were paper
   triangles on a smooth hide), clumped guard hair on the nape, throat, chest, belly fringe,
   elbows and breeches, short and close along the back (a smooth topline); the cheek ruff's

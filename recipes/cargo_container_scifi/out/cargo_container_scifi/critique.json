@@ -49,21 +49,21 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 16.1k / 6.7k / 170 and 5 draws; LOD0 and LOD1 are still over the class ceiling (ratcheted).",
+      "reason": "QA PASS at 16.0k / 6.7k / 170 and 5 draws; LOD0 and LOD1 are still over the class ceiling (ratcheted).",
       "fixes": [
         "a bake to vertex colour on fewer, larger cells"
       ]
     }
   },
   "renders": {
-    "hero.png": "ce2ad38e10b380c54cdf141686d48f9542c4e8caa7e60486d57facbf491da8f2",
-    "sheet.png": "59ce1a9508d7c50a675798ec6586f0b77bf23575cef76dd86abf865bc8fc58bb",
-    "raking.png": "cd1fa310ea96945f55cae76c76037d2d4ffa56dad4d12135aab726e8c9872f81",
-    "raking_detail.png": "b2194fc82431e34a7a068141d8a384a87ec605a5f9568cdb4e2a0d85d31bb2ef",
-    "lods.png": "2e20e1202710258f3188117e3103b00c0f0cff15cabb8263cbbecb3bbcb39c5f",
+    "hero.png": "57892e09cb5eb2b37133ef391dc082bd94e491d17c951e53c868df8419373e8e",
+    "sheet.png": "40037a57139c57c22fa8594030c407aff0eaa3bdc254a13d4247d48ae0965f00",
+    "raking.png": "8cd468c107428e2f78dffcc0fe94b73208c7266ee29fcbd31b288a14f514feda",
+    "raking_detail.png": "1fb99f6be847fb396c4174363a7dcb67d8865204b58e7fdf36a2ca5bed5414bd",
+    "lods.png": "dbf948cdcc080029c4f1833ba06082091aa14ed25246088a3cb9c4d5bcc88203",
     "silhouette.png": "7d37525598f29f1dd86716a88057c2394c015088381faa624ebf530e9cbc9936",
-    "value.png": "e622bd4523fd8b6d53cbfe2ae92f2328e65d4e64f11cb88b0c79e4b3a3e25192",
-    "detail.png": "2cb2621bb97a15fce71940785befb3523e5f2b588c0e8165db33f7fb58fd28d5"
+    "value.png": "06675f1dfcf060aa519df1e4bccba72f3fccdca1d59a6b199b74a7da5c31e221",
+    "detail.png": "ac01a99e36b5c6bfa6ec8342c221272ee57e20e5667746744a04fd73be0e36c9"
   },
   "metrics": {
     "silhouette": [
@@ -91,11 +91,11 @@
       "top": [
         {
           "part": "frame",
-          "share": 0.453
+          "share": 0.451
         },
         {
           "part": "body",
-          "share": 0.165
+          "share": 0.168
         },
         {
           "part": "status_light",

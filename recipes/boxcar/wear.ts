@@ -150,7 +150,7 @@ export interface Run {
   readonly floor: number;
   /** Longest run, metres. */
   readonly reach: number;
-  /** Widest the stain may be (the face it runs down: a 9 cm post); default 16 cm. */
+  /** Widest the stain may be (the face it runs down: a 9 cm post); default 42 cm. */
   readonly width?: number;
 }
 

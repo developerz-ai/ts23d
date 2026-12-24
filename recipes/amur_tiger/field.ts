@@ -209,7 +209,7 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'undercoat',
-      // (A twentieth fewer on the trunk: what the mud in the fringe costs.)
+      // (A twentieth fewer on the trunk, where `leg` is 1: what the mud in the fringe costs.)
       density: (p) => (lod === 0 ? 6200 - 330 * leg(p) : 230) * paw(p),
       length: (p) => 0.012 + 0.006 * smooth(0.05, 0.13, p[2]) + 0.015 * leg(p),
       // Narrow and many: half as many of twice the width were paper triangles on a smooth hide.

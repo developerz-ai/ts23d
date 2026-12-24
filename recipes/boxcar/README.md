@@ -116,7 +116,7 @@ is faded to about three quarters of the chip and a renewed board is a shade less
   stripes).
 - Rust at the post feet and along the sill; soot and seam rust on the roof; brown rail dust on
   the trucks, underframe and brake gear.
-- Runs (LOD0/1), up to 42 cm wide and 1.7 m long, few, every other one dark with rust and the next washed clean by the rain: down the door posts, under the top door guide and, where no
+- Runs (LOD0/1), up to 42 cm wide and 1.9 m long, few, every other one dark with rust and the next washed clean by the rain: down the door posts, under the top door guide and, where no
   lettering stands, under the side plate; short ones off the bottom door track. Each is cut out of the wall it runs down and fades
   into it (`_lib/finish/bleeds.ts`).
 - Roof: one pair of slope quads per sheet (20 at LOD0, 10 at LOD1 and LOD2), each sheet its own

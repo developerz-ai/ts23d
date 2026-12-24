@@ -53,7 +53,7 @@ view in place.
   a failed build, because a pass is the rule. Nothing found: a hint and "Show all assets".
 - **Asset** (`/ts23d/<name>/`): breadcrumb + prev/next, title, the viewer (heavy assets open at LOD1
   with a redline "Load full detail" button; a time-based bar shows elapsed vs estimated compile time;
-  Studio: orbit, turntable, Play runs the picked clip (`run`, else `cruise`, `idle`, else the first),
+  Studio: orbit, turntable, Play runs the picked clip (`run`, else `cruise`, `flap`, `walk`, `idle`, else the first),
   Skeleton for skinned assets; Scene: the asset on a diorama in a scenario picked from its named
   parts; an asset declaring `medium: 'water'` swims in open water instead, with no floor, diorama or
   contact shadow in either mode), LOD / wireframe / trim sheet, measuring, live stats, parts list
