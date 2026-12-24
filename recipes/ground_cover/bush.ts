@@ -202,10 +202,12 @@ export function bush(ctx: BuildContext, p: BushParams): void {
     if (lod === 1)
       for (const [i, s] of shoots.entries()) {
         // One spray to a shoot, spread flat with its face to the light, as the leaves lie.
-        const { at, dir } = along(s.path, s.level === 0 ? 0.62 : 0.12);
+        const { at, dir } = along(s.path, s.level === 0 ? 0.72 : 0.12);
         const tint = pale(depth(along(s.path, 0.6).at, p.size) * r.range(0.84, 1));
+        // Rolled left and right in turn, or the ones on top were lines in the air, seen from the side.
         const face = unit(add(sub(at, heart), UP, 0.5));
-        const u = unit(cross(dir, face));
+        const [a, b] = [unit(cross(dir, face)), (i % 2 === 0 ? 1 : -1) * r.range(0.35, 0.8)];
+        const u = add(mul(a, dmath.cos(b)), cross(dir, a), dmath.sin(b));
         twigCard(c, 'spray', i, at, mul(u, p.size[2] * 0.2), mul(dir, p.size[2] * 0.26), tint);
       }
     // Far off the bush is a vase: twigs stand round an inverted cone, narrow at the root crown and wide
@@ -218,7 +220,8 @@ export function bush(ctx: BuildContext, p: BushParams): void {
         // The last quarter closes the top; the rest climb the cone, further out the higher they are.
         const top = Math.max(0, (t - RIM) / (1 - RIM));
         const r = top > 0 ? 0.22 - 0.14 * top : 0.13 + 0.25 * (t / RIM);
-        const lean = top > 0 ? 1.7 : 0.45;
+        // (Leaning further, the ones on top lay flat and threw back a grey sky.)
+        const lean = top > 0 ? 0.9 : 0.5;
         const v = unit([out[0] * lean, out[1] * lean, 1]);
         // Turned well off the cone, left and right in turn. A card square to it is edge-on wherever it
         // makes the outline (a bare stem with specks), and lies on the next like an artichoke's scale.
@@ -226,11 +229,11 @@ export function bush(ctx: BuildContext, p: BushParams): void {
         const flat: Vec3 = add(mul([-out[1], out[0], 0], dmath.cos(spin)), out, dmath.sin(spin));
         const roll = r2.range(-0.3, 0.3);
         const u = unit(add(flat, v, roll));
-        const [w, h] = [p.size[0] * 0.44, p.size[2] * 0.56];
+        const [w, h] = [p.size[0] * 0.36, p.size[2] * 0.6];
         const at: Vec3 = [
           out[0] * p.size[0] * r,
           out[1] * p.size[1] * r,
-          p.size[2] * (top > 0 ? 0.8 : 0.35 + 0.34 * (t / RIM)),
+          p.size[2] * (top > 0 ? 0.7 : 0.35 + 0.34 * (t / RIM)),
         ];
         const rise = unit(add(v, u, -roll));
         const tint = pale(Math.min(1, r2.range(0.92, 1.12) * (0.66 + 0.16 * t)));

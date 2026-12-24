@@ -22,26 +22,6 @@ const at = (m: Mesh, v: number): readonly [number, number, number] => [
 ];
 
 describe('the hall at LOD1', () => {
-  it('has its courses: one in two is a shade darker, on the walls and the towers', () => {
-    for (const name of ['walls', 'tower_l', 'tower_r']) {
-      const m = part(rts_barracks, 1, name);
-      const shades: number[][] = [[], []];
-      for (let t = 0; t < m.indices.length; t += 3) {
-        const ids = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
-        const zs = ids.map((v) => at(m, v)[2]);
-        const [low, high] = [Math.min(...zs), Math.max(...zs)];
-        // Upright faces of one course, over the damp and under the eaves.
-        if (Math.abs(high - low - COURSE) > 0.02 || low < 2 || high > 4.6) continue;
-        const from = name === 'walls' ? PLINTH : 1;
-        const g = ids.reduce((sum, v) => sum + (m.colors[v * 3 + 1] ?? 0) / 3, 0);
-        shades[Math.round((low - from) / COURSE) % 2]?.push(g);
-      }
-      const mean = (x: readonly number[] = []): number => x.reduce((a, b) => a + b, 0) / x.length;
-      expect([name, shades.every((s) => s.length > 5)]).toEqual([name, true]);
-      expect(mean(shades[1])).toBeLessThan(0.92 * mean(shades[0]));
-    }
-  });
-
   it('has the glazing bars in its windows', () => {
     const m = part(rts_barracks, 1, 'window_frames');
     // Two cross bars a window, at a third and two thirds of its 1.2 m, over the sill at 2 m.

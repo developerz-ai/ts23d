@@ -89,7 +89,7 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   the coat's lie (`locks`).
 - Triangles as measured above (band 150 k / 30 k / 4 k): body cell
   24 mm, head 11 mm (`options.cells`); the far mesh is finer than the kind's default and wears
-  the near coat's own paint, evened out over the trunk under wide locks of light and dark and brought to LOD0's mean
+  painted locks (`far-pelt.ts`) under the near coat's own paint, evened out over the trunk under wide locks of light and dark and brought to LOD0's mean
   colour by a measured factor per body region, LOD1 too (`match.ts`), with some 750
   pointed locks 5.5 cm wide (`far-locks.ts`: hump, back, chest, belly, breeches, behind the legs) and only the broad wear
   layers. Its legs' rings stand on the shaft, wrist to elbow and heel to stifle (`far-limbs.ts`; the kind's lay bunched

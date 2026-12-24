@@ -1,7 +1,7 @@
 {
   "asset": "rts_faction",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -41,17 +41,16 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Window crosses, timber frame and round window stay from the near model to the far one now, and every building and unit keeps its place (lods.png). The walls still change twice: at LOD1 the stone blocks turn into broad grey bands, and at LOD2 the blocks are back. At LOD1 the moss on the tower roofs is gone and that on the hall shrinks to small tiles, then grows to three large squares at LOD2.",
+      "score": 7.3,
+      "reason": "The hall and its towers keep the same stone blocks through all three levels now, with window crosses, timber frame and round window, and every building and unit keeps its place (lods.png). At LOD1 the moss on the tower roofs is gone and that on the hall shrinks to small tiles, then grows to three large squares at LOD2; the far yard walls are plain slabs.",
       "fixes": [
-        "draw the hall's blocks at LOD1 too",
-        "the same mossy patches on all three levels",
-        "moss on the tower roofs at LOD1 and LOD2"
+        "one shape for the moss at LOD1 and LOD2",
+        "the cap stones of the yard walls at LOD2"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 131,867 / 32,878 / 4,488 triangles for a whole scene. At LOD2 the five figures take 1,892 of them at a few pixels each.",
+      "reason": "No QA findings at 131,867 / 33,374 / 4,394 triangles for a whole scene. At LOD2 the five figures take 1,892 of them at a few pixels each.",
       "fixes": [
         "plainer far soldiers in the squad"
       ]
@@ -59,10 +58,10 @@
   },
   "renders": {
     "hero.png": "c5087d525dc919fb3d0e5bd9698e47117c364b528a862c592d5e0b598b5cbb32",
-    "sheet.png": "a0dc03da10991ea068c4af9b70ce9a675e481d1bed43fd8137b9c6a63bc18d10",
+    "sheet.png": "83750dc965134f120f4046f837681cd387aa5d0e42fc529caf412a736447c69e",
     "raking.png": "f53e4d86de9b267b65bd6c24d6380e697e81d516662bc6ba59887840f0c29a17",
     "raking_detail.png": "fee66077054c1219360d92347321c4086a34a2f0fe370f0b0cf9317215fb564c",
-    "lods.png": "0e0a686a2947b59f1a83c05cffdabe4c1bce3343aebce57559eb97edd64135e4",
+    "lods.png": "9c46e23c01787aba08d71984830beac728a2a77abfbd7c8b8e82b5251d7770a3",
     "silhouette.png": "3547227782598cd044706a2932cc42fb65f40d698e71da87af6a96f3d2db245b",
     "value.png": "50bfb23df9a88a9ac54defbb4f1bef967d0f15621334afc8b34e75b5c8ca9660",
     "detail.png": "62bb9304545c8647ac13b1c2fe98aacbfa63b90569b5c023de8bdf315c23d720"

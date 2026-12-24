@@ -38,12 +38,13 @@ function pairs(rng: Rng, s: Line, count: number, from: number, size: number): Pi
     const k = Math.floor(i / 2);
     const last = k === count - 1;
     const at = s.long * (from + ((1 - from) * (k + rng.range(0, 0.25))) / Math.max(1, count - 1));
-    const off = (last ? 0.36 : 1.1 - 0.06 * k) + rng.range(-0.15, 0.15);
+    const off = (last ? 0.62 : 1.1 - 0.06 * k) + rng.range(-0.15, 0.15);
     return {
       x: s.x + c * Math.min(at, s.long),
       y: s.y + d * Math.min(at, s.long),
       turn: s.turn + (i % 2 === 0 ? -off : off),
-      long: size * rng.range(0.86, 1.06),
+      // The last pair is young; full-grown, the two ran together into a mitten.
+      long: size * rng.range(0.86, 1.06) * (last ? 0.8 : 1),
       kind: last ? 0 : rng.int(1, LEAF_CELLS - 3),
       age: rng.range(0, 1),
     };
@@ -54,19 +55,20 @@ function spray(rng: Rng): Picture {
   return { long: 0.35, wide: 0.26, shoots: [shoot], leaves: pairs(rng, shoot, 4, 0.08, 0.115) };
 }
 function bough(rng: Rng): Picture {
-  const main = { x: 0, y: 0, turn: 0, long: 0.58 };
+  const main = { x: 0, y: 0, turn: 0, long: 0.66 };
   const side = Array.from({ length: 6 }, (_, i): Line => {
     const k = Math.floor(i / 2);
-    const turn = (0.95 - 0.13 * k + rng.range(-0.1, 0.1)) * (i % 2 === 0 ? 1 : -1);
+    const turn = (0.78 - 0.1 * k + rng.range(-0.1, 0.1)) * (i % 2 === 0 ? 1 : -1);
     return { x: 0.05 + 0.17 * k + rng.range(0, 0.04), y: 0, turn, long: 0.27 - 0.03 * k };
   });
   return {
-    long: 0.75,
-    wide: 0.75,
+    long: 0.8,
+    // No wider: a row has two dozen texels across, and a leaf needs a few of them.
+    wide: 0.6,
     shoots: [main, ...side],
     leaves: [
-      ...side.flatMap((s) => pairs(rng, s, 3, 0.3, 0.16)),
-      ...pairs(rng, main, 4, 0.25, 0.16),
+      ...side.flatMap((s) => pairs(rng, s, 3, 0.34, 0.14)),
+      ...pairs(rng, main, 5, 0.2, 0.14),
     ],
   };
 }
@@ -99,7 +101,13 @@ const twig: CellPaint = (a, v, _n, cell) => {
     const inside = (one.inside * 0.5 * s.long) / p.wide;
     // Leaves lie on the ones before them, and a darker rim tells two apart.
     if (inside > Math.min(0, top.inside))
-      top = { ...one, inside, color: scale(one.color, 0.7 + 0.3 * smooth(0, 0.035, inside)) };
+      top = {
+        ...one,
+        inside,
+        color: scale(one.color, 0.7 + 0.3 * smooth(0, 0.035, inside)),
+        // A leaf's sheen on a whole flat card is a grey sheet of sky: these stand for leaves at all angles.
+        rough: 0.8,
+      };
   }
   return top;
 };

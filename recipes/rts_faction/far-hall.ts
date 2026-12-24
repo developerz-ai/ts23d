@@ -1,7 +1,8 @@
 // What makes the Warden Hall a hall from afar. At LOD2 it is a plain shell of 554 triangles, and the scene
-// is looked at from where the hall is the picture: without its coursed stone, its piers, the bars of
-// its windows and its two beacons it was a barn. (Its timbered gable and its round window it draws itself.) All of it is drawn here as flat faces a few
-// centimetres off the shell, each in front of the last: stone, timber and surrounds, light, glazing bars.
+// is looked at from where the hall is the picture: without its piers, the bars of its windows and its two
+// beacons it was a barn. (Its laid stone, its timbered gable and its round window it draws itself.) All of it
+// is drawn here as flat faces a few centimetres off the shell, each in front of the last: timber and
+// surrounds, light, glazing bars.
 // Sizes and places are the hall's own (rts_barracks), so that nothing moves when the LOD switches.
 
 import {
@@ -9,25 +10,20 @@ import {
   type Mesh,
   MeshBuilder,
   mappedOnto,
-  merge,
   stripRect,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { HALL_LAMPLIGHT, HALL_PLAN, HALL_TIMBER } from '../_lib/rts/hall-plan.ts';
-import { BONE, BONE_DARK, GLOW, IRON } from '../_lib/rts/style.ts';
+import { BONE_DARK, GLOW, IRON } from '../_lib/rts/style.ts';
 
-const { half: HALF, course: COURSE, plinth: PLINTH, eaves: EAVES } = HALL_PLAN;
+const { half: HALF, plinth: PLINTH, eaves: EAVES } = HALL_PLAN;
 const { gate: GATE, tower: TOWER, window: WINDOW, round: ROUND } = HALL_PLAN;
 /** Width of a glazing bar, m. */
 const BAR = 0.07;
 
 /** How far each layer stands off the shell, m. */
-const OFF = { stone: 0.015, dark: 0.03, light: 0.045, bar: 0.065 } as const;
-/** One row of the brick strip, laid so large that its six courses are the hall's: 0.5 m each, of blocks a
- * metre long. (The stone strip is rubble: the hall is dressed.) */
-const BAND = 6 * COURSE;
-const BLOCK = { painted: 0.225, laid: 1 } as const;
+const OFF = { dark: 0.03, light: 0.045, bar: 0.065 } as const;
 /** The panes near by have a glow of their own; these are that much lighter. */
 const LAMPLIT: Vec3 = [HALL_LAMPLIGHT[0] * 1.4, HALL_LAMPLIGHT[1] * 1.4, HALL_LAMPLIGHT[2] * 1.4];
 /** Piers and surrounds are the darker stone, stained by what runs down them. */
@@ -70,16 +66,6 @@ const rect = (t0: number, t1: number, z0: number, z1: number): Vec2[] => [
   [t0, z1],
 ];
 
-/** The brick strip's UV along a wall, and up it over a band that starts at `foot`. */
-function laid(foot: number): (t: number, z: number) => Vec2 {
-  const r = stripRect('brick');
-  const long = (r.metres * BLOCK.laid) / BLOCK.painted;
-  return (t, z) => [
-    r.u0 + (t / long) * (r.u1 - r.u0),
-    r.v0 + (r.v1 - r.v0) * Math.min(1, Math.max(0, (z - foot) / BAND)),
-  ];
-}
-
 const plain = (): Vec2 => {
   const r = stripRect('plain');
   return [(r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2];
@@ -92,55 +78,6 @@ const FRONT: Face = { from: [X, -Y, 0], along: [0, 1, 0], out: [1, 0, 0] };
 const BACK: Face = { from: [-X, Y, 0], along: [0, -1, 0], out: [-1, 0, 0] };
 const LEFT: Face = { from: [X, Y, 0], along: [-1, 0, 0], out: [0, 1, 0] };
 const RIGHT: Face = { from: [-X, -Y, 0], along: [1, 0, 0], out: [0, -1, 0] };
-
-/** Heights from `z0` to `z1` cut where a row of the strip ends. */
-const bands = (z0: number, z1: number): (readonly [number, number])[] =>
-  Array.from({ length: Math.ceil((z1 - z0) / BAND) }, (_, k) => [
-    z0 + k * BAND,
-    Math.min(z1, z0 + (k + 1) * BAND),
-  ]);
-
-function stone(): Mesh {
-  const mb = new MeshBuilder();
-  const wall = (f: Face, t0: number, t1: number, foot: number): void => {
-    for (const [z0, z1] of bands(PLINTH, EAVES)) {
-      if (z1 <= foot) continue;
-      flat(mb, f, OFF.stone, rect(t0, t1, Math.max(z0, foot), z1), BONE, laid(z0));
-    }
-  };
-  const [gate0, gate1] = [Y - GATE.half, Y + GATE.half];
-  wall(FRONT, 0, gate0, PLINTH);
-  wall(FRONT, gate0, gate1, GATE.top);
-  wall(FRONT, gate1, 2 * Y, PLINTH);
-  wall(BACK, 0, 2 * Y, PLINTH);
-  wall(LEFT, 0, 2 * X, PLINTH);
-  wall(RIGHT, 0, 2 * X, PLINTH);
-  return mappedOnto(mb.build(), 'brick');
-}
-
-/** Coursed stone round a tower's drum, but for what stands inside the hall. */
-function drum(s: 1 | -1): Mesh {
-  const mb = new MeshBuilder();
-  const SIDES = 8;
-  const r = TOWER.r + OFF.stone / dmath.cos(Math.PI / SIDES);
-  const at = (k: number): Vec2 => [
-    TOWER.x + r * dmath.cos((2 * Math.PI * k) / SIDES),
-    s * TOWER.y + r * dmath.sin((2 * Math.PI * k) / SIDES),
-  ];
-  const inside = ([x, y]: Vec2): boolean => x > -X - 0.01 && s * y < Y + 0.01;
-  for (let k = 0; k < SIDES; k++) {
-    const [a, b] = [at(k), at(k + 1)];
-    if (inside(a) && inside(b)) continue;
-    const long = dmath.hypot(b[0] - a[0], b[1] - a[1]);
-    const along: Vec3 = [(b[0] - a[0]) / long, (b[1] - a[1]) / long, 0];
-    const face: Face = { from: [a[0], a[1], 0], along, out: [along[1], -along[0], 0] };
-    for (const [z0, z1] of bands(1, TOWER.height - 0.02)) {
-      const uv = laid(z0);
-      flat(mb, face, 0, rect(0, long, z0, z1), BONE, (t, z) => uv(t + k * long, z));
-    }
-  }
-  return mappedOnto(mb.build(), 'brick');
-}
 
 /** Piers at the bays, and the windows between them: surround, light, and the bars across it. */
 function bayWork(): { readonly piers: Mesh; readonly surrounds: Mesh; readonly lights: Mesh } {
@@ -233,11 +170,10 @@ function beacon(s: 1 | -1): Mesh {
 }
 
 /** The hall's far dressing in the hall's own frame, each piece under the name the hall gives it near by:
- * so it glows where that does. The stone, and the light in front of the shell's own panes, have none. */
+ * so it glows where that does. The light in front of the shell's own panes has none. */
 export function farHall(): Readonly<Record<string, Mesh>> {
   const { piers, surrounds, lights } = bayWork();
   return {
-    far_stone: merge([stone(), drum(1), drum(-1)]),
     far_lights: lights,
     pilasters: piers,
     window_frames: surrounds,

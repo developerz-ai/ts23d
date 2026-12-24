@@ -2,8 +2,9 @@
 // the round window and the beacons one knows it by.
 
 import { describe, expect, it } from 'bun:test';
-import { type CompiledAsset, type Mesh, stripRect, triangleCount } from '@developerz.ai/ts23d';
+import { type CompiledAsset, type Mesh, triangleCount } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
+import { HALL_PLAN } from '../_lib/rts/hall-plan.ts';
 import { farHall } from './far-hall.ts';
 import { rts_faction } from './rts_faction.ts';
 
@@ -40,40 +41,30 @@ describe('the far hall', () => {
     expect(bars[3] ?? 0).toBeGreaterThan(0);
   });
 
-  it('shows its light in front of its stone: no pane is behind the wall that is drawn for it', () => {
+  it('shows its light in front of its walls: no pane is behind the stone', () => {
     const hall = farHall();
     const front = (name: string): number => extent(hall[name] ?? mesh(far, 'none'))[3] ?? 0;
-    expect(front('far_lights')).toBeGreaterThan(front('far_stone') + 0.01);
+    expect(front('far_lights')).toBeGreaterThan(HALL_PLAN.half.x + HALL_PLAN.wall / 2 + 0.01);
     expect(front('window_frames')).toBeGreaterThan(front('far_lights') + 0.01);
   });
 
-  it('is laid in courses of half a metre, as its blocks are', () => {
-    const stone = farHall()['far_stone'];
-    if (!stone) throw new Error('no stone');
-    const r = stripRect('brick');
-    // Six courses to a row of the strip.
-    const { positions: P, uvs, indices } = stone;
-    let seen = 0;
-    for (let t = 0; t < indices.length; t += 3)
-      for (const [i, j] of [
-        [0, 1],
-        [1, 2],
-        [2, 0],
-      ] as const) {
-        const [a, b] = [indices[t + i] ?? 0, indices[t + j] ?? 0];
-        const rise = Math.abs((P[a * 3 + 2] ?? 0) - (P[b * 3 + 2] ?? 0));
-        if (rise < 0.4) continue;
-        const rows = Math.abs((uvs[a * 2 + 1] ?? 0) - (uvs[b * 2 + 1] ?? 0)) / (r.v1 - r.v0);
-        expect(rise / (6 * rows)).toBeCloseTo(0.5, 2);
-        seen++;
-      }
-    expect(seen).toBeGreaterThan(40);
+  it('shows the stones of the hall itself, not a second skin over them', () => {
+    // (The hall's far walls were bare, and the scene laid 60 triangles of brick over them.)
+    expect(Object.keys(farHall())).not.toContain('far_stone');
+    for (const name of ['hall_walls', 'hall_tower_l', 'hall_tower_r'])
+      expect(
+        mesh(far, name)
+          .mapped?.map(({ id }) => id)
+          .join(),
+      ).toMatch(/warden_(ashlar|drum)/);
   });
 
   it('is paid out of the scene, which gives the hall more than a figure in it', () => {
     const cost = (is: (name: string) => boolean): number =>
       far.parts.reduce((s, p) => s + (p.mesh && is(p.name) ? triangleCount(p.mesh) : 0), 0);
     expect(cost(() => true)).toBeLessThanOrEqual(4600);
-    expect(cost((n) => n.startsWith('hall_'))).toBeGreaterThan(850);
+    const figure = cost((n) => n.startsWith('warden_0'));
+    expect(figure).toBeGreaterThan(300);
+    expect(cost((n) => n.startsWith('hall_'))).toBeGreaterThan(2 * figure);
   });
 });

@@ -10,6 +10,7 @@ import {
   dmath,
   type Mesh,
   type PaintedSheet,
+  type StripId,
   sheetFor,
   stripRect,
   type Vec3,
@@ -17,6 +18,7 @@ import {
 import { add, cross, dot, mul, sub, unit } from './cards.ts';
 import { bush_dogwood, bush_dogwood_fruiting } from './ground_cover.ts';
 import { BERRY_HEAD } from './strips.ts';
+import { TWIG } from './twig.ts';
 
 const BUSHES = [bush_dogwood, bush_dogwood_fruiting] as const;
 /** The shipped plant and other ones: the far cards are dealt by the seed. */
@@ -113,6 +115,36 @@ describe.each(BUSHES.map((a) => [a.name, a] as const))('%s far off', (_, a) => {
       }
     }
   }, 120_000);
+});
+
+/** How far each card on `strip` lies from upright: 0, its face looks sideways, to 1, it lies flat. */
+function flatness(m: Mesh, strip: StripId, from = 0): number[] {
+  const r = stripRect(strip);
+  return Array.from({ length: m.indices.length / 6 }, (_, q) => {
+    const [a, b, c] = cornersOf(m, q * 6);
+    if (!a || !b || !c || a.uv[1] < r.v0 || a.uv[1] > r.v1) return [];
+    if ((a.p[2] + b.p[2] + c.p[2]) / 3 < from) return [];
+    return [Math.abs(unit(cross(sub(b.p, a.p), sub(c.p, a.p)))[2])];
+  }).flat();
+}
+
+describe.each(BUSHES.map((a) => [a.name, a] as const))('the top of %s', (_, a) => {
+  // Failure first (D1427): the top boughs lay almost flat (0.78), a grey lid that threw back the sky, and
+  // at LOD1 the top sprays and the berry heads were lines in the air for whoever stood beside the bush.
+  it('does not lie flat far off', () => {
+    for (const seed of SEEDS) {
+      const at = `seed ${seed ?? 'shipped'}`;
+      expect(Math.max(...flatness(leavesOf(grown(a, 2, seed)), TWIG)), at).toBeLessThan(0.65);
+      const mid = leavesOf(compile(a, seed === undefined ? { lod: 1 } : { lod: 1, seed }));
+      const top = flatness(mid, TWIG, 0.8 * (a.real?.height ?? 1));
+      expect(top.reduce((s, z) => s + z, 0) / top.length, at).toBeLessThan(0.785);
+      const heads = flatness(mid, BERRY_HEAD);
+      expect(heads.length, at).toBe(a === bush_dogwood_fruiting ? 22 : 0);
+      // Two cards to a head, crossed: it shows from the side by one of them.
+      for (let k = 0; k < heads.length; k += 2)
+        expect(Math.min(heads[k] ?? 1, heads[k + 1] ?? 1), at).toBeLessThan(0.9);
+    }
+  });
 });
 
 describe('the far berry heads', () => {

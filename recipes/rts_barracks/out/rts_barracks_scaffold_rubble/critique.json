@@ -39,15 +39,15 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps both pairs of poles, corner, stub, rim and red roof pieces; the boards on the lifts go, so they turn to thin lines.",
+      "score": 6.4,
+      "reason": "The standing corner and the stub are laid in blocks at every level (lods.png). LOD2 keeps both pairs of poles, rim and red roof pieces; the boards on the lifts go, so they turn to thin lines.",
       "fixes": [
         "one far board on each lift"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 18,063 / 3,434 / 788 triangles, inside the band for a building.",
+      "reason": "No QA findings at 18,063 / 3,478 / 788 triangles, inside the band for a building.",
       "fixes": [
         "trim chips inside the hall"
       ]
@@ -55,10 +55,10 @@
   },
   "renders": {
     "hero.png": "4d379e592b125bfa8cd56af78b156a850dd6ddc7c243b60df3a6bdd7f05be5eb",
-    "sheet.png": "46c2b19b0d3a456a3ba7de60b6b3df6de66591a14f6f93deb5f66d3d29809218",
+    "sheet.png": "26d18fc56dc3667635b44e073e5c2827ca73b6ba2276fbab4ba35fb4f2078159",
     "raking.png": "53821d45bc7be6fbc3def5ba80bf13931f2d7f3dbd4d60ffa7ad33fcbbbe0a47",
     "raking_detail.png": "2c8f74e25ac018e04b7f9c64232311ccba64e41b3700a18be16045bcbcd4a249",
-    "lods.png": "3eff69e887bd7619d02e46c7227735d308a931ef6dce89fa7d00eaf967f9c1d5",
+    "lods.png": "da71563a69ce1b1d894b04fdc8b53b353edc5d05a3dd89f5f6176bdcff8ec5b6",
     "silhouette.png": "4e214339e263be96b42f49200dfe75de6e3422d72cede44a0c995ab01fc68c34",
     "value.png": "447dc3f2c278f44226189eba46cc0358d5d40c9208183c0eb09ab876c684da97",
     "detail.png": "06b9d419f359523c00397cb7b5f88ea2b86078c5ee9e52cf94ea421f7da8a746"

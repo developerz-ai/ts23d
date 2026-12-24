@@ -1,7 +1,7 @@
 {
   "asset": "fox",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -42,11 +42,11 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "The far head is a smooth ball that sits on the neck with an edge, and the flank is one red from back to belly (lods.png). LOD1 has fur on the head now, though its cheek hairs stand off in a tuft; ears, stockings, white tip, mouth line and a small eye hold at LOD2.",
+      "score": 7,
+      "reason": "The far flank and head wear painted locks that follow the body, where they were smooth, and the legs are matt (lods.png). Up close the locks look a little like shingles; the head still sits on the neck with a soft edge, and at LOD1 the cheek hairs stand off in a tuft.",
       "fixes": [
-        "a darker back streaked into the far flank",
-        "carry the far head's edge under the mane"
+        "carry the far head's edge under a ruff of far locks",
+        "a darker back streaked into the far flank"
       ]
     },
     "technical": {
@@ -59,10 +59,10 @@
   },
   "renders": {
     "hero.png": "cad19094cb644bbd4b57bc52a58784f9ecf2e7d53dd5e244f52438e5dd799e32",
-    "sheet.png": "549849a61a93cdd0c51c7502d1cb05b71a8a9fb78f47adf650c323dd147fcfba",
+    "sheet.png": "ae0e0f975c2d10e5b306d968322b772f9c0738d65e3906614f37469ab8d4ea9a",
     "raking.png": "2f62307891e50871031fff379375ae7baf5abc30cd11906a63ddffa2988c179b",
     "raking_detail.png": "9c347d625b463b8a04ef1bf97d46447df0a3997206fb8268112bf2c76edae94b",
-    "lods.png": "29f5de6e0df48135ef3482f6754b21ebf1e6536452f4c2528a310243e0166874",
+    "lods.png": "46d1e81fa0191f635d54ace7a8c0d72f31c1b68badbd78db58ef1907d40dfd7e",
     "silhouette.png": "9bc07bfebdb7b267c624ab6bbf4784105e6f3e7227b018a9239209b54dc8d870",
     "value.png": "ef83157847eb5aa1229482f9fae17c174658cbc56ac9d644b2089c01122f9105",
     "detail.png": "6219325402313ccf32f4103c736a9ed427e04907f151b639f1963391a072f1c3"

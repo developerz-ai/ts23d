@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft_dry",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,16 +41,15 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The hundred thin, arching blades become some two dozen straps with one hard fold at LOD1, broad at the foot, and LOD2 keeps that look (lods.png). The far blades taper to a thin tip now and colour and spread hold, but the outline misses the metric with 0.48 to 0.60.",
+      "score": 6.9,
+      "reason": "Both far levels are thin, arching straws now, in the near tuft's outline, where they were straps (lods.png). The bends of one card fall in line, which shows as a chevron at LOD2, and the outline metric stays low with 0.37 to 0.40.",
       "fixes": [
-        "a painted fan of fine blades for LOD2",
-        "one more bend in the longest blades at LOD1"
+        "bend the cards at different heights"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 864 / 81 / 44 triangles, one draw.",
+      "reason": "No QA findings at 864 / 128 / 48 triangles, one draw.",
       "fixes": [
         "move triangles from the straight inner blades to the bent outer ones"
       ]
@@ -58,11 +57,11 @@
   },
   "renders": {
     "hero.png": "3057828bec99ae453553c70674486e004ed5ff9017be4a53515a77a07e695aa8",
-    "sheet.png": "843854b300c133e773d45f5312a0e77d7cad6b004bac21e7b9849cee9c9d11b0",
+    "sheet.png": "fe9fd8aa7eae2c8f985c57d50aa2dfcc4ce9453f27e44356f40c2caceb9e6113",
     "raking.png": "3a63d3477b00a3469823654d1eee65cf02d6b89fea90c8fc712d73bb59ed3248",
     "raking_detail.png": "784b1dc25646565279f048a9fcce60dca329df3dc6163e2cbfe1d1ced1d8c400",
-    "lods.png": "ece15eb250fe33e67fc1e86d95234672b909b613e53dc1db7f065c48af7f2625",
-    "silhouette.png": "c5f249e5328d579aac2112ccb7fd6eb08221b4b2bbdadd0e395106e71608c7af",
+    "lods.png": "ebeb052b5da2c2e96c4f0ced3002bd37cce9d948d24583f7f8fc859e94704f4c",
+    "silhouette.png": "110493dd117bb60a0a7521341795a3a1c228b47b57b553e51f0f1eefb173e4a4",
     "value.png": "f6b667a44fce1089e45373cfbd10a0a67e33eac7e89096700dce45ff19df5ee8",
     "detail.png": "68399315e5031faa501535d4c23ffe19b38169a00b9bc3d643395e4c9854c86d"
   },
@@ -70,15 +69,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.504
+        "iou": 0.397
       },
       {
         "view": "side",
-        "iou": 0.604
+        "iou": 0.399
       },
       {
         "view": "3/4",
-        "iou": 0.483
+        "iou": 0.373
       }
     ],
     "focal": {

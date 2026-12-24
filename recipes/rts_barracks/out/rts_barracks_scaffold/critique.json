@@ -1,7 +1,7 @@
 {
   "asset": "rts_barracks_scaffold",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -40,16 +40,16 @@
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "The stone courses of walls and towers and the rungs of the ladder go at LOD1, and the rusty piers turn grey; at LOD2 ladder, braces and rails vanish (lods.png). Poles, decks, walls, cloth, banner, steps and rim hold.",
+      "score": 7.3,
+      "reason": "Walls and towers keep their courses at LOD1 and LOD2 (lods.png). The rungs of the ladder go at LOD1 and the rusty piers turn grey; at LOD2 ladder, braces and rails vanish. Poles, decks, cloth, banner, steps and rim hold.",
       "fixes": [
-        "stone courses as lines in the vertex colours at LOD1",
-        "one far rail and the ladder as a flat strip"
+        "one far rail and the ladder as a flat strip",
+        "rust on the LOD1 piers"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 17,485 / 2,984 / 646 triangles, inside the band for a building.",
+      "reason": "No QA findings at 17,485 / 3,092 / 646 triangles, inside the band for a building.",
       "fixes": [
         "plainer wall blocks behind the scaffold"
       ]
@@ -57,10 +57,10 @@
   },
   "renders": {
     "hero.png": "1f6df7f56b6e551b88e1f9438665104b0cc993942067dc5933a32339b72d5c32",
-    "sheet.png": "f42ac69f05fa78f62560dcb8a3dc1cfd93f09a4a17368e7e2287aaf48e5b4ca4",
+    "sheet.png": "267c6d62dd54c63f6599c79e98b620699cbb1d27036d5b96463180bc07d55fdd",
     "raking.png": "9c74dd742f7d9086805b4d16817d1a724436c4d80e43ddf8cf80679705a2c7bd",
     "raking_detail.png": "98c88a648b28c44fb6824847915ff75ef87752b4c6c89bd2b0cb51584c5311e3",
-    "lods.png": "083a474966d27d5171ed8ec17acad8e59179930c72eb23a6e9f55858dc79e4ba",
+    "lods.png": "9898229dafcf933b751f485f1e7d11dedc9903ce35599c98abbac39a67d3a3d6",
     "silhouette.png": "e71811c847850e92dfc166608c7c18d70f5330068f5a642ae95a3db8a77661e8",
     "value.png": "76cceea1d493daf1ed264bf777e34bf55c59c4914f3c652c11426fffecc4525d",
     "detail.png": "66c6515063a9c17ebc004581a0396a8bd70dd4bc10efc236a7042e4b9b6fbb29"
