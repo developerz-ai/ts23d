@@ -4,8 +4,9 @@
 # FULLY AI-MAINTAINED (owner ruling 2026-11-14: "AI maintained project 100%"). For everyone,
 # members included, and for the dependency bots, the agent handles issues, pull requests,
 # releases and upkeep end to end: it triages, answers or stays silent, reviews, declines with a
-# reason, merges its own and the dependency bots' PRs on green (a person merges the rest), cuts releases when the weekly judgement says one is due, and closes what
-# has stalled on its reporter or author. The platform's hardcoded asks (security, license, CLA)
+# reason, merges its own and the dependency bots' PRs on green (a person merges the rest), cuts
+# releases when the weekly judgement says one is due, and closes what has stalled on its reporter or
+# author. The platform's hardcoded asks (security, license, CLA)
 # still reach a human; nothing in this file can remove them. docs/maintenance.md maps what decays
 # over a decade (toolchain, actions, runtimes, publishing, docs) to the lane below that catches it.
 #

@@ -1,7 +1,7 @@
 # Maintenance: how ts23d keeps itself running
 
-ts23d is fully AI-maintained (owner ruling 2026-11-14): no human is needed to triage, review, merge,
-release or keep the toolchain current. This page is the contract that makes that hold for a decade:
+ts23d is fully AI-maintained (owner ruling 2026-11-14): no human is needed to triage, review, release or
+keep the toolchain current, or to merge the bot's own and Dependabot's PRs. A person merges their own. This page is the contract that makes that hold for a decade:
 what wears out in a repo nobody touches, and which automated lane catches each thing before a user
 notices. The lanes are developerz.ai checkups configured in
 [`.dz/maintainer/maintainer.yml`](../.dz/maintainer/maintainer.yml); each runs from a brief in
