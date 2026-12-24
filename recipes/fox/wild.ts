@@ -148,6 +148,20 @@ export const FOX_WILD: Wild = {
   // The cards carry the wear: each painted from the skin under its root, clotted short in the
   // clay on the paws.
   cardWear: { mud: 0.8 },
+  // The field's clay in the fringe: a fox wades a wet meadow up to its belly.
+  clots: {
+    spots: [
+      [0.05, -1, 0.15],
+      [0.5, -1, 0.12],
+      [0.92, -1, 0.16],
+      [0.1, 1, 0.12],
+      [0.75, 1, 0.15],
+    ],
+    colour: hex('#9a866c'),
+    length: 0.036,
+    width: 0.014,
+    density: 9500,
+  },
   sheen: [0.14, 0.08, 0.05],
   // The cards back at the coat's value in the path-traced hero: the strand texture averages about
   // 0.9 of the coat (D481; the renderer's strand shading, once 0.7 of a matte surface, is fixed in

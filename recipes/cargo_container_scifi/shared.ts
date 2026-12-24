@@ -30,6 +30,8 @@ export const GLOW = hex('#5dffb0');
 /** Soft stains on the weather grids: dark rain-run grime and a rust bloom. */
 export const GRIME = hex('#1a2a2c');
 export const RUST_STAIN = hex('#6a3a22');
+/** Rust that water has carried down the film. */
+export const RUST_RUN = hex('#7a3f22');
 export const STENCIL = hex('#e4e2d8');
 /** The painted plates, on the plain hull enamel (`enamelOn`): on 2.4 m posts and panels the
  *  library's painted steel drew its chips as long black runs. */

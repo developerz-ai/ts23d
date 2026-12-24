@@ -3,6 +3,7 @@
 // coat's sheen and whether the fur cards carry the wear themselves (`cardWear`).
 
 import type { CreatureInfo, Lod, Vec3 } from '@developerz.ai/ts23d';
+import type { Clots } from './clots.ts';
 import type { FarLimbs } from './far-limbs.ts';
 import type { CoatOptions } from './wild-coat.ts';
 import type { CardKeep } from './wild-marks.ts';
@@ -23,6 +24,8 @@ export interface BasePoint {
 export interface Wild {
   /** Wear layers; a function when they are placed from the skeleton (leg heights, flank zones). */
   readonly wear: WearSpec | ((info: CreatureInfo) => WearSpec);
+  /** Mud dried into the belly fringe: glued locks and the wet fur round them (clots.ts). */
+  readonly clots?: Clots;
   /** Coat colour corrections before wear (e.g. LOD2 colour blocks the coarse mesh loses). */
   readonly base?: (info: CreatureInfo) => (q: BasePoint) => Vec3;
   /** A dense short card layer over the body (LOD0/1), merged into the kind's `fur` part. */

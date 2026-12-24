@@ -1,7 +1,6 @@
 // Boxcar wear and the brake rigging under the floor. Wear: road grime rising from the rails (dark
-// at the sill, gone by mid-height) with blotchy fade, roof soot from locomotive smoke, and rust
-// streaks as thin tapered decals below bolts, the door track and brace ends. Darken-only, so the
-// painted `body` slot never clamps. Brake gear: brake beams + shoes on every truck, cylinder
+// at the sill, gone by mid-height) with blotchy fade and roof soot from locomotive smoke. Darken-only,
+// so the painted `body` slot never clamps. (Rust runs: bleeds.ts.) Brake gear: brake beams + shoes on every truck, cylinder
 // lever and the rods that carry its pull to the trucks (the first thing a railfan checks).
 
 import {
@@ -39,45 +38,6 @@ export function ager(
     }
     return { ...m, colors };
   };
-}
-
-export interface StreakSource {
-  /** Bolt / track end on the side face; the streak runs down from here. */
-  readonly at: Vec3;
-  /** Outward side (±1 on Y). */
-  readonly s: number;
-  /** Lowest z the streak may reach (the bottom of the plate it runs down); default unbounded. */
-  readonly floor?: number;
-}
-
-/** Thin rust streaks (iron_rust slivers 4 mm proud of the face), seeded lengths and widths. */
-export function rustStreaks(rng: Rng, from: readonly StreakSource[], tint: Vec3): Mesh {
-  const out: Mesh[] = [];
-  for (const src of from) {
-    if (rng.next() < 0.35) continue;
-    // Draw first, clamp after: the seeded stream stays the same whether a floor is set or not.
-    const len = Math.min(rng.range(0.3, 1.1), src.at[2] - (src.floor ?? -Infinity));
-    const w = rng.range(0.025, 0.05);
-    const [x, y, z] = src.at;
-    // Two stacked slivers: a wide head under the bolt and a narrower drip below it.
-    out.push(
-      box({
-        size: [w, 0.004, len * 0.4],
-        at: [x, y + src.s * 0.002, z - len * 0.4],
-        color: tint,
-        strip: 'iron_rust',
-        omit: ['back', 'bottom', 'top'],
-      }),
-      box({
-        size: [w * 0.45, 0.004, len * 0.6],
-        at: [x, y + src.s * 0.002, z - len],
-        color: tint,
-        strip: 'iron_rust',
-        omit: ['back', 'bottom', 'top'],
-      }),
-    );
-  }
-  return merge(out);
 }
 
 /** Truck brake beams with shoes 3 cm off the treads (truck-local, axles at ±wb/2). */

@@ -49,7 +49,7 @@ const RED = hex('#6b5647');
 const BLUE = hex('#4a4b4e');
 const DUST = hex('#8f8577');
 const CRACK = hex('#1d1a18');
-const EJECTA = hex('#c2baab');
+const EJECTA = hex('#ddd6c8');
 /** Iron-stained rock along a vein. */
 const STAIN = hex('#6d4a30');
 const ORE_TINT = hex('#d9a659');
@@ -65,6 +65,9 @@ const mix = (a: Vec3, b: Vec3, t: number): V => [
 /** The hero camera's line of sight (az −35°, el 18°). */
 export const LENS: V = norm([0.78, -0.55, 0.31]);
 
+/** Which of the body's craters is the youngest. */
+const YOUNG = 3;
+
 /** What shadows too small for LOD2 take off the rock's light. */
 const UNLIT = 0.62;
 
@@ -72,13 +75,8 @@ function colourOf(ctx: BuildContext, b: Body): (p: Vec3, n: Vec3) => Vec3 {
   const far = ctx.lod === 2;
   const tone = valueNoise(ctx.rng.fork('tone'), { scale: 1.4, octaves: 3 });
   const rays = valueNoise(ctx.rng.fork('rays'), { scale: 0.6, octaves: 2 });
-  // The youngest impact: the mid-sized crater turned most toward the camera.
-  const fresh = b.craters
-    .slice(3)
-    .reduce<Crater | undefined>(
-      (a, c) => (!a || dot(c.n, LENS) > dot(a.n, LENS) ? c : a),
-      undefined,
-    );
+  // The youngest impact (body.ts puts it in view).
+  const fresh = b.craters[YOUNG];
   return (p, n) => {
     b.cracks.seek(p);
     const { block, next, gap } = b.cracks;
@@ -114,7 +112,7 @@ function ejecta(p: Vec3, cr: Crater, rays: (p: Vec3) => number, far: boolean): n
   const v: V = [p[0] - cr.at[0], p[1] - cr.at[1], p[2] - cr.at[2]];
   const d = len(v[0], v[1], v[2]) / cr.r;
   if (d > 4.5) return 0;
-  const blanket = 0.9 * (1 - step(0.9, 1.8, d));
+  const blanket = 0.92 * (1 - step(0.85, 1.5, d));
   if (far) return blanket;
   const t1 = norm(Math.abs(cr.n[2]) < 0.9 ? [-cr.n[1], cr.n[0], 0] : [1, 0, 0]);
   const t2: V = [
@@ -123,11 +121,10 @@ function ejecta(p: Vec3, cr: Crater, rays: (p: Vec3) => number, far: boolean): n
     cr.n[0] * t1[1] - cr.n[1] * t1[0],
   ];
   const ang = dmath.atan2(dot(v, t2), dot(v, t1));
-  const ray = dmath.pow(
-    Math.max(0, dmath.cos(6 * ang + 1.4 * dmath.sin(2 * ang) + 0.9 * rays(p))),
-    5,
-  );
-  return Math.min(0.92, blanket + 0.75 * ray * (1 - step(1.4, 4.4, d)));
+  // Seven, each thin and as long as it happened to fly: twice to four times the crater's radius.
+  const ray = Math.abs(dmath.cos(3.5 * ang + 0.5 * dmath.sin(2 * ang) + 0.3 * rays(p)));
+  const flew = 3.2 + 1.3 * dmath.sin(3 * ang + 2);
+  return Math.min(0.92, blanket + 0.9 * dmath.pow(ray, 6) * (1 - step(0.5 * flew, flew, d)));
 }
 
 /** Half-width (m) from which a vein near by shows its stained edges. */
@@ -170,6 +167,8 @@ function build(ctx: BuildContext, size: V): void {
   // Far, every plane is metres wide and shades as one.
   const broken = sharpened(raw, grown, CELL[ctx.lod]);
   const big = [...body.craters].sort((a, b) => b.r - a.r).slice(0, FAR_CRATERS);
+  const crater = body.craters[YOUNG];
+  const young = crater && { crater, color: mix([0, 0, 0], EJECTA, UNLIT) };
   const bare = weightedNormals(
     ctx.lod === 2 ? reined(rimmed(broken, big, grown, colour), body.field, body.gradient) : broken,
     {
@@ -180,7 +179,9 @@ function build(ctx: BuildContext, size: V): void {
   const rock =
     ctx.lod === 2
       ? // Each plane in its tone, but lit as one skin over the shallow edges: with every edge hard it was a gem.
-        weightedNormals(planeTones(bare, ctx.rng.fork('planes'), big, colour), { hardAngle: 20 })
+        weightedNormals(planeTones(bare, ctx.rng.fork('planes'), big, colour, young), {
+          hardAngle: 20,
+        })
       : ribbonUV(
           merge([bare, looseBoulders(ctx, body, bare, crossing)]),
           REGOLITH,

@@ -1,7 +1,7 @@
 {
   "asset": "fox",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -35,10 +35,11 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Clay on the paws and wrists and a damp belly.",
+      "score": 6.9,
+      "reason": "Pale clay has glued the belly fringe and the long hair behind the elbows, clear against red and black (hero.png), and the paws are caked. Back and brush are as if brushed.",
       "fixes": [
-        "mud up one flank, a burr in the brush"
+        "mud up one flank",
+        "a burr in the brush"
       ]
     },
     "lod": {
@@ -51,57 +52,57 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 101,084 / 26,434 / 3,822 triangles, with 40k near triangles free.",
+      "reason": "No QA findings at 103,628 / 26,674 / 3,822 triangles, with 40k near triangles free.",
       "fixes": [
         "use them on ears, legs and shoulder"
       ]
     }
   },
   "renders": {
-    "hero.png": "cad19094cb644bbd4b57bc52a58784f9ecf2e7d53dd5e244f52438e5dd799e32",
-    "sheet.png": "ae0e0f975c2d10e5b306d968322b772f9c0738d65e3906614f37469ab8d4ea9a",
-    "raking.png": "2f62307891e50871031fff379375ae7baf5abc30cd11906a63ddffa2988c179b",
-    "raking_detail.png": "9c347d625b463b8a04ef1bf97d46447df0a3997206fb8268112bf2c76edae94b",
-    "lods.png": "46d1e81fa0191f635d54ace7a8c0d72f31c1b68badbd78db58ef1907d40dfd7e",
-    "silhouette.png": "9bc07bfebdb7b267c624ab6bbf4784105e6f3e7227b018a9239209b54dc8d870",
-    "value.png": "ef83157847eb5aa1229482f9fae17c174658cbc56ac9d644b2089c01122f9105",
-    "detail.png": "6219325402313ccf32f4103c736a9ed427e04907f151b639f1963391a072f1c3"
+    "hero.png": "c88208b8f9535b81fac1c52e94e27954a48bd7748b268af40651168887b99859",
+    "sheet.png": "6e2f8d81e21e66419a672f156f26714f255121e8238c98690812bad36916785b",
+    "raking.png": "21be0b01bad38af1b56a81f69d191290fe348741d9a019aca75883ccdb61744d",
+    "raking_detail.png": "315cd640a5d784977baf36ce0f79d699eefa32d17e3809dae19bcf20347d1c9d",
+    "lods.png": "0fc8fb77e951004ec66087aee01a1251eaa24e33c6e56b4944f5606b7cd77461",
+    "silhouette.png": "c076695df94614e1993eb55fe6170eb896cf8aeedbb6bb72263833da622cf91e",
+    "value.png": "72d051b9774e8ee951a0f138641e4914a0a76aa5f1e9a604009cb62356d0a3c4",
+    "detail.png": "feeee694b587d414f5b78cf5896b3593e6c7e3a8c1e6b4fe016662c222a4ef21"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.894
+        "iou": 0.892
       },
       {
         "view": "side",
-        "iou": 0.896
+        "iou": 0.895
       },
       {
         "view": "3/4",
-        "iou": 0.913
+        "iou": 0.912
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        219,
-        187
+        220,
+        188
       ],
-      "focalShare": 0.05,
-      "focalArea": 0.132,
+      "focalShare": 0.036,
+      "focalArea": 0.131,
       "top": [
         {
           "part": "fur",
-          "share": 0.937
+          "share": 0.956
         },
         {
           "part": "head_fur",
-          "share": 0.037
+          "share": 0.025
         },
         {
           "part": "head",
-          "share": 0.013
+          "share": 0.011
         }
       ],
       "declared": [
@@ -109,24 +110,24 @@
       ]
     },
     "rest": {
-      "share": 0.018,
-      "spread": 0.26,
+      "share": 0.017,
+      "spread": 0.259,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.182,
+      "rise": 0.178,
       "bands": [
-        0.25,
-        0.285,
-        0.359,
+        0.247,
+        0.296,
+        0.356,
         0.371,
-        0.389
+        0.388
       ]
     },
     "shape": {
-      "acuteShare": 0.292,
-      "straightShare": 0.461,
-      "taper": -0.55,
+      "acuteShare": 0.266,
+      "straightShare": 0.459,
+      "taper": -0.548,
       "shape": "friendly",
       "declared": "friendly"
     }

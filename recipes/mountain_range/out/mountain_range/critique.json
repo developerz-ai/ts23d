@@ -33,10 +33,10 @@
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Gullies feed side valleys, snow keeps to hollows and gravel lies in the river's bends; scree below the cliffs is hard to find.",
+      "score": 7,
+      "reason": "Pale scree fans open at the mouths of the gullies and hold the trees off, beside gravel in the river's bends and snow in the hollows (hero.png). From afar the smaller ones melt into the pale rock.",
       "fixes": [
-        "paler scree cones under the gullies"
+        "a darker, wetter gully line down each fan"
       ]
     },
     "lod": {
@@ -49,21 +49,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 136,384 / 38,271 / 3,922 triangles for a 2 km tile.",
+      "reason": "No QA findings at 136,384 / 38,271 / 3,960 triangles for a 2 km tile.",
       "fixes": [
         "a few far triangles for the woods in the side gullies"
       ]
     }
   },
   "renders": {
-    "hero.png": "8988fc23d8a3ecf04214eadb5f5179a30bfbe4cb9506995bdd04dcb08d0d554a",
-    "sheet.png": "f7f1169c4dceb479bc626e6d05f914647fe86af3568a569c8d17332daf2f9866",
-    "raking.png": "23829dc7b9c1502308d9e2faec3892d51f6e33a0a23bf6cec88a880b05ef4fb8",
-    "raking_detail.png": "cb91c5ed39c6aacac87a90e7c50723a91a7ab591a98b7f1bba0610b31e1561fc",
-    "lods.png": "df2e5c601e405d388926f57331f66b8f2bcf0bac971107ff46a65ea5aecde994",
+    "hero.png": "c79c28406529bac459a0b64bd0193de1c2252f74e16fc79f90b48ebbc6a6becb",
+    "sheet.png": "308f0fa1352756347df85fca21891a241544a61e5308a636147983f6c7d44524",
+    "raking.png": "f74841408d649b09b19117c1a62a2bea24904557bcde29b590bdcaa8717b41af",
+    "raking_detail.png": "b32b6066c5e28b0e9e09b7fa524acc702517f0a2b2e90035a304c149d1c23487",
+    "lods.png": "349f6fba36090952c56e01557e152b1ea8e80b2193b7adddfea732958da0f592",
     "silhouette.png": "089be5bc30775ae411afb0c0be20612acc93515e23b0383bc72808efc03c1a20",
-    "value.png": "9a6d1580a467c271cce76aa230d4bce1df20f74fb02aabb59c049ec3951e116f",
-    "detail.png": "34bf51f2def8bedb3b56a918e20a2cf7fff8d469efd12701baec1960a2b1326a"
+    "value.png": "f78a1d08ec693b3bfccf8b23d899b47f8425ef12fcb928282337cc88f2861920",
+    "detail.png": "20297e4a0a6130faea02bfeab2fd1022c3c939216aab806d4bbca3171eac9dd6"
   },
   "metrics": {
     "silhouette": [
@@ -83,35 +83,35 @@
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        549,
-        183
+        540,
+        182
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.862
+          "share": 0.832
         },
         {
           "part": "forest",
-          "share": 0.137
+          "share": 0.164
         },
         {
           "part": "river",
-          "share": 0.001
+          "share": 0.004
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.303,
-      "spread": 0.809,
+      "share": 0.302,
+      "spread": 0.81,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.07,
-      "straightShare": 0.678,
+      "straightShare": 0.677,
       "taper": 0.685,
       "shape": "stable"
     }

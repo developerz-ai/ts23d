@@ -34,8 +34,8 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "The scarf is bleached on top and grimy at the neck, the sacking dirty toward the foot, the hide rubbed at its edges; the skin has no dirt at all.",
+      "score": 6.3,
+      "reason": "The vest has a tear closed with twine beside its raw, whipped edges, the scarf is bleached on top and grimy at the neck, the sacking dirty toward the foot. The skin has no dirt at all.",
       "fixes": [
         "grime in the creases of the neck",
         "mud on the scarf's tails"
@@ -50,21 +50,21 @@
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 57,636 / 13,408 / 3,252 triangles, 5 draws. LOD1 uses less than a quarter of LOD0.",
+      "reason": "No QA findings at 57,722 / 13,424 / 3,252 triangles, 5 draws. LOD1 uses less than a quarter of LOD0.",
       "fixes": [
         "spend 1k at LOD1 on the ears"
       ]
     }
   },
   "renders": {
-    "hero.png": "183cfcd044a2a7661238f634d8ba37e655b176606e9cd80610e4e473575dd2f9",
-    "sheet.png": "9ab163d66e1d197aaedff271f0753b24d0182ef75176831975d0a9601101034d",
-    "raking.png": "b84dbfd1fde4e439342b14e7384869c70e6e06354d94d6a19e3ffc6a5448721b",
+    "hero.png": "2b0563d6432c7d922799410eb37c71e8affac5fb7a0195aec060f68ae1d54266",
+    "sheet.png": "5836234659c6998d3b5b0d9df6e7d73a6ce287a16a1faf73633aca98ec937849",
+    "raking.png": "03af493913cbbaa125e5c80acaeea81f1d0723155e5ff95885dc5d0fbd62f087",
     "raking_detail.png": "1c6bba70cef3b9914c6ed8c4e6afeeeadc6b0e5f5d790b3921d5935985f945c3",
-    "lods.png": "810f63071646fac266728e47d7c16ea58053ac7ea39442feba420163d5233618",
+    "lods.png": "4fd160d6878663242a63be2614d21f7dc6b92a469de1b367bdd09323612fbdf9",
     "silhouette.png": "7a5bfcc53e1dc6441558b22bd91d8cc558311feca3aba8bbba2361bfe8b16968",
-    "value.png": "3d6226363bb547abdec5f23e6d277562e579d54f031cc1df3c88dbe6d563879f",
-    "detail.png": "42c3aa52374435a41cbe3131a6c321381acfdd54028185da9498c624b6ec01db"
+    "value.png": "1d4cba9d9eb1dce8ab090dd078820fdb09c0ee324e5acd5611d808f576fc35b8",
+    "detail.png": "ee63f9d17ce73e133333797002fb36134ee0313276fa4c9c8a5b623a853871d7"
   },
   "metrics": {
     "silhouette": [
@@ -113,7 +113,7 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.364,
+      "rise": 0.363,
       "bands": [
         0.258,
         0.331,

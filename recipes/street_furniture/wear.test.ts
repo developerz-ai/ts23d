@@ -2,7 +2,7 @@
 // off ran down the whole shaft of the lamp.
 
 import { expect, it } from 'bun:test';
-import type { Vec3 } from '@developerz.ai/ts23d';
+import { dmath, type Vec3 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { HYDRANT } from './hydrant.ts';
 import { IN } from './inches.ts';
@@ -48,4 +48,17 @@ it('the wrench bares the cap nuts of the hydrant, and nobody touches the caps be
     (p) => p[0] > 5 * IN && p[0] < 6.4 * IN && p[2] > HYDRANT.outletZ + 0.05,
   );
   expect(mean(top, 0)).toBeLessThan(mean(nuts, 0) / 2);
+});
+
+it('the lamp rusts on its weather side, not as a band all round (D1436)', () => {
+  // The reddest a ring gets on the side the rain comes from, against the lee.
+  const side = (lee: boolean): number =>
+    mean(
+      coloursOf(street_lamp, 'post', (p) => {
+        const toRain = p[0] * dmath.cos(0.9) - p[1] * dmath.sin(0.9);
+        return p[2] > 37 * IN && p[2] < 39.2 * IN && (lee ? toRain < -0.03 : toRain > 0.03);
+      }),
+      0,
+    );
+  expect(side(false)).toBeGreaterThan(1.8 * side(true));
 });

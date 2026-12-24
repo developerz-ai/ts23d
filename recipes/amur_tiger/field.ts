@@ -25,6 +25,7 @@ import {
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { type Clots, clotLayer, clotSpots } from '../_lib/creature/clots.ts';
 import { recolour } from '../_lib/creature/wild.ts';
 import { fitted } from '../_lib/creature/wild-coat.ts';
 import { legHair } from '../_lib/creature/wild-legs.ts';
@@ -57,6 +58,22 @@ defineMaterial(CREATURE_MATERIALS.fur_clumps);
 export const HAIR = { shell: 0.0002, density: 1300, collider: 'none' } as const;
 
 const sh = SK.fore.shoulder;
+
+const FRINGE = { height: 1, elbow: SK.fore.elbow[0], stifle: SK.hind.knee[0] };
+/** Brown river mud in the pale fringe of the belly, more of it on the right. */
+const CLOTS: Clots = {
+  spots: [
+    [0.05, -1, 0.13],
+    [0.5, -1, 0.1],
+    [0.88, -1, 0.13],
+    [0.15, 1, 0.1],
+    [0.75, 1, 0.12],
+  ],
+  colour: [0.32, 0.2, 0.105],
+  length: 0.05,
+  width: 0.024,
+  density: 1500,
+};
 
 const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 /** The brown skin that shows through a healed rake: a hue, laid on at the lightness of the coat there. */
@@ -192,7 +209,8 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'undercoat',
-      density: (p) => (lod === 0 ? 6200 : 230) * paw(p),
+      // (A twentieth fewer on the trunk, where `leg` is 1: what the mud in the fringe costs.)
+      density: (p) => (lod === 0 ? 6200 - 330 * leg(p) : 230) * paw(p),
       length: (p) => 0.012 + 0.006 * smooth(0.05, 0.13, p[2]) + 0.015 * leg(p),
       // Narrow and many: half as many of twice the width were paper triangles on a smooth hide.
       width: lod === 0 ? 0.0078 : 0.0145,
@@ -237,6 +255,8 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   ];
   const flow = hairFlow(body, LIE);
   const cut = layers.flatMap((z) => fitted(z, wide));
+  const clots = clotLayer(lod, clotSpots(body, FRINGE, CLOTS), CLOTS);
+  if (clots) cut.push(clots);
   const cards = groom(body, flow, cut, rng, BOX);
   return cards && cardWear(cards, { keep });
 }

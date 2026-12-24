@@ -7,6 +7,7 @@ import { dmath, hex, type Mesh, MeshBuilder, stripRect } from '@developerz.ai/ts
 import { LINEN, WOOL } from '../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../_lib/bust/drape/cloth.ts';
 import type { Form } from '../_lib/bust/drape/form.ts';
+import { marked, mended } from '../_lib/bust/drape/mend.ts';
 import {
   type Chart,
   calm,
@@ -33,6 +34,9 @@ export const DYED = {
   thread: hex('#b09468'),
   brass: hex('#b8923c'),
 };
+
+/** Wet earth on the cloak's foot. */
+const MUD: V = [0.05, 0.034, 0.022];
 
 /** The pin on the right shoulder, and the cloak's two edges falling apart from it. */
 const PIN: Chart = [deg(-56), 0.235];
@@ -173,15 +177,22 @@ export const demoOutfit = (above: (p: V) => number): Outfit => ({
         (a) => cloakTop(a) + 0.02,
         0.08,
       ),
-      color: dyed(t, 'cloak', {
-        color: DYED.cloak,
-        dust: 0.14,
-        edge: 0.25,
-        soil: 0.4,
-        mud: 0.7,
-        sun: 0.4,
-        relief: 0.0055 * s,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-34), 0.93], r: 0.03, color: MUD, by: 0.7 },
+          { at: [deg(8), 0.96], r: 0.036, color: MUD, by: 0.7 },
+        ],
+        dyed(t, 'cloak', {
+          color: DYED.cloak,
+          dust: 0.14,
+          edge: 0.25,
+          soil: 0.4,
+          mud: 0.7,
+          sun: 0.4,
+          relief: 0.0055 * s,
+        }),
+      ),
       size: t.pick([
         [112, 27],
         [56, 14],
@@ -193,6 +204,22 @@ export const demoOutfit = (above: (p: V) => number): Outfit => ({
       { mesh: shoulders(form, (a) => collar(a) + 0.005, t.pick([32, 24, 8])), strip: LINEN },
       { mesh: clothPatch(form, tunic), strip: WOOL },
       { mesh: clothPatch(form, cloak), strip: WOOL },
+      ...mended(
+        t,
+        form,
+        cloak,
+        {
+          path: [
+            [deg(-14), 0.48],
+            [deg(-6), 0.57],
+            [deg(4), 0.62],
+          ],
+          slit: mul(DYED.cloak, 0.12),
+          thread: DYED.thread,
+          every: 0.008,
+        },
+        WOOL,
+      ),
     ];
     const onCloak = faceOf(form, cloak);
     // The brooch: a domed disc in a beaded rim, over the place where the two edges meet.

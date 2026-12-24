@@ -1,7 +1,7 @@
 {
   "asset": "wolf",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 7,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -34,10 +34,11 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Mud on the paws and a matted haunch, both quiet at hero distance.",
+      "score": 6.8,
+      "reason": "Thaw mud hangs in the belly fringe in glued, pointed locks, wet at the root and pale at the tip, and breaks the outline from hero distance (hero.png). Paws and right flank are muddy too. The locks are alike in length, and ears and muzzle are untouched.",
       "fixes": [
-        "mud clotted in the belly fringe, a notch in one ear"
+        "a notch in one ear",
+        "two or three much longer clots among the short ones"
       ]
     },
     "lod": {
@@ -50,57 +51,57 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 137,176 / 28,342 / 3,809 triangles.",
+      "reason": "No QA findings at 139,032 / 28,530 / 3,809 triangles.",
       "fixes": [
         "LOD1 is close to its ceiling: move cards from the flank to the legs"
       ]
     }
   },
   "renders": {
-    "hero.png": "d9e60465db6c74957e70ff2c785fbccb7ab57c91ad18d9b81ad4c7c0896cb5fe",
-    "sheet.png": "fe384ed9194a58262e6f5bfda9f5db416ad5c6bdf811d9c9a76db1b758de0742",
-    "raking.png": "25038cbf1d4fe7045ade19ed31fb36b3a80e69c1e05da7d170fdbb040caf2769",
-    "raking_detail.png": "2ef5ea41611c4bb07e4b2eca801125d3fa5fabb7cb134724a951223a63383890",
-    "lods.png": "3e5f4c54d5b4fd607dffb9b47b08abe34243e7d211b248301cbc2339cf63eac6",
-    "silhouette.png": "ff48126021f57aec60ce5d13660f3949cb97141c57141999646975462d80b62d",
-    "value.png": "50d54131274da6f586c46f966843dd8e8466c7c490d40815f3be9e89801fe0a4",
-    "detail.png": "9d8972f258ea27dd1ae58d183364030e3bb486b8053215386f841122f58f1071"
+    "hero.png": "2fc674cdfb9f48d790a0d248618f191c0eeed32a5f42215dd979a7eb776ef0e2",
+    "sheet.png": "575fcea6aa7928ec62bb814d496f15fa2a3865a1518f64332182c789608b16f7",
+    "raking.png": "c53b757a93a021082778b06dc2db954e32aa1ee11690cec08fc4423890915e10",
+    "raking_detail.png": "f02dc890919bde9ef1b7c83076ff70db22b8f0766d5fb6963842ce6a5ff9130e",
+    "lods.png": "260f66e453799ba5f57b62b15677e6818acce012f75827ccc7d236049dc7d14f",
+    "silhouette.png": "f0f31022c8a1fc6a6d8889fd45584e93acf98d3feb5d17b425f19b955f587581",
+    "value.png": "879a63a2e14f84b3af700d8f44590d089da828150296627ad8014bee96409b14",
+    "detail.png": "c77904c87808a57921df759d6d7de462098b4b23290789fa63adbf1a0f9b5e2b"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.902
+        "iou": 0.899
       },
       {
         "view": "side",
-        "iou": 0.944
+        "iou": 0.939
       },
       {
         "view": "3/4",
-        "iou": 0.944
+        "iou": 0.939
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        461,
-        233
+        335,
+        224
       ],
-      "focalShare": 0.041,
-      "focalArea": 0.131,
+      "focalShare": 0.031,
+      "focalArea": 0.13,
       "top": [
         {
           "part": "fur",
-          "share": 0.926
+          "share": 0.948
         },
         {
           "part": "head_fur",
-          "share": 0.038
+          "share": 0.029
         },
         {
           "part": "body",
-          "share": 0.027
+          "share": 0.017
         }
       ],
       "declared": [
@@ -109,22 +110,22 @@
     },
     "rest": {
       "share": 0.004,
-      "spread": 0.173,
+      "spread": 0.171,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.126,
+      "rise": 0.121,
       "bands": [
         0.284,
-        0.343,
-        0.369,
-        0.366,
+        0.352,
+        0.362,
+        0.365,
         0.399
       ]
     },
     "shape": {
-      "acuteShare": 0.181,
-      "straightShare": 0.478,
+      "acuteShare": 0.178,
+      "straightShare": 0.482,
       "taper": -0.622,
       "shape": "friendly",
       "declared": "friendly"

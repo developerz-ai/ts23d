@@ -39,6 +39,10 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - The ten heads: wool and linen are cloth and not corduroy, clothes are worn where they would be (bleached shoulders, sweat at the neck, mud at the foot), and strands show under the locks where a brown plate was. From afar they keep their upper lids, ears, brows and beards, their hair lies flat, and no garment shows through the one over it. Their metal is worn: dirt in the grooves of a brooch, tarnish, rust on iron.
 - Far wolves, foxes and bears wear a coat of locks where they were smooth and streaked.
 - Far grass keeps its thin blades and seed heads, far ferns their dry frond and brown crown, far dogwoods a round, leafy top.
+- Wear that happened somewhere, on twenty-five recipes: thaw mud glues the belly fringe of wolf, fox, bear and tiger; nine busts wear sewn tears, scorches and stains; each asteroid shows its youngest crater, each mountain range scree fans under its gullies; rust runs on boxcars, container and signal bridge fade into the paint, and the street lamp rusts on its weather side.
+- `bun test <file>` gives a test the time the gate gives it (120 s, not 5 s).
+- Gallery: all 39 assets with an animation move as soon as they appear, unless your system asks for reduced motion: walkers walk, the dragon beats its wings, the chest opens and shuts. The controls sit right under the picture.
+- `bluefin_tuna`: the second dorsal, the anal fin and the finlets sit in the body along their whole root.
 - The RTS barracks, in all nine states, keep their stone blocks, corner stones and soot at every LOD.
 - Wolf, fox and bear have hair in their ears, and eyes with colour in them instead of grey beads.
 - Far off, Tiger, Jupiter and dropship keep their wheels, camouflage, rods, domes and glass; Jupiter's tyres are smooth steel at every LOD.

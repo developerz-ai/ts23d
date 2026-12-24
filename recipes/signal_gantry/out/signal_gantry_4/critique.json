@@ -1,7 +1,7 @@
 {
   "asset": "signal_gantry_4",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -34,10 +34,9 @@
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Brown rust runs along some bars and the feet, seen only in the close-up. In the hero the bridge looks freshly painted.",
+      "score": 7.3,
+      "reason": "Rust creeps along the lacing from its rivets, stronger on some bars than on others, so the bridge looks its age in side light (raking_detail.png) and up close. In the hero, against the light, it is still nearly black.",
       "fixes": [
-        "wider rust under the nodes",
         "pale streaks and dust on the top chord"
       ]
     },
@@ -50,21 +49,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings; 12,308 / 5,736 / 1,398 triangles, but ten draws for one bridge.",
+      "reason": "No QA findings; 12,412 / 5,736 / 1,398 triangles, but ten draws for one bridge.",
       "fixes": [
         "one glow part for all eight lamps"
       ]
     }
   },
   "renders": {
-    "hero.png": "d3fe0b7810cd0d7ac4c5f7ebdcd1a3971ec01bcbe6d2ddad1d8e1baefcf3a35a",
-    "sheet.png": "b4a7f88820fba03f9423ecb230235f1e92d2be4bac9d34e5f765e605053a60c9",
-    "raking.png": "7d40a5d4a001961facc94cfb57aeacf4cd7414cdc553a1bab4cce75cbd333bae",
-    "raking_detail.png": "1f0720942239dd57e782e0e7c5bbbdc968a2dd6bce5975a0cd968191b44dae45",
-    "lods.png": "c43fbce71a88354caecae4af9c72dad7fce67514f6e01f55bac19ff5704b03a0",
+    "hero.png": "5f9c930c81847a77b9cd138eec41a3982849e2e21c9c8c44ecc56ce944558814",
+    "sheet.png": "fc25ae8b6fd8a4664635fd2ceff07ca16c76a8f15e75f072c9ea5f6744543dae",
+    "raking.png": "18dfdd32d6be9711640e0b79bf83492936f430298247f318db73e7479c0d593e",
+    "raking_detail.png": "d568e9981532f9a8e737870520c6cb7def56814a0dfeea8a396ea1b8f866522d",
+    "lods.png": "d97cf8222d9a773469cb61abd74aa0cd14e7d98427ece36a2635f6e36ef15029",
     "silhouette.png": "321c2b6bb1662bddb1d901b2384d93f72496917608b232175003a4eccd328830",
-    "value.png": "ab58065001d3a2f7cc82569a4fcf3b3a8d2c6f42ed32071f3367d547c8e684de",
-    "detail.png": "2444b369aecfc96ad703c829559f5fd0d859dfa8849d31c08a0817bae78a0b20"
+    "value.png": "1da6000c5eff4a05b347a707fcb379c6f2206e3c0404696cb1760ecdf5748787",
+    "detail.png": "36642cf4b3e30a5d1f737a034a4fafadeb308a9d54fb2d1846a4fb153f27b560"
   },
   "metrics": {
     "silhouette": [
@@ -74,7 +73,7 @@
       },
       {
         "view": "side",
-        "iou": 0.789
+        "iou": 0.782
       },
       {
         "view": "3/4",
@@ -92,15 +91,15 @@
       "top": [
         {
           "part": "post_r",
-          "share": 0.404
+          "share": 0.392
         },
         {
           "part": "ladder",
-          "share": 0.39
+          "share": 0.388
         },
         {
           "part": "rods_3",
-          "share": 0.063
+          "share": 0.066
         }
       ],
       "declared": []
@@ -113,7 +112,7 @@
     "shape": {
       "acuteShare": 0.447,
       "straightShare": 0.824,
-      "taper": 0.007,
+      "taper": 0.006,
       "shape": "stable"
     }
   }

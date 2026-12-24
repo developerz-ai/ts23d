@@ -64,7 +64,7 @@ under the clothes, no cut face, folds that fall, real thread, far colours) and
 |---|---|---|
 | tunic | `bust_silk` | moss-green silk, a gold-worked band at the neckline (at every LOD) |
 | cloak | `bust_wool` | a darker cloak under the capelet, falling in pipe folds to the socle |
-| capelet | `bust_wool` | slate-blue wool, its hem cut in nine shallow points, corded in gold round the neck, down both fronts and along the points; the turned hem sewn down with a running stitch (LOD0) |
+| capelet | `bust_wool` | slate-blue wool, its hem cut in nine shallow points, corded in gold round the neck, down both fronts and along the points, dried mud on those that drag; the turned hem sewn down with a running stitch (LOD0) |
 | clasp | `chrome` | a silver leaf with two smaller ones and a green stone |
 
 ## LODs and budget

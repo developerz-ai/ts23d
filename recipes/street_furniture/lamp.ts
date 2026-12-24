@@ -172,11 +172,20 @@ const POST_WEAR: WearOptions = {
   rustTop: 0.3,
   // Shoes and mowers take the paint off the base's band; rain leaves the joints of the castings.
   bare: (p) => (dmath.hypot(p[0], p[1]) > rim && p[2] > 0.2 * IN ? 0.8 : 0),
-  stain: (p) => JOINTS.reduce((most, z) => Math.max(most, below(p[2], z, 0.05)), 0) * 0.7,
+  stain: (p) => JOINTS.reduce((most, z) => Math.max(most, below(p[2], z, 0.07)), 0) * weathered(p),
+};
+/** How much of the rain a side gets: it comes from the front right, as the wind does, and leaves the lee
+ *  nearly dry. (Rust as strong all round was a painted band.) */
+const weathered = (p: Vec3): number => {
+  const off = dmath.atan2(p[1], p[0]) + 0.9;
+  return 0.08 + 0.92 * dmath.pow(0.5 + 0.5 * dmath.cos(off), 1.6);
 };
 /** Water leaves the lantern where the cup stands on the cap plate. */
 const cup = CAP * IN + 0.09;
-const LANTERN_WEAR: WearOptions = { dust: 0.24, stain: (p) => 0.8 * below(p[2], cup, 0.09) };
+const LANTERN_WEAR: WearOptions = {
+  dust: 0.24,
+  stain: (p) => weathered(p) * below(p[2], cup, 0.09),
+};
 
 export function lamp(ctx: BuildContext): void {
   const lod = ctx.lod;

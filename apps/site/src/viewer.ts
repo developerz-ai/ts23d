@@ -1,5 +1,5 @@
 // The viewer: a compiled asset in one of two modes. Studio (default) is a product shot (category
-// look; AO + MSAA on the high tier): orbit, a slow turntable, any baked clip on Play, a skinned
+// look; AO + MSAA on the high tier): orbit, a slow turntable, any baked clip, a skinned
 // asset's skeleton. Scene runs a looping scenario on a diorama picked from the named parts; a water
 // asset swims with no diorama or floor. Playback rules: autoplay.ts. Heavy assets open at LOD1 with
 // a LOD0 button; the worker compiles meanwhile and the page never waits for it or for the GPU.
@@ -78,7 +78,7 @@ export class Viewer {
       this.playing = true;
       syncUi(this.ui, this.lod, this.mode, this.playing);
     };
-    const fit = (box: Box3): void => this.stage.frame(box, this.controls.target);
+    const fit = (b: Box3, skin: boolean): void => this.stage.frame(b, this.controls.target, skin);
     this.motion = new Motion(this.ui, this.stage.scene, pick, fit);
     this.ui.lod0.addEventListener('click', () => {
       if (this.asset) void this.show(this.asset, 0, false);
@@ -220,8 +220,8 @@ export class Viewer {
       (e.when ?? 'always') === 'moving' ? (scenario ? scenario.moving() : 1) : 1,
     );
     const { mode, playing } = this;
-    const swims = water && this.motion.has;
-    this.playing = playingOnArrival({ fresh, mode, playing, swims, reduced: reducedMotion() });
+    const moves = this.motion.has;
+    this.playing = playingOnArrival({ fresh, mode, playing, moves, reduced: reducedMotion() });
     if (fresh) this.onSize?.(new Box3().setFromObject(loaded.scene).getSize(new Vector3()));
     this.onModel?.(scenic ? null : loaded.scene);
     syncUi(this.ui, lod, this.mode, this.playing);

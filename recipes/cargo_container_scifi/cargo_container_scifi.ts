@@ -27,7 +27,7 @@ import {
   valueNoise,
   weather as weatherPass,
 } from '@developerz.ai/ts23d';
-import { rustStreaks, type StreakSource } from '../_lib/finish/aging.ts';
+import { type Bleed, bleeding } from '../_lib/finish/bleeds.ts';
 import { reproject, restrip, tessellate, weatherer } from '../_lib/finish/finish.ts';
 import { mix, shade, smooth } from '../_lib/finish/wear.ts';
 import { enamelOn, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
@@ -66,6 +66,7 @@ import {
   quad,
   RECESS,
   RULES,
+  RUST_RUN,
   RUST_STAIN,
   SHELL,
   SHELL_DARK,
@@ -217,6 +218,7 @@ export const cargo_container_scifi = defineAsset({
     const lod = ctx.lod;
     const bv = ctx.pick([0.012, 0.006, 0]);
     const statics: [string, Mesh][] = [];
+    const runs: Bleed[] = [];
     const weather = weatherer(ctx.rng.fork('weather'));
     const soft = valueNoise(ctx.rng.fork('stain'), { scale: 0.45, octaves: 2 });
     /**
@@ -451,25 +453,26 @@ export const cargo_container_scifi = defineAsset({
     }
     // Rust bleeding from vents, bolts and the bottom rail; scuffed, dusty, dirty from the ground.
     if (lod === 0) {
-      const src: StreakSource[] = [];
+      const drawn = ctx.rng.fork('rust');
       const span = L - 2 * CL;
       const bay = span / 6;
       for (const sy of [-1, 1])
         for (let i = 0; i < 6; i++) {
           const cx = -span / 2 + (i + 0.5) * bay;
-          // From the panel bolts (±(bay/2 − 0.15)) and between them, on the upper bay panel's
-          // face (y + 0.03), 2 mm into it, ending on that panel (its foot is z 1.3).
-          // The lettered bay (i 0) keeps the two at its edges: a run through the owner code
-          // garbled it.
+          // From the panel bolts (±(bay/2 − 0.15)), and on every other panel from under its vents, on the
+          // upper bay panel's face (y + 0.03), ending on that panel (its foot is z 1.3).
           const edge = bay / 2 - 0.15;
-          for (const dx of i === 0 ? [-edge, edge] : [-edge, -0.15, 0.12, edge])
-            src.push({
-              at: [cx + dx, sy * (HW - RECESS + 0.048), i % 2 ? 1.48 : 2.2],
-              s: sy,
-              floor: 1.32,
+          for (const dx of i % 2 ? [-edge, -0.15, 0.12, edge] : [-edge, edge]) {
+            if (drawn.next() < 0.3) continue;
+            const top = i % 2 ? 1.48 : 2.2;
+            runs.push({
+              at: [cx + dx, sy * (HW - RECESS + 0.05), top],
+              out: [0, sy, 0],
+              width: drawn.range(0.07, 0.15),
+              long: Math.min(drawn.range(0.3, 0.9), top - 1.32),
             });
+          }
         }
-      shell.push(rustStreaks(ctx.rng.fork('rust'), src, hex('#c79a7e')));
     }
     statics.push(['body', merge(shell)]);
 
@@ -708,8 +711,13 @@ export const cargo_container_scifi = defineAsset({
 
     const occ = merge(statics.map(([, m]) => m));
     const done = new Map<string, Mesh>();
+    const wet = ctx.rng.fork('runs');
     for (const [name, mesh] of statics) {
-      const m = material(mesh);
+      const film = material(mesh);
+      // Runs are cut out of the wall once it has its film. (Before, their tinted middles matched none of the
+      // colours `material` goes by and stayed on another strip than their rims.)
+      const m =
+        name === 'body' ? merge([film, bleeding(film, runs, RUST_RUN, wet, { deep: 0.01 })]) : film;
       done.set(
         name,
         dusty(lod === 0 ? bakeAo(m, { samples: 16, radius: 0.6, strength: 0.5 }, occ) : m),

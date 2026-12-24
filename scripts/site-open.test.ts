@@ -6,7 +6,7 @@ import { recipeFolders } from './lib/files.ts';
 import { PAGES, verdict } from './site-open.ts';
 import { Cdp, chrome, chromeBin, freePort } from './site-shots-cdp.ts';
 
-const seen = (live: boolean, ...said: string[]) => ({ live, sheet: true, said });
+const seen = (live: boolean, ...said: string[]) => ({ live, sheet: true, moves: true, said });
 
 it('a page that says why it shows nothing has failed, with those words', () => {
   const why = 'dragon_hybrid failed to compile: Buffer is not defined';
@@ -26,8 +26,16 @@ it('a page at work is not done, whatever a recipe prints or a driver warns of', 
 });
 
 it('D1310: a model without its texture is not what a visitor should see', () => {
-  expect(verdict({ live: true, sheet: false, said: [] }, [])).toMatch(/without its texture/);
-  expect(verdict({ live: false, sheet: false, said: [] }, [])).toBeUndefined();
+  expect(verdict({ live: true, sheet: false, moves: true, said: [] }, [])).toMatch(
+    /without its texture/,
+  );
+  expect(verdict({ live: false, sheet: false, moves: true, said: [] }, [])).toBeUndefined();
+});
+
+it('D1438: an asset with a clip that stands still passes for one without', () => {
+  const still = { sheet: true, moves: false, said: [] };
+  expect(verdict({ live: true, ...still }, [])).toMatch(/stands still/);
+  expect(verdict({ live: false, ...still }, [])).toBeUndefined();
 });
 
 it('every page it opens belongs to a recipe that exists', async () => {

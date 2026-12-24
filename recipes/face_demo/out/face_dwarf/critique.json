@@ -1,7 +1,7 @@
 {
   "asset": "face_dwarf",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -32,10 +32,10 @@
       ]
     },
     "wear": {
-      "score": 5.7,
-      "reason": "The gambeson is dirty toward its foot with smudges of soot on the breast, the studs are tarnished and the yoke is worn at the neck. On the dark yoke the soot hardly shows, and there is no scorch.",
+      "score": 6.3,
+      "reason": "Sparks have burnt black spots into the red wool and pale ones with a dark rim into the yoke, over soot and tarnished studs. The two on the yoke are small and half under the beard.",
       "fixes": [
-        "scorch marks on the yoke, paler than the leather"
+        "one bigger burn on the shoulder, clear of beard and strap"
       ]
     },
     "lod": {
@@ -54,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "4a037d4dedb2afc2623497647590350aaac076c3def4f4f2079139e9bb1fe8bc",
-    "sheet.png": "f825cfd4e8bbd14671753535e000e533c3ea442d2dc7f466dcd995754acb9f65",
-    "raking.png": "31dd4c4cd04052b26184ea1bc8b36dac35515812a1a261f51ff87d3c0756cbe2",
+    "hero.png": "9abe6916d43044dff64630ba1e6eb8d32aa4ef95d5ecdcecb5e16eedd6d62125",
+    "sheet.png": "3b77ea96ab0fb8ed5b7a692d8cd3a09770d75c7e2a8c134d018f70ef6109b126",
+    "raking.png": "4a251e5fb47fbd14f43a3582181c8cd7605ca36d6267c94230c8ab6b58a5e97f",
     "raking_detail.png": "8124770563e7783674259cf7050e3b0c77b7c6a0694930da1dd25d69c07d191f",
-    "lods.png": "1045156662152f2ad8448b2527af94c491da736e19a80283a71c9e87aa1c15f9",
+    "lods.png": "50d54a66a73f0b6b8a9612d0066da75af41fb21da0e3125ca974aa6368e40b9a",
     "silhouette.png": "93bd8065a0905e082fd66e1c401e9192096eb7773015709d4943f3095efe0e61",
-    "value.png": "c8ec908172a6e2fc2d4a9615e76bdd65e3a87fadaefe00260ae282edc35df877",
-    "detail.png": "5cfcef83ee4e7b62a46be329a72ca467740d4ce1c261a135dcdd0ed537877be4"
+    "value.png": "a798743a1d55713315571ee79c87bafd95edcd810786ef92bfcd492030cb8225",
+    "detail.png": "1d87e6de700bda1c1865209bbee037e1fa9550b85043276903584a8149fa3557"
   },
   "metrics": {
     "silhouette": [
@@ -110,10 +110,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.237,
+      "rise": 0.235,
       "bands": [
-        0.226,
-        0.295,
+        0.227,
+        0.296,
         0.326,
         0.447,
         0.387

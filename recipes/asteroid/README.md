@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>15.4k / 1.32k / 388 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
-| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>14.2k / 1.26k / 382 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
-| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>15.2k / 1.28k / 388 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
+| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>15.3k / 1.31k / 388 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
+| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>14.3k / 1.24k / 374 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
+| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>15.3k / 1.34k / 386 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -45,7 +45,8 @@ everything that breaks along it, so the features agree with each other.
    the rock's colour where it lies and a value of its own (`plane-tones.ts`; tested): blended from corner to
    corner, red and black blocks came out one brown, a smooth lump.
 2. **Craters** (`body.ts`): a bowl half its radius deep, a raised rim and ejecta thinning out to twice the
-   radius. The youngest is the mid-sized one facing the hero camera, with a pale floor and rays. LOD2's
+   radius. The youngest lies in the hero camera's view on every variant, its floor and seven uneven rays pale, at LOD2 as pale
+   planes (tested; left to chance it was out of sight on two of three). LOD2's
    cells are half a crater wide and left dents without an edge: under the four biggest the mesh is taken off and made
    anew (`far-rims.ts`), a rim of seven corners on the rock's own skin and a floor, dark in a pale collar. The far rock is
    held to the height of the near one (`reined`; it stood up to 0.7 m higher). One

@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.3k / 3.92k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
-| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.4k / 3.93k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
-| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.79k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
+| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.3k / 3.96k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
+| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.4k / 3.9k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
+| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.81k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -61,7 +61,8 @@ grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
   steepest way down, give or take 30 % for the grain of the rock, so water does not run dead straight; it ends
   at the river's floor or the border of the ground that is eroded. Hollows are filled first, so no gully ends
   in a pit. Hard units stand steeper than soft ones, which is
-  where the cliff bands come from. Cliffs then shed debris that comes to rest as scree below them.
+  where the cliff bands come from. Cliffs then shed debris that comes to rest as scree below them, and where a gully
+  leaves its wall a pale fan of it spreads downhill, clear of trees, up to 26 on a tile (`scree.ts`; tested).
   Faults, where the rock is crushed, take the big gullies, and massive buttresses between them shed water
   without one, so spurs stand at uneven distances (tested; hardness that varied at one scale spaced them
   like teeth). Frost breaks the steep faces into ribs; the river planes its floor.
