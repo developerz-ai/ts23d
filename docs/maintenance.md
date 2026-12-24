@@ -11,7 +11,7 @@ notices. The lanes are developerz.ai checkups configured in
 
 | Lane | Cadence | Does | Brief |
 |---|---|---|---|
-| review + merge | every PR | reviews, drives `verify` green, merges (any author) | [`maintainer.yml`](../.dz/maintainer/maintainer.yml) `pr:` / `review:` |
+| review + merge | every PR | reviews; drives its own and Dependabot's to green and merges them, a person merges the rest | [`maintainer.yml`](../.dz/maintainer/maintainer.yml) `pr:` / `review:` |
 | triage | every issue | qualifies, asks for a repro, hands ready work to the coding fleet, sweeps stale | `maintainer.yml` `triage:` / `handoff:` |
 | red-main ask | every 5 min (platform `cron.base_red_ask`) | files a fix task when `main` is red (`ci`, `pages`) | the platform, not a brief |
 | Dependabot security updates (`devops.watch: off`) | Dependabot | published advisories against the lockfile, one grouped PR per ecosystem; not an advisory against ts23d's own package, which arrives as a reported issue | [`maintainer.yml`](../.dz/maintainer/maintainer.yml) `devops:` |
