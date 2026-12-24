@@ -1,7 +1,7 @@
 // Male fern (Dryopteris filix-mas): one crown of fronds in a shuttlecock, the outer ones arching
 // over to the ground, each narrowing to both ends. LOD0 hangs every pinna as its own cut card on
 // a bent rachis; LOD1 folds a painted half-frond down each side of a bent spine; LOD2 keeps
-// six fronds (five of the young fern's eight) at six triangles each, and the fallen one at two.
+// six fronds (five of the young fern's eight) at six triangles each, and the fallen one at four.
 // Croziers (unrolled young fronds) stand in the middle. How fronds grow and age: frond.ts.
 
 import {
@@ -14,6 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { cellUv } from '../_lib/surface/cells.ts';
 import { add, Cards, cross, dot, fitted, lerp, mul, type Rib, settle, unit } from './cards.ts';
+import { CROWN_SCALES, DRY_CELLS, DRY_FERN, DRY_FROND } from './dry-fern.ts';
 import {
   type FernParams,
   type Frond,
@@ -44,8 +45,8 @@ type Uv = ReturnType<typeof cellUv>;
  *  the ones left out. */
 const FAR_INNER: readonly number[] = [1, 4];
 const FAR_OUTER = 4;
-const FAR_WIDE = 1.35;
-/** Turns the frond strip's green to the brown of a dead one. */
+const FAR_WIDE = 1.2;
+/** Turns the frond strip's green to the brown of a withered tip. */
 const FALLEN: Vec3 = [1, 0.36, 0.55];
 /** And to the mean of the cells the living pinnae are cut from. */
 const LIVING: Vec3 = [1, 0.95, 0.97];
@@ -89,7 +90,7 @@ function pinnate(c: Cards, f: Frond, p: FernParams, rng: Rng, uv: Uv): void {
   }
 }
 
-/** The far fronds' tone: the painted strip is all green, so what browned near is tinted here. */
+/** The far fronds' tone: the living cells are all green, so what browned near is tinted here. */
 const aged = (f: Frond, t: number, blade: number): Vec3 => {
   const tone = shade(f, t);
   if (f.dead) return tone;
@@ -98,11 +99,12 @@ const aged = (f: Frond, t: number, blade: number): Vec3 => {
 };
 
 /**
- * Half-frond cards down both sides of the rachis, `n` steps long; `pointed` ends them on the tip
- * (one triangle less a side), which is how the far fronds keep their arch at six triangles each.
+ * Half-frond cards down both sides of the rachis, bent at `knees` (0..1 along it); `pointed` starts them
+ * on a point (one triangle less a side): a far frond keeps its arch at six triangles, and is cut where
+ * it is narrow anyway. (Cut at the tip it was a triangle.)
  */
-function folded(c: Cards, f: Frond, n: number, pointed: boolean, uv: Uv): void {
-  const s = spine(f, n);
+function folded(c: Cards, f: Frond, knees: readonly number[], pointed: boolean, uv: Uv): void {
+  const s = spine(f, 24);
   const u = (t: number): number => Math.max(0, (t - STALK) / (1 - STALK));
   for (const hand of [-1, 1] as const) {
     const reach = (f.width / 2) * 1.02;
@@ -110,17 +112,18 @@ function folded(c: Cards, f: Frond, n: number, pointed: boolean, uv: Uv): void {
     const over = (q: Spine): Vec3 => mul(cross(q.dir, q.side), hand);
     const mid = sample(s, 0.5);
     const side = c.front(mid.at, over(mid));
-    const rows = s.map((q, k): readonly [number, number] => {
-      const t = k / n;
+    const rows = knees.map((t, k): readonly [number, number] => {
+      const q = sample(s, t);
       const put = (p: Vec3, y: number): number =>
         c.vertex(p, mul(unit(over(q)), side), uv(f.cell, u(t), y), aged(f, t, u(t)));
-      return [put(q.at, 0), put(edge(q), 1)];
+      const on = put(q.at, 0);
+      return [on, pointed && k === 0 ? on : put(edge(q), 1)];
     });
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k + 1 < rows.length; k++) {
       const [a0, a1] = rows[k] ?? [0, 0];
       const [b0, b1] = rows[k + 1] ?? [0, 0];
-      c.tri(a0, b0, a1);
-      if (!pointed || k < n - 1) c.tri(b0, b1, a1);
+      if (a0 !== a1) c.tri(a0, b0, a1);
+      c.tri(b0, b1, a1);
     }
   }
 }
@@ -140,6 +143,18 @@ function crownScales(c: Cards, count: number, uv: Uv): void {
       0.31 * v,
       0.26 * v,
     ]);
+  }
+}
+
+/** The same crown at LOD1: four cards of painted scales round it. */
+function farCrown(c: Cards, uv: Uv): void {
+  for (let k = 0; k < 4; k++) {
+    const a = 0.4 + (k * Math.PI) / 2;
+    const out: Vec3 = [dmath.cos(a), dmath.sin(a), 0];
+    const side: Vec3 = [-out[1] * 0.056, out[0] * 0.056, 0];
+    const foot = add(mul(out, 0.028), side, -0.5);
+    const up = add([0, 0, 0.075], out, -0.01);
+    c.quad(foot, side, up, (x, y) => uv(CROWN_SCALES, y, x), [0.6, 0.55, 0.5], [0.95, 0.9, 0.85]);
   }
 }
 
@@ -220,31 +235,29 @@ export function fern(ctx: BuildContext, p: FernParams): void {
       for (let i = 0; i < p.croziers; i++) crozier(stems, jitter, i, 0.09 + 0.05 * i, blade);
       return merge([leaves.build(PINNA), stems.build(BLADE)]);
     }
-    const c = new Cards(0.45, heart);
-    const uv = cellUv(FROND, FROND_CELLS);
+    const [green, dry] = [new Cards(0.45, heart), new Cards(0.45, heart)];
+    const [uv, dryUv] = [cellUv(FROND, FROND_CELLS), cellUv(DRY_FERN, DRY_CELLS)];
     // The cells painted with as many pinnae as this fern has, or the nearest count.
     const miss = FROND_PAIRS.map((n) => Math.abs(n - p.pairs));
     const cells = miss.flatMap((d, i) => (d === Math.min(...miss) ? [i] : []));
     const alive = fronds.filter((f) => !f.dead);
     const far = (i: number): boolean => FAR_INNER.includes(i) || i >= alive.length - FAR_OUTER;
-    // The strip has no brown frond: the fallen one is the green one's picture, tinted.
-    const kept = fronds
-      .filter((f, i) => lod === 1 || f.dead || far(i))
-      .map((f) => (f.dead ? { ...f, tint: FALLEN } : f));
+    const kept = fronds.filter((f, i) => lod === 1 || f.dead || far(i));
     for (const f of kept)
       folded(
-        c,
+        f.dead ? dry : green,
         {
           ...f,
-          width: lod === 1 ? f.width : f.width * FAR_WIDE,
-          cell: cells[f.cell % cells.length] ?? 0,
+          width: lod === 1 || f.dead ? f.width : f.width * FAR_WIDE,
+          cell: f.dead ? DRY_FROND : (cells[f.cell % cells.length] ?? 0),
         },
-        // Far off the fallen one lies straight: two triangles.
-        lod === 1 ? 4 : f.dead ? 1 : 2,
-        lod === 2,
-        uv,
+        // Far off the fallen one lies straight.
+        lod === 1 ? [0, 0.24, 0.48, 0.74, 1] : f.dead ? [0, 1] : [0, 0.42, 1],
+        lod === 1 || !f.dead,
+        f.dead ? dryUv : uv,
       );
-    return c.build(FROND);
+    if (lod === 1) farCrown(dry, dryUv);
+    return merge([green.build(FROND), dry.build(DRY_FERN)]);
   };
   const { near, fronds, fit, rng } = settle(ctx.rng, 'crown', p.size, (r) => {
     const grown = grow(r, p);

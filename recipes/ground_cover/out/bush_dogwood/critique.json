@@ -1,7 +1,7 @@
 {
   "asset": "bush_dogwood",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -42,11 +42,11 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "At LOD1 the leaves come in pairs grown together like mittens, about twice the near size, and bare red shoots stick out of the top (lods.png). LOD2 closes its top with flat, grey cards, and one card on the left is a streak; the outline misses the metric from every side, with 0.68 to 0.77. Colour and vase shape hold.",
+      "score": 6.8,
+      "reason": "LOD1 is leafy to its outline, without bare shoots at the top or lines in the air, and LOD2 is a round, leafy bush with no grey lid (lods.png). Two leaves still meet in a crescent at the end of many LOD1 sprays, the far leaves are half as large again and smear along the bough, and the outline misses the metric with 0.71 to 0.78.",
       "fixes": [
-        "one leaf, not a pair, for each cut-out at LOD1, and end the shoots inside the leaves",
-        "light the top cards from above"
+        "a gap between the last two leaves of a spray",
+        "a second, finer picture for the far boughs"
       ]
     },
     "technical": {
@@ -59,11 +59,11 @@
   },
   "renders": {
     "hero.png": "a8a3bbfecfa1671475fcb31387d7e259717a9d915c1ce97928233e7846d02016",
-    "sheet.png": "5b316a98cf337819d6418168cfad95c5c2249a727d4655aa8c8e756c79a92598",
+    "sheet.png": "bb17c838b25c61cceaff7534e500f42aeb170ba188e486266f2e703d04ce886c",
     "raking.png": "b6bedd882e356bcd9420784665d6663d0263002ff042fd1dba8c5e7f2540d665",
     "raking_detail.png": "c7402876f5efabb538dc797bcf5e630f05ac3ebca1b52e863eb0274d6b45f9b3",
-    "lods.png": "afb2134b2bd08e26ab0a3b962aef529f4fe8a405719c5283acf8a7812245acfb",
-    "silhouette.png": "56dd2cb3b98b5fb42c4efea073ee9509ffe161d7c98e7d90cddabccd58758fde",
+    "lods.png": "56b9534021d3a7d437a0cee10fbed15b630ef488e0e64fdf796ffe0c84ede5dc",
+    "silhouette.png": "65acc237365cd87bb35f6d04e19625d147d05f6e5a132e8c9eb231fc0fcb1803",
     "value.png": "91f5802ba3fc814764441083d59f91743a0f6286df7eb84deebc0743cdab9692",
     "detail.png": "0778df4b2539fb219d5ef72919e01e04f1906d72ccb70dca417952a5a165b1ca"
   },
@@ -71,15 +71,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.77
+        "iou": 0.776
       },
       {
         "view": "side",
-        "iou": 0.726
+        "iou": 0.72
       },
       {
         "view": "3/4",
-        "iou": 0.681
+        "iou": 0.711
       }
     ],
     "focal": {

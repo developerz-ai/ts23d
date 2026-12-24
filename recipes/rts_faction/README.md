@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>132k / 32.9k / 4.49k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
+| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>132k / 33.4k / 4.39k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -55,8 +55,8 @@ A 30 × 25 m plate: the hall on the −X half, its forecourt on +X.
 | stores | five fuel drums and four crates by the park (parts kit `barrel`, `crate`, one LOD below their own) | `stores` |
 | roster | hall; Brinehound on the hardstand, nose to the gate; three Wardens in a wedge on the road; two Delvers at the claimed deposit | `rts_faction.ts` |
 
-From afar the hall is the picture, and its shell at LOD2 is bare: `far-hall.ts` draws its coursed stone, piers,
-window surrounds, gable timbers, round window and beacons on it, flat faces a few centimetres off the wall, 366
+From afar the hall is the picture, and its shell at LOD2 is plain but for its stone: `far-hall.ts` draws its piers,
+window surrounds, the bars of the round window and its beacons on it, flat faces a few centimetres off the wall, 244
 triangles, under the names they have at LOD0. Its sizes are in `../_lib/rts/hall-plan.ts`; a test holds them
 against the hall as built.
 

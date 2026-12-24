@@ -35,9 +35,9 @@ import {
   teamShade,
   tube,
 } from '../_lib/rts/style.ts';
-import { facePainted } from '../_lib/surface/face-paint.ts';
 import { RIDGE_STRIP } from './blow.ts';
 import { type Crown, crown } from './crown.ts';
+import { laidDrum } from './masonry.ts';
 import {
   COURSE,
   DOOR_ROWS,
@@ -758,16 +758,6 @@ export function shoulder(lod: Lod, height: number, a: number): Vec2 {
   return [(r * dmath.cos(side / 2)) / dmath.cos(off), z];
 }
 
-/** Every second course of a drum a shade darker, face by face. */
-const banded = (m: Mesh): Mesh =>
-  facePainted(m, (_t, corners) => {
-    const zs = corners.map((v) => m.positions[v * 3 + 2] ?? 0);
-    const [low, high] = [Math.min(...zs), Math.max(...zs)];
-    if (high - low < 0.1 || low < 0.99) return undefined;
-    const k = Math.round((low - 1) / 0.5) % 2 === 0 ? 1.03 : 0.86;
-    return [BONE[0] * k, BONE[1] * k, BONE[2] * k];
-  });
-
 /**
  * A rear drum tower of `height` (m above ground) at side s; capped with a team cone if `cap`.
  * Without a cone its top is a hollow wall ring crowned per `crowned` (a course being laid, or
@@ -827,9 +817,7 @@ export function tower(
   const ring =
     lod === 0
       ? ashlar(turned, at, r, segs, rng.fork('ashlar'))
-      : lod === 1
-        ? banded(turned)
-        : turned;
+      : laidDrum(turned, at, r, { from: 1, sides: segs, coursed: lod === 1 });
   const detail = cap && lod < 2 ? drumDetail(lod, at, s, height) : [];
   const drum = merge([ring, ...detail, ...(cap ? [] : crown(lod, at, r, height, crowned, rng))]);
   if (!cap) return { drum, cap: null, beacon: null };

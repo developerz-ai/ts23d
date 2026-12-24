@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft_seeding",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -40,16 +40,15 @@
       ]
     },
     "lod": {
-      "score": 6.2,
-      "reason": "At LOD1 the heads fall apart into flat diamonds, some of them loose in the air beside their stalk, and at LOD2 they are plain blades (lods.png). Culms, tuft and colours hold; the outline misses the metric with 0.51 to 0.54.",
+      "score": 7,
+      "reason": "The heads are ragged ears on their stalks at both far levels, no longer loose diamonds, and the tuft keeps its fine blades (lods.png). The painted ears are paler and fuller than the near ones, and the outline metric stays low with 0.38 to 0.40.",
       "fixes": [
-        "join each LOD1 clump to its stalk with one corner",
-        "a painted panicle in the strip for the far heads"
+        "darker gaps between the painted spikelets"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 1,612 / 228 / 40 triangles, one draw.",
+      "reason": "No QA findings at 1,612 / 126 / 40 triangles, one draw.",
       "fixes": [
         "fewer spikelets on the far side of each clump"
       ]
@@ -57,11 +56,11 @@
   },
   "renders": {
     "hero.png": "c930b468d3f9456810738c7a774d147ba5d905bb1e2373815de5d56c636b7b92",
-    "sheet.png": "7d86402b045e1cc2d5e5abd18ee9592a4e8c2c4ef3210f086ace827c7b5d7845",
+    "sheet.png": "6e0f5972af69f3c36126ca7ada977f15ae54bb00dd1d2edbce4b253a002db515",
     "raking.png": "036db1c4767a540a3a4ed2fde979fa6d71e18996c7623386aafeb087046027fd",
     "raking_detail.png": "f98060e9fdd601d25ef1f4b903ec8cebee683e5813e48951a300527ec1d3a6d8",
-    "lods.png": "6bdc9d1881003a4c5764720b38a92d3ac9f777e521a7393b3fab1d425ef66ef4",
-    "silhouette.png": "808df5dc675095b68302684b188baf4f97001d60828aa9d7d9fd47b024a1f1de",
+    "lods.png": "69eaaf05f42c87619779f46f329301f74c6ffd71ae6d3af7a2ca988a978072ae",
+    "silhouette.png": "5714c21ce4e22092a0a55bb33e5d6b957eb181fb4e9109e01b8e1230cf81dcbf",
     "value.png": "29f5bc3fb1abbb9977734ae1f1c2af320f2af8b860c4ffc8b73e1007edea6fe9",
     "detail.png": "4882c480b3b1f1bffb0f0fa0c73f3ec50461a79a9d770f0c550089b833f3ef0a"
   },
@@ -69,15 +68,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.53
+        "iou": 0.398
       },
       {
         "view": "side",
-        "iou": 0.514
+        "iou": 0.401
       },
       {
         "view": "3/4",
-        "iou": 0.539
+        "iou": 0.384
       }
     ],
     "focal": {

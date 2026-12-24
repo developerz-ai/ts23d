@@ -84,15 +84,17 @@ describe('a face up close', () => {
       SLOW,
     );
 
-  // Under a full clear coat 0.45 and 0.42: the whole sky lay on the iris as a grey film.
-  for (const [name, asset] of [
-    ['fox', fox],
-    ['wolf', wolf],
+  // Under a full clear coat 0.45, 0.42 and 0.16: the whole sky lay on the iris as a grey film. (A
+  // bear's iris is dark brown: there is less colour to see.)
+  for (const [name, asset, least] of [
+    ['fox', fox, 0.46],
+    ['wolf', wolf, 0.46],
+    ['brown bear', brown_bear, 0.185],
   ] as const)
     it(
-      `D1423: the ${name}’s eye is amber, not a grey bead`,
+      `D1423: the ${name}’s eye has its own colour and is no grey bead`,
       () => {
-        expect(iris(compiled(asset, 0))).toBeGreaterThan(0.46);
+        expect(iris(compiled(asset, 0))).toBeGreaterThan(least);
       },
       SLOW,
     );

@@ -1,7 +1,7 @@
 {
   "asset": "rts_barracks_damaged",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -39,16 +39,16 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD1 swaps the stone courses for smooth, streaked walls and the burnt slates round the hole for an even dark haze, and LOD2 loses gable frame, round window and rafters (lods.png). The gap, the dark windows, the stub and the heap stay in place.",
+      "score": 6.7,
+      "reason": "Walls, stub and corners keep their stone at both far levels, and the inside is dark with soot at LOD1 as it is near (lods.png). The burnt slates round the hole are still an even dark haze, and LOD2 loses gable frame, round window and rafters.",
       "fixes": [
         "the burnt slates' edge as dark triangles round the hole at LOD1 and LOD2",
-        "stone courses as lines in the vertex colours at LOD1"
+        "a dark lining behind the far hole"
       ]
     },
     "technical": {
       "score": 6,
-      "reason": "No QA findings at 32,665 / 6,188 / 842 triangles; all three are above the band for a building.",
+      "reason": "No QA findings at 32,665 / 6,624 / 842 triangles; all three are above the band for a building.",
       "fixes": [
         "share the slate budget with the intact hall"
       ]
@@ -56,10 +56,10 @@
   },
   "renders": {
     "hero.png": "989e4b2d6d317bb505c4f75d3380832b9d8ec8b73cbd858d155f5ff5477a2a15",
-    "sheet.png": "61deb07bb8f99b56a0b9ed1ef9a85eac3bfc3b55a2f16207fa8810c8cd8c3275",
+    "sheet.png": "1db408768ecabbefdc5498bb30b03d13626611bc0f5689bd86cfa09237793cfa",
     "raking.png": "ac2c8904884dc899198720a8c37aa547579eb9a606fec5bffdcd788ffceba06f",
     "raking_detail.png": "f639a231ae23734dd3df737f247285465aacadd901814aea99eae2730cbe9d0d",
-    "lods.png": "6878b867d26f154c83798a57d613bcaa235aa6dc7a9ff46eb60411e9784239ea",
+    "lods.png": "106dd179250da937497eb224dbbb4a4bfb2eba4594bcf4be32550689ce76be20",
     "silhouette.png": "457ebd3350996dcfa0ee771cba6187944ee2203be240906a13ba842f4ff1da8d",
     "value.png": "e14acf56ed686f2a81c57e25e6542f37f1b371d91a2590e88714bab27c4e31d9",
     "detail.png": "4b62096cc581835875f83f73e5afab5fffc64511233ca110c00a1cbff2f6d9e3"

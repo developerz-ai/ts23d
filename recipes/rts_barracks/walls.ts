@@ -1,7 +1,6 @@
 // Warden Hall walls from the cell plan: LOD0 lays every block (running bond, chamfered round its
-// outward face only, tone jitter; faces buried against a neighbour are left out), LOD1 merges each
-// column's runs into one box, LOD2 one box per course pair along each side, every other pair a
-// shade darker so the coursing survives as 1 m value stripes. Holes, ragged tops and the gate
+// outward face only, tone jitter; faces buried against a neighbour are left out), LOD1 one box per
+// pair of courses and bay, LOD2 one per pair along each side, both with their blocks painted (`masonry.ts`). Holes, ragged tops and the gate
 // opening come from the plan, so all three LODs agree on what is standing. Plus the plinth with
 // its nosed steps, pilasters between bays and framed windows (stone jambs, head and sill, a
 // timber casement of six lights, lamplit or dark).
@@ -25,6 +24,7 @@ import { tessellate } from '../_lib/finish/finish.ts';
 import { cut, facets, type Plane } from '../_lib/rts/facets.ts';
 import { BONE, BONE_DARK, pebble, SLATE, SOOT } from '../_lib/rts/style.ts';
 import { projectStripUV } from '../_lib/terrain/strip-inset.ts';
+import { laidWall } from './masonry.ts';
 import {
   ARRIS,
   type Bay,
@@ -365,9 +365,8 @@ function standing(list: readonly Bay[], p: Vec3, r0: number, r1: number): boolea
 }
 
 /**
- * LOD2: each side's courses as runs of present cells (bays on one side are contiguous and equal),
- * paired into 1 m bands, every other band 9% darker: the coursing reads as value stripes on the
- * far mesh. Left out: inside faces under a roof (`roofed`; a roofless stage shows them from
+ * LOD1 and LOD2: each side's courses as runs of present cells (bays on one side are contiguous and equal),
+ * paired into 1 m bands. Left out: inside faces under a roof (`roofed`; a roofless stage shows them from
  * above, and a `holed` roof shows a plain lining), tops under a standing course or a gable, and side-wall ends buried in a front or back
  * wall still standing on those rows.
  */
@@ -395,7 +394,7 @@ function courses(list: readonly Bay[], roofed: boolean, holed: boolean, each = f
     // notch there, and through it the side wall's open end.
     const corner = side ? 0 : WALL_T / 2;
     const reach = (i: number): number => i * w + (i === 0 ? -corner : i === n ? corner : 0);
-    const lay = (on: (i: number) => boolean, r0: number, r1: number, tone: Vec3): void => {
+    const lay = (on: (i: number) => boolean, r0: number, r1: number): void => {
       let i = 0;
       while (i < n) {
         if (!on(i)) {
@@ -403,13 +402,17 @@ function courses(list: readonly Bay[], roofed: boolean, holed: boolean, each = f
           continue;
         }
         const i0 = i;
-        while (i < n && on(i)) i++;
+        // LOD1 ends a run at every bay too: soot and damp need corners to lie on.
+        do i++;
+        while (i < n && on(i) && !(each && i % COLS === 0));
         let under = true;
         for (let j = i0; j < i; j++) under = under && cell(r1, j);
         // A run under a full course shows no top; nor does the eaves course of a gable end (front
         // and back) under a roof: the gable infill stands on it, full width.
         const gabled = roofed && !side && r1 === first.cells.length;
         const omit: Face[] = under || gabled ? [...hidden, 'top'] : [...hidden];
+        if (i0 > 0 && on(i0 - 1)) omit.push(start);
+        if (i < n && on(i)) omit.push(end);
         // A side wall runs between the front and back walls: its ends are buried where they stand.
         const tip = (t: number): Vec3 => [
           span.origin[0] + span.dir[0] * t,
@@ -418,28 +421,19 @@ function courses(list: readonly Bay[], roofed: boolean, holed: boolean, each = f
         ];
         if (side && i0 === 0 && standing(list, tip(-WALL_T / 2), r0, r1)) omit.push(start);
         if (side && i === n && standing(list, tip(n * w + WALL_T / 2), r0, r1)) omit.push(end);
-        // The LOD0 blocks' strip: the far wall keeps their value instead of turning grey.
-        out.push(block(span, reach(i0), reach(i), r0, r1, tone, 0, 'concrete', omit));
+        // It shows the blocks LOD0 lays.
+        out.push(
+          laidWall(block(span, reach(i0), reach(i), r0, r1, BONE, 0, 'concrete', omit), span),
+        );
       }
     };
-    if (each) {
-      // LOD1: every course a run of its own, one in two a shade darker, as the joints of LOD0 read from
-      // here. (Cut into upright columns, the stones were gone and the hall looked planked.)
-      for (let r = 0; r < first.cells.length; r++) {
-        const k = r % 2 === 0 ? 1.05 : 0.76;
-        lay((i) => cell(r, i), r, r + 1, [BONE[0] * k, BONE[1] * k, BONE[2] * k]);
-      }
-      continue;
-    }
     // Courses in pairs: a run standing in both rows is one box, so a wall knocked about by holes
-    // does not double its runs; the pairs alternate 9% darker, 1 m value stripes.
+    // does not double its runs.
     for (let r = 0; r < first.cells.length; r += 2) {
-      const k = (r / 2) % 2 === 0 ? 1 : 0.91;
-      const tone: Vec3 = [BONE[0] * k, BONE[1] * k, BONE[2] * k];
       const both = (i: number): boolean => cell(r, i) && cell(r + 1, i);
-      lay(both, r, r + 2, tone);
-      lay((i) => cell(r, i) && !both(i), r, r + 1, tone);
-      lay((i) => cell(r + 1, i) && !both(i), r + 1, r + 2, tone);
+      lay(both, r, r + 2);
+      lay((i) => cell(r, i) && !both(i), r, r + 1);
+      lay((i) => cell(r + 1, i) && !both(i), r + 1, r + 2);
     }
     if (roofed && holed) out.push(...lining(span, reach, n, first.cells.length, cell));
   }
@@ -764,7 +758,7 @@ function stringCourse(b: Bay, stood?: (r: number, t: number) => boolean): Mesh[]
 /**
  * Walls, pilasters and windows for this LOD (the hall scorches them after restripping). `roofed`:
  * a roof closes the hall over the walls, so the far mesh may drop their inside faces. `dressed`
- * (a finished hall): quoins on the front corners and a string course at sill level (LOD0).
+ * (a finished hall): quoins on the front corners (LOD0 and LOD1) and a string course at sill level (LOD0).
  */
 export function walls(
   lod: Lod,
@@ -834,14 +828,14 @@ export function walls(
   const panes: Mesh[] = [];
   const glass = rng.fork('glass');
   const sills: Vec3[] = [];
-  const quoined = dressed && lod === 0;
+  const quoined = dressed && lod < 2;
   if (quoined) {
     const qr = rng.fork('quoins');
     for (const c of CORNERS) {
       const rows = quoinRows(list, c);
       if (rows > 0) trim.push(...quoins(c, rows, qr));
     }
-    for (const b of list)
+    for (const b of lod === 0 ? list : [])
       trim.push(...stringCourse(b, wrecked(b) ? neighbour(list, b) : undefined));
   }
   for (const b of list) {

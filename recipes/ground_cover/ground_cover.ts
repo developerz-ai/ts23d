@@ -32,6 +32,7 @@ const TUFT: GrassParams = {
   droop: 78,
   straw: 0.1,
   heads: 0,
+  farCards: 10,
 };
 const grasses = defineFamily<GrassParams>({
   kind: 'vegetation',
@@ -54,6 +55,7 @@ const SEEDING: Partial<GrassParams> & { readonly size: Vec3 } = {
   size: [0.47, 0.5, 0.68],
   blades: 78,
   heads: 6,
+  farCards: 11,
   droop: 70,
 };
 export const grass_tuft_seeding = grasses.variant({
@@ -69,12 +71,13 @@ const DRY: Partial<GrassParams> & { readonly size: Vec3 } = {
   blades: 80,
   droop: 104,
   straw: 0.95,
+  farCards: 12,
 };
 export const grass_tuft_dry = grasses.variant({
   name: 'grass_tuft_dry',
   description: 'Orchard-grass tuft gone to straw, 20 cm: blades fallen outward, a few still green.',
   params: DRY,
-  // Far off it keeps 16 blades, and one that has fallen flat takes three triangles.
+  // Fallen flat, it needs more cards than the green tuft to reach its size on every side.
   budget: { triangles: [1800, 260, 48] },
   real: size(DRY.size, KEW, ['blades']),
   seed: 5,

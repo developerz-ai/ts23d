@@ -123,7 +123,9 @@ export function farHeads(
     for (const [i, h] of heads.entries()) {
       const { at, dir } = along(h.path, 1);
       const top = unit(add(mul(dir, 0.5), UP));
-      put(add(at, top, 0.06), top, 2.5 * HEAD, i);
+      // Two that cross, tilted: a flat one is a line in the air for whoever stands beside the bush.
+      const tilt = across(top, i * GOLDEN);
+      for (const k of [-0.7, 0.7]) put(add(at, top, 0.055), unit(add(top, tilt, k)), 2.3 * HEAD, i);
     }
   else {
     const high = [...perches].sort((a, b) => b.at[2] - a.at[2]).slice(0, FAR_HEADS);

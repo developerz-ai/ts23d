@@ -1,7 +1,7 @@
 {
   "asset": "rts_barracks",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -41,17 +41,16 @@
       ]
     },
     "lod": {
-      "score": 6.3,
-      "reason": "At LOD1 the hall changes its walls: the stone courses go on hall and towers, the window crosses go, and the dressed corner turns into two wooden-looking piers (lods.png). The far hall keeps the timber gable, the round window, the patches in the roof and the lit windows, but no finials.",
+      "score": 7.2,
+      "reason": "Stone blocks, dressed corners and window crosses stand at LOD1 where the near ones do, and the far hall and its towers keep their courses (lods.png). The far joints are a little darker than near, the moss on the tower caps goes at LOD1, and there are no finials at LOD2.",
       "fixes": [
-        "the stone courses at LOD1 as lines in the vertex colours, and the near corner stones",
-        "the window cross as one dark quad each",
-        "the finial as one bright cone on each far tower"
+        "the finial as one bright cone on each far tower",
+        "moss at the eaves of the LOD1 caps"
       ]
     },
     "technical": {
       "score": 6.5,
-      "reason": "No QA findings at 33,513 / 5,318 / 604 triangles; the near model is well over the band for a building because of its single slates.",
+      "reason": "No QA findings at 33,513 / 5,814 / 604 triangles; the near model is well over the band for a building because of its single slates.",
       "fixes": [
         "fewer slate triangles on the rear slope"
       ]
@@ -59,10 +58,10 @@
   },
   "renders": {
     "hero.png": "57cc4d864a3563ca13dbb88286283a7b084c7874f3b13982da6c2635ed6e06ed",
-    "sheet.png": "8871501e38944ae9ab5926391f16af285328fc7e8e9a2376a959da123b55dbf2",
+    "sheet.png": "f3911e3f73e6b142e799c61a4d3394f4b8902ebea9f752e1007caeedf7e71029",
     "raking.png": "7380e2a0c6b40b47b4ab319c7d17c3d918dcb8ecdf3b6be6b2737a9e99e7fb27",
     "raking_detail.png": "34e7dcc79e60e64a9b544d217fe77afce4d974fb9ceef7753eb5b420c51b10d0",
-    "lods.png": "2197cc0b95fdcd30d0899b3895f30a5d87ec10e2a2071447da7b484ed514f390",
+    "lods.png": "ce0ffd8fb42ac1969312191e8909b484b39699a6b6d7ee25df2e64484175c8a5",
     "silhouette.png": "d58ef2809403b9c03c0119ec76c606d7631dcdc5443286fb8dbbf5e0730ade1a",
     "value.png": "c2750a4b424fa5b677efd52f269728350c0b1d8133fffca7c9ad0ea637405764",
     "detail.png": "f135347532a4a038c08b947cb42a5cf4033ae85906db2838846708b9341ffb1b"

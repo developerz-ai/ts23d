@@ -1,7 +1,7 @@
 {
   "asset": "fern_male_young",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -40,16 +40,15 @@
       ]
     },
     "lod": {
-      "score": 5.8,
-      "reason": "The dead frond turns into a round, olive paddle at LOD1, as wide as the plant's foot, and the brown crown is gone (lods.png). At LOD2 the fronds are broad triangles, and the outline misses the metric with 0.50 to 0.66; the near green holds.",
+      "score": 6.8,
+      "reason": "The dead frond is brown lace at both far levels and the crown shows at LOD1; the far fronds are fronds, not triangles (lods.png). The croziers go at LOD1, and the outline misses the metric with 0.50 to 0.69.",
       "fixes": [
-        "a narrower cut-out in the near brown for the dead frond",
-        "narrow the far fronds towards the crown"
+        "one far crozier as a bent card"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 1,593 / 144 / 32 triangles, one draw.",
+      "reason": "No QA findings at 1,593 / 134 / 34 triangles, one draw.",
       "fixes": [
         "spend forty triangles on thicker croziers"
       ]
@@ -57,11 +56,11 @@
   },
   "renders": {
     "hero.png": "f8fb4b14d47e148606040fa3f1a8c0c05ea91fa091a54a6d175e28fb7edcfe3a",
-    "sheet.png": "0a87ae04150f78366a780186fb1a6964fcd482c14783d78eef1175362ba0e854",
+    "sheet.png": "9799c0c38ed94b4abb173460299bacb136fe26dbb14656fe58f48aeb02f7d914",
     "raking.png": "6a1e3c3265ef6902f01ad436d0550cc817667af7f8221b08feafac0d71abb3e4",
     "raking_detail.png": "bcd59fe6943d3151a9db5be71cdab29a97d57cd94b8aae3f6e9ae0c704bb52f1",
-    "lods.png": "76801d611a323181a367bd418f217f3945bfb81bfd3edae8028c08f39559047b",
-    "silhouette.png": "4dd90dfff7c5dbe85e10b156eae15b109b5d095edd8e11ad68e503f8781abfc1",
+    "lods.png": "30c0ed4118d0e4c4d25b65262f927a3b1d7272aec9146ae219a2fb97fb41dfab",
+    "silhouette.png": "61faaba40d7a9783903a33fae0a3ba7eaa5a57f320084418759adcef88ad0f52",
     "value.png": "1ca5053a9026f39860ff862d3f97b912fd0a3ba0b42ce4940ecbf2a7f12add97",
     "detail.png": "f540c7ff44168d8f42f9e88eb77695f7b4b4994c1a6eba6c2d6865a2c183ea74"
   },
@@ -69,15 +68,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.629
+        "iou": 0.692
       },
       {
         "view": "side",
-        "iou": 0.5
+        "iou": 0.501
       },
       {
         "view": "3/4",
-        "iou": 0.658
+        "iou": 0.686
       }
     ],
     "focal": {

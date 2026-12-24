@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -39,15 +39,15 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "LOD2 is a third as many blades, wider; the mass and the colour hold, the fine arching tips go.",
+      "score": 7.1,
+      "reason": "LOD1 has as many blades as LOD0, thin and arching, and LOD2 some forty, in the near tuft's height and spread (lods.png). Blades of one card run side by side like a comb here and there, and the outline metric stays low with 0.39 to 0.47, since thin blades never fall on each other.",
       "fixes": [
-        "one bent blade at LOD2"
+        "two more cells with blades that cross further"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 910 / 96 / 28, one draw; no alpha needed for its outline.",
+      "reason": "QA clean, 910 / 152 / 40, one draw.",
       "fixes": [
         "drop the hidden root segments of the inner blades"
       ]
@@ -55,27 +55,27 @@
   },
   "renders": {
     "hero.png": "2c4b3152c93878fb8bd17cc08b11af588120bf457d82e198c332112a00592e20",
-    "sheet.png": "a7857778f80282c04678ca7cb62a61b2b8ed4e7490166760584ef68bc50e74f0",
-    "raking.png": "e4c02855979962d1d46c3a9c149ada943f0dba75e297970cc59587184316d325",
-    "raking_detail.png": "58795e9aa883e98f65e9ba1924fff2174cbcc5c6d9ff5c1b99c9711f51342eb7",
-    "lods.png": "6cbe855dab4b2d4297de48c66f9a14f2680f02113b96f205afdf60ee7e77cbda",
-    "silhouette.png": "ab2a0b60a0515f41768291432f59df3758c1bf81eea4d443303e917be71438fa",
-    "value.png": "9f10b23fd648af2055cd6eaca760c0e1acd35d05db6f2ce97f8262a444e77fbf",
-    "detail.png": "bfd52b489e65f28b91638749adbb65488127ce2e8c173f73d1f327a36ef6a1e3"
+    "sheet.png": "862b608e1e321e75eeef5f52390b89022adad6ffa56ac4769b92ab6aeced2ce2",
+    "raking.png": "eab85818e0fbc2b737aae026043a4edca2837873ab45c6c13cfb02eed628ce63",
+    "raking_detail.png": "0d9323c837eb2bd7211843c9a44525d6811484fe5eab7c402f0f3dbb11cc3966",
+    "lods.png": "1c640df06fdb3e03b410f6adc60b2870bce0aa0439c6b3b120d3bfd5f1bab98c",
+    "silhouette.png": "37654f9256d5b718f6a6184e1bf7afec469182880d5b641b9c4882a173e141de",
+    "value.png": "00ae82af570898dbe46373ad1c541f1e7e0fab26a131ebe4d535faafad3e0410",
+    "detail.png": "d9562fb3db026a86c68c9b72daaa3c7f6dc17b9a5dcca8b20c054d625d00b5ed"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.44
+        "iou": 0.471
       },
       {
         "view": "side",
-        "iou": 0.562
+        "iou": 0.393
       },
       {
         "view": "3/4",
-        "iou": 0.512
+        "iou": 0.415
       }
     ],
     "focal": {
@@ -100,8 +100,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.535,
-      "straightShare": 0.289,
+      "acuteShare": 0.785,
+      "straightShare": 0.389,
       "taper": 0.869,
       "shape": "aggressive"
     }

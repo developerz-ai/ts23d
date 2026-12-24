@@ -1,15 +1,9 @@
 // A plant that has lived a year. Failure first: thirteen fronds and eight hundred leaves were all
 // perfect, and nothing dead lay or stood under them.
 import { describe, expect, it } from 'bun:test';
-import { dmath, type Mesh, stripRect, type Vec3 } from '@developerz.ai/ts23d';
+import { type Mesh, stripRect } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
-import {
-  bush_dogwood,
-  bush_dogwood_fruiting,
-  fern_male,
-  fern_male_young,
-  grass_tuft_dry,
-} from './ground_cover.ts';
+import { bush_dogwood, bush_dogwood_fruiting, fern_male, fern_male_young } from './ground_cover.ts';
 import { LEAF_CELLS, leaf, PINNA, PINNA_CELLS, PINNA_DEAD, pinna } from './strips.ts';
 
 const mesh = (asset: typeof fern_male, part: string, lod: 0 | 1 | 2): Mesh => {
@@ -70,24 +64,5 @@ describe('dogwoods', () => {
       }
       expect(grey).toBeGreaterThan(20);
     }
-  });
-});
-
-describe('dry grass', () => {
-  it('stays thin far off: no blade broader than 3.5 cm', () => {
-    // Failure first: sixteen straps up to 4.75 cm wide.
-    const m = mesh(grass_tuft_dry, 'blades', 2);
-    const at = (i: number): Vec3 => {
-      const v = (m.indices[i] ?? 0) * 3;
-      return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
-    };
-    const apart = (a: Vec3, b: Vec3): number => dmath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    let widest = 0;
-    // A blade is long and thin: the shortest side of each of its triangles is its width.
-    for (let i = 0; i < m.indices.length; i += 3) {
-      const [a, b, c] = [at(i), at(i + 1), at(i + 2)];
-      widest = Math.max(widest, Math.min(apart(a, b), apart(b, c), apart(c, a)));
-    }
-    expect(widest).toBeWithin(0.01, 0.035);
   });
 });

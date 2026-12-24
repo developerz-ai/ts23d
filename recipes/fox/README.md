@@ -90,7 +90,8 @@ upper limbs over **black paws**; vertical slit pupils.
   `cardLift: 1.1` raises every card's value back to the coat's: the strand texture averages
   about 0.9 of it, so unlifted the coat read as peppered with dark dashes (D481; the renderer's
   own share, strand shading at 0.7 of a matte surface, is fixed in D476).
-- LOD2: the near coat's own paint evened out over the trunk, wide locks of light and dark in it, and a measured
+- LOD2: locks and strands painted along the body and down the legs (`far-pelt.ts`), under the near coat's own
+  paint evened out over the trunk, wide locks of light and dark in it, and a measured
   factor per body region that brings it to LOD0's mean colour, LOD1 too (`match.ts`); the legs' rings laid at elbow,
   shaft, wrist and hock (`far-limbs.ts`); the brush's white tip painted back on its last
   fifth, some 400 pointed locks along the back, chest, belly, breeches and brush (`far-locks.ts`), and only the broad wear layers.
