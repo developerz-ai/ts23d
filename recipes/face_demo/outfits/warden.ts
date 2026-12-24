@@ -5,6 +5,7 @@
 import { LINEN, SILK, WOOL } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf, type OnCloth } from '../../_lib/bust/drape/cloth.ts';
 import { leaf } from '../../_lib/bust/drape/fittings.ts';
+import { marked, mended } from '../../_lib/bust/drape/mend.ts';
 import {
   beneath,
   type Chart,
@@ -26,6 +27,8 @@ import { add, mul, type V } from '../../_lib/bust/kit.ts';
 
 const ROBE: V = [0.05, 0.15, 0.085];
 const MANTLE: V = [0.022, 0.06, 0.045];
+/** The road's dust, dried on the hem. */
+const ROAD: V = [0.27, 0.215, 0.15];
 const LINING: V = [0.42, 0.4, 0.3];
 const GOLD: V = [0.8, 0.6, 0.28];
 const SILVER: V = [0.86, 0.88, 0.9];
@@ -92,15 +95,23 @@ export const WARDEN: Outfit = {
           fold(s, [160, 0.2, 169, 0.5, 172, 0.98], 14, 5, [0.3, 0.1]),
         ]),
       ),
-      color: dyed(t, 'mantle', {
-        color: MANTLE,
-        dust: 0.16,
-        edge: 0.15,
-        soil: 0.35,
-        mud: 0.5,
-        sun: 0.3,
-        relief: 0.006 * s,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-40), 0.9], r: 0.026, color: ROAD, by: 0.75 },
+          { at: [deg(-66), 0.96], r: 0.034, color: ROAD, by: 0.75 },
+          { at: [deg(46), 0.93], r: 0.022, color: ROAD, by: 0.7 },
+        ],
+        dyed(t, 'mantle', {
+          color: MANTLE,
+          dust: 0.16,
+          edge: 0.15,
+          soil: 0.35,
+          mud: 0.5,
+          sun: 0.3,
+          relief: 0.006 * s,
+        }),
+      ),
       size: t.pick([
         [116, 26],
         [54, 11],
@@ -127,6 +138,24 @@ export const WARDEN: Outfit = {
     const pieces: Piece[] = [
       { mesh: clothPatch(form, robe), strip: SILK },
       { mesh: clothPatch(form, mantle), strip: WOOL },
+      ...mended(
+        t,
+        form,
+        mantle,
+        {
+          path: [
+            [deg(-72), 0.5],
+            [deg(-67), 0.58],
+            [deg(-66), 0.67],
+          ],
+          slit: mul(MANTLE, 0.15),
+          thread: mul(ROBE, 2.4),
+          // A neat hand: small stitches, close together.
+          long: 0.007,
+          every: 0.0042,
+        },
+        WOOL,
+      ),
       { mesh: clothPatch(form, collar), strip: WOOL },
     ];
     // Its inner face: the lining, seen from the front.

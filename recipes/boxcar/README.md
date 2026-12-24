@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>20.4k / 7.87k / 782 triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
-| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>20.8k / 8.15k / 798 triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
+| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>20.5k / 7.85k / 782 triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
+| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>21k / 8.12k / 798 triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -116,8 +116,9 @@ is faded to about three quarters of the chip and a renewed board is a shade less
   stripes).
 - Rust at the post feet and along the sill; soot and seam rust on the roof; brown rail dust on
   the trucks, underframe and brake gear.
-- Rust runs (LOD0/1), 7–16 cm wide, ragged and narrowing to a point: long ones down the door posts and under the top door guide,
-  short ones under the side plate, the bottom door track and the rivets.
+- Runs (LOD0/1), up to 42 cm wide and 1.7 m long, few, every other one dark with rust and the next washed clean by the rain: down the door posts, under the top door guide and, where no
+  lettering stands, under the side plate; short ones off the bottom door track. Each is cut out of the wall it runs down and fades
+  into it (`_lib/finish/bleeds.ts`).
 - Roof: one pair of slope quads per sheet (20 at LOD0, 10 at LOD1 and LOD2), each sheet its own
   tone, seam caps 5.5 cm wide at LOD0. At LOD2 the sheets alternate dark and light, so the roof
   keeps its seams as stripes.

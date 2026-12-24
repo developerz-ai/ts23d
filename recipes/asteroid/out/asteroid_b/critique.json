@@ -1,7 +1,7 @@
 {
   "asset": "asteroid_b",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 6.5,
@@ -32,10 +32,10 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Rust halos along the seams and fallen blocks in the crater; no fresh impact can be made out.",
+      "score": 7.1,
+      "reason": "The pale crater with dark blocks in its shaded bowl is the first thing one sees, and its rays cross the gold (hero.png). Rust halos along the seams tell of older times.",
       "fixes": [
-        "one fresh, pale impact with rays"
+        "sharper rays on the side of the smooth ground"
       ]
     },
     "lod": {
@@ -48,21 +48,21 @@
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 14,160 / 1,256 / 382 triangles; ledges and crater go already in the first step.",
+      "reason": "No QA findings at 14,255 / 1,242 / 374 triangles; ledges and crater go already in the first step.",
       "fixes": [
         "give LOD1 about 3,000 triangles for ledges and crater"
       ]
     }
   },
   "renders": {
-    "hero.png": "6fb1849a79bba7b91c089665f4b8b7e5101a604ebc3d7f889fe3bf33d789bb9c",
-    "sheet.png": "83efc4955ecd6aef4f8c736123fb7019d9f12ff6657044fa225383c369e0ebd0",
-    "raking.png": "16fc3279623eaec22d8cda4690d8a6eac3a770ef28dba60b7c9eb78cef7bb168",
-    "raking_detail.png": "3663197fe334eb24a10f03bed9d3c6b7bf301d1ddceeedd4f06be1fd25909067",
-    "lods.png": "faa56ce19abbf16e9f4edf35149a684da69cb46532cee0b780f49cee59764b97",
-    "silhouette.png": "a385ed7e0fa4306d224f36a8bce4d4c5c3a12f395e7b37f1fe9a2563866b7eb7",
-    "value.png": "ffcadc6f05bf5daac15ffdf5223c9571616c540cc0cab027dfd8d19794028cf1",
-    "detail.png": "e1adf5c9d205d2a46fdb645889a70e052ef56efdb8830a914739a51aad092e03"
+    "hero.png": "735ad0a2f1cb073638d510c1b082b709072ea6a2028c7b1c2e538b104f42aca4",
+    "sheet.png": "984cb5a162d88ada2eb6546af2fbed6eb7559ed48d156795aa158239ca5b55d3",
+    "raking.png": "3e8624f1f2dbee9d56bf3cc004ec319774800f64a565937e2b7e6a2c3e52483f",
+    "raking_detail.png": "4743d165c08fa294e03a577e76ccf000f6d606f3515dbd05f8ef665ccec49cf5",
+    "lods.png": "b548ff63616e1c8217ddc00d11505bef6c7d27a91228dfe8340ca6da87442d4f",
+    "silhouette.png": "e8808196d74d6ccbf249f851dda09838d4df686f29a70d7f0a7f602dbb2e0103",
+    "value.png": "0faff8f3fc33b4712c8766282a7cccb5ab5b291862d10d021c2e972a9a4fb7eb",
+    "detail.png": "aa3c38f2f56f55912ae7d13c7a6b82a15f3bfd74802148212196f49faccc0f2b"
   },
   "metrics": {
     "silhouette": [
@@ -72,17 +72,17 @@
       },
       {
         "view": "side",
-        "iou": 0.887
+        "iou": 0.884
       },
       {
         "view": "3/4",
-        "iou": 0.907
+        "iou": 0.908
       }
     ],
     "focal": {
       "peakPart": "ore_crystals",
       "peak": [
-        557,
+        553,
         231
       ],
       "focalShare": 0,
@@ -90,28 +90,28 @@
       "top": [
         {
           "part": "rock",
-          "share": 0.421
+          "share": 0.724
         },
         {
           "part": "ore_crystals",
-          "share": 0.415
+          "share": 0.246
         },
         {
           "part": "ore_veins",
-          "share": 0.163
+          "share": 0.03
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.54,
-      "spread": 0.569,
+      "share": 0.518,
+      "spread": 0.574,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.228,
-      "straightShare": 0.379,
-      "taper": -0.256,
+      "acuteShare": 0.205,
+      "straightShare": 0.394,
+      "taper": -0.259,
       "shape": "friendly"
     }
   }

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>101k / 26.4k / 3.82k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
+| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>104k / 26.7k / 3.82k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
 <!-- /t3d:preview -->
 
 *Vulpes vulpes*. The grey wolf's **canid family member** (plan 101 slice 16): `spec.ts` hands the
@@ -70,7 +70,7 @@ upper limbs over **black paws**; vertical slit pupils.
   cards per m² (`spec.fur`). Triangles as measured above (band 150 k / 30 k / 4 k).
 - Winter story: thaw mud caked on the paws and graded up the stockings' feet to the wrists (higher,
   the black stockings went a dusty brown), wet clumped fur up the stockings' tops and under the belly,
-  matted flanks. No snow and no muzzle scar: frosted cards on the back,
+  matted flanks, and the field's clay dried into the belly fringe (`_lib/creature/clots.ts`). No snow and no muzzle scar: frosted cards on the back,
   brush and ears read as flecks of white paint and the bite as a pale ribbon; snow in a coat is loose
   grains, finer than a card (test: no white card on the topline).
 - Face: the kind's measured canid head with almond lids and a dark rim, and a velvet of short face

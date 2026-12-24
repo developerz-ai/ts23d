@@ -34,11 +34,11 @@
       ]
     },
     "wear": {
-      "score": 6.8,
-      "reason": "The rust runs under the roof hang at nearly even distances and are banded in tan and dark brown with hard edges; along the sill only a few orange triangles are left, under the brackets of the door rail (raking_detail.png). Grime climbs from the sill and the treads of the wheels are bright.",
+      "score": 6.9,
+      "reason": "One dark and one washed, brighter run come down beside the door from guide and eave and melt into the boards, where stickers hung before; grime climbs from the sill and the treads are bright. The runs are quiet: at the hero's distance one has to look for them (hero.png), and half of the car has none.",
       "fixes": [
-        "one rust tone that fades out, with uneven distances between the runs",
-        "dust on the trucks"
+        "dust on the trucks",
+        "two runs a side that read from ten metres"
       ]
     },
     "lod": {
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "1485c1962ee3a2b23400c6110ca2f272475a07a617ce1b623c65e54b23d47430",
-    "sheet.png": "db9022d0eabd35fdf4c1818c743e55ab47e34fb68c49cf81018bf6d28833ce56",
-    "raking.png": "ceeabf99a351c9d8d609172c1017c946b36a0595751d21268d42bfd5bca934f4",
-    "raking_detail.png": "4aec13f21f8160f5f381aafcd0203f90ced88643f3168ea7728cbe685b5d4c24",
-    "lods.png": "0aeb88aee72623ed4f16a7d3cf81528fb08adf03737a45d49501dace30dde41d",
+    "hero.png": "5cc02355623d3de1887589d766e613019c4e7354883d0c22b67a68e58ca0df80",
+    "sheet.png": "15050f3cd9fd7499e483c64fc770a245853f8d7bade90a9cc1bae7b7610c0f71",
+    "raking.png": "475ca76a1d0682c9a6b769e4a05433e5db6a4027045e520acf0f0b420cd2eb1b",
+    "raking_detail.png": "5938e1f025894c8c0434f89f8cc56e30d11f2a1af6459eca04f01cce22870ca7",
+    "lods.png": "0684a4e2360057226c003f312e2cf7d099a488e603b8413375ac2c3ac369da9c",
     "silhouette.png": "566e70b3bc285edcb05fbf76346fb29276e0c31415c824c3a2d6ad2681f0b10a",
-    "value.png": "f3fd19c7f15e31f43f6780a8728601c464bd0f4b70d11ac96dc57742aca9daa2",
-    "detail.png": "9a460e9d54af5b5a8801e7f4d85438517c1b9946f720af7f0f17d6d412c06e26"
+    "value.png": "620d0ffb991433ac02b6450d581c51cd0bb119a9c7c7a8760d2901ed32ce8c6f",
+    "detail.png": "eb53a83a7c6b5b00b43e8180254ffe6d97546b41a4d690fe4323947c159410dd"
   },
   "metrics": {
     "silhouette": [
@@ -101,7 +101,7 @@
         },
         {
           "part": "body_framing",
-          "share": 0.074
+          "share": 0.073
         }
       ],
       "declared": []

@@ -1,10 +1,15 @@
 // Test preload: seal ambient entropy. A recipe or module that reaches for Math.random fails its
 // test here instead of shipping non-deterministic bytes. Use ctx.rng / createRng(seed).
 
-import { afterAll } from 'bun:test';
+import { afterAll, setDefaultTimeout } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+// The limit the gate gives a test (package.json's `test`), for `bun test <file>` too: at Bun's own 5 s a file
+// that compiles a hero failed by hand and passed in the gate. (Bun 1.5 keeps this for the first file of a run
+// only, and has no key for it in bunfig.toml: several files or a folder still need `--timeout 120000`.)
+setDefaultTimeout(120_000);
 
 Math.random = () => {
   throw new Error(

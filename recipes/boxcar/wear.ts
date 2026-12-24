@@ -6,19 +6,13 @@
 // feet, roof seams), running gear carries brown rail dust, and rust runs down from the door guide,
 // the side plate and the rivets, narrowing to a thread and a point.
 
-import {
-  dmath,
-  type Mesh,
-  merge,
-  planar,
-  type Rng,
-  scale,
-  type Vec3,
-  valueNoise,
-} from '@developerz.ai/ts23d';
+import { dmath, type Mesh, merge, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
+import { type Bleed, bleeding } from '../_lib/finish/bleeds.ts';
 
 const GRIME: Vec3 = [0.05, 0.04, 0.03];
 const RUST: Vec3 = [0.15, 0.052, 0.022];
+/** Where it runs it is wet and thick: darker than the rust that lies on steel. */
+const DRIP: Vec3 = [0.05, 0.016, 0.007];
 const RAIL_DUST: Vec3 = [0.19, 0.14, 0.095];
 const SOOT: Vec3 = [0.03, 0.028, 0.026];
 
@@ -160,40 +154,20 @@ export interface Run {
   readonly width?: number;
 }
 
-/** Rust runs: a wide stain under the source and a narrower drip below, 4 mm proud of the face. */
-export function rustRuns(rng: Rng, from: readonly Run[], tint: Vec3, drip: boolean): Mesh {
-  const out: Mesh[] = [];
-  for (const src of from) {
-    const len = Math.min(rng.range(0.45, 1) * src.reach, src.at[2] - src.floor);
-    const w = Math.min(rng.range(0.07, 0.16), src.width ?? 0.16);
-    const shift = rng.range(-0.01, 0.01);
-    if (len < 0.03) continue;
-    const [x, y, z] = src.at;
-    // Down one edge and up the other: ragged, running together into one or two threads that end at a
-    // point. (Two slivers with straight sides, one on the other, were a stack of bricks.)
-    const n = drip ? 5 : 3;
-    const thread = drip ? rng.range(0.22, 0.38) : rng.range(0.4, 0.7);
-    // Seated 1 mm in the steel at its top, standing 4 mm proud at its foot.
-    const on = (dx: number, down: number): Vec3 => [
-      x + dx,
-      y + src.s * (0.005 * down - 0.001),
-      z - len * down,
-    ];
-    const edge = (side: 1 | -1): Vec3[] =>
-      Array.from({ length: n }, (_, i): Vec3 => {
-        const t = i / n;
-        const fall = 1 - (1 - thread) * dmath.pow(Math.min(1, t * 1.7), 0.7);
-        const half = (w / 2) * fall * (i === 0 ? 1 : rng.range(0.72, 1.15));
-        return on(shift * t + side * half, t * rng.range(0.9, 1));
-      });
-    const outline = [...edge(-1), on(shift * 2, 1), ...edge(1).reverse()];
-    out.push(
-      planar({
-        points: src.s < 0 ? outline : outline.reverse(),
-        color: scale(tint, rng.range(0.7, 1)),
-        strip: 'iron_rust',
-      }),
-    );
-  }
-  return merge(out);
+/** Rust runs down a painted wall `m`, each in the wall's own texture and fading into it (finish/bleeds.ts), in
+ *  a rust held under `cap` (the paint of the car's slot, or iron's own rust). */
+export function rustRuns(rng: Rng, m: Mesh, from: readonly Run[], cap: Vec3): Mesh {
+  const runs = from.map((src): Bleed[] => {
+    const long = Math.min(rng.range(0.45, 1) * src.reach, src.at[2] - src.floor);
+    const width = Math.min(rng.range(0.24, 0.42), src.width ?? 0.42);
+    return long < 0.03
+      ? []
+      : [{ at: src.at, out: [0, src.s, 0], width, long, by: rng.range(0.75, 1) }];
+  });
+  // (Flat walls: what lies a centimetre behind the face, a brace under a post, is not wetted.)
+  const every = (k: number): Bleed[] => runs.filter((_, i) => i % 2 === k).flat();
+  return merge([
+    bleeding(m, every(0), under(DRIP, cap), rng, { deep: 0.012 }),
+    bleeding(m, every(1), cap, rng, { deep: 0.012 }),
+  ]);
 }

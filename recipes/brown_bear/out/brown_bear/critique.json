@@ -1,7 +1,7 @@
 {
   "asset": "brown_bear",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -33,10 +33,11 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "River mud on the paws and wet legs; the muzzle scars are hard to find.",
+      "score": 6.8,
+      "reason": "River mud hangs in belly and elbows in grey locks that show from hero distance, above wet, dark legs (hero.png). The muzzle scars are still hard to find.",
       "fixes": [
-        "clotted belly fringe, a torn ear"
+        "a torn ear",
+        "darker, wetter hair between the clots"
       ]
     },
     "lod": {
@@ -49,35 +50,35 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 143,454 / 29,604 / 3,863 triangles.",
+      "reason": "No QA findings at 146,278 / 29,960 / 3,863 triangles.",
       "fixes": [
         "LOD0 is close to its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "d13463992bd1656325c48b6b4f644bcaf3c8eff0a3684b1c117d000233149475",
-    "sheet.png": "d456fed625ad4a5b2e9837f82e40290460f359393e08c06eb9ba5fa1f573a40b",
-    "raking.png": "90c45ee59575f1518a5e928c0259ea5c3c0af90cbd6e55454eecfb03fbd8fd54",
-    "raking_detail.png": "b7c4d2fdd76b62e3a5ab4b5e86d97e90fb511396abef3035b3a0526ce3efb5f0",
-    "lods.png": "c4e72f52e392c85d468cb386f33ea3e7ef2bd6d67dc0b179dc5b5482ed9fb59c",
-    "silhouette.png": "33f46685fd4f1c1badf6ecc08ffa9903c4bc5957431b5b527f2db2583b9aea5d",
-    "value.png": "d49cc21dd5e7ccdbfd0ed3a68a1bea5065c600472fc8a7858a3fa6d441516f53",
-    "detail.png": "a721e84015a75bf6f696355f552b3bed0cb2fdced0fa1ec998d2db9ac443cd9f"
+    "hero.png": "bb1bdf9316a4d695d9025322fd96f7a1278c8c178474c4f21d3e3358034054c0",
+    "sheet.png": "7bbb156edf30f0a5c5c5d2bffbe06bd0877f1a84144003e6bc59dbe8115cf2ef",
+    "raking.png": "63218ec60994173afbcff5ccb9814de886fbc6309fe18fb306d4716c636dd249",
+    "raking_detail.png": "017b6e3d208f181628ddf58af4beb4450d21c7df1609a11f2382a066b4d70a60",
+    "lods.png": "a341dfc2c8137b12788dc2f80c05b678a1f3f8e83486137c380892e6311c28d3",
+    "silhouette.png": "8a6f628d4ff6e20b254d1293587173177cfd4104dc396c09259b829847c28619",
+    "value.png": "f4e572a1451b0ceb380f5c1a7b327a4c15d9b87fe42241c25c3ae5304e6d1f37",
+    "detail.png": "81da54be84d6247d4fa0e9a7cffb30dadc47ea0a2fb7ef80d3912839aafbb96a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.937
+        "iou": 0.935
       },
       {
         "view": "side",
-        "iou": 0.958
+        "iou": 0.957
       },
       {
         "view": "3/4",
-        "iou": 0.94
+        "iou": 0.939
       }
     ],
     "focal": {
@@ -86,16 +87,16 @@
         352,
         245
       ],
-      "focalShare": 0.118,
+      "focalShare": 0.114,
       "focalArea": 0.167,
       "top": [
         {
           "part": "fur",
-          "share": 0.864
+          "share": 0.869
         },
         {
           "part": "head_fur",
-          "share": 0.114
+          "share": 0.11
         },
         {
           "part": "body",
@@ -107,23 +108,23 @@
       ]
     },
     "rest": {
-      "share": 0.02,
-      "spread": 0.291,
+      "share": 0.018,
+      "spread": 0.284,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.189,
+      "rise": 0.185,
       "bands": [
         0.212,
-        0.209,
-        0.209,
-        0.296,
+        0.218,
+        0.218,
+        0.295,
         0.358
       ]
     },
     "shape": {
-      "acuteShare": 0.218,
-      "straightShare": 0.435,
+      "acuteShare": 0.209,
+      "straightShare": 0.438,
       "taper": -0.551,
       "shape": "friendly",
       "declared": "stable"

@@ -30,16 +30,40 @@ export function dorsal1(lod: Lod): Mesh {
   );
 }
 
-const sickle = (x: number, z: number, dir: 1 | -1, h: number): [Vec3[], Vec3[]] => {
+/** Height `sink` under the skin of the back (`dir` 1) or the belly. A fin's root takes it at both its corners:
+ *  the body tapers there, and on a level root the rear half of a fin hung up to 3 cm clear. */
+const under = (x: number, dir: 1 | -1, sink: number): number =>
+  (dir > 0 ? topZ(tOfX(x)) : belowZ(tOfX(x))) - dir * sink;
+
+/** Where the two sickles start (share of the length), and the chord of their roots, metres. */
+const START = { dorsal2: 0.5, anal: 0.545 } as const;
+const CHORD = 0.2;
+
+/** How far such a fin's mesh reaches below the skin at its front: down to its sunk rear corner. */
+export function rootDrop(fin: keyof typeof START): number {
+  const dir = fin === 'anal' ? -1 : 1;
+  const x = xOf(START[fin]);
+  return dir * (under(x, dir, 0) - under(x - CHORD, dir, SINK));
+}
+
+/** A falcate fin that starts at `t` of the length. */
+const sickle = (t: number, dir: 1 | -1, height: number): [Vec3[], Vec3[]] => {
+  const [x, h] = [xOf(t), height + SINK];
+  const z = under(x, dir, SINK);
   const tip: Vec3 = [x - 0.27, 0, z + dir * h];
   return [
     [[x, 0, z], [x - 0.075, 0, z + dir * h * 0.42], [x - 0.17, 0, z + dir * h * 0.77], tip],
-    [[x - 0.2, 0, z], [x - 0.185, 0, z + dir * h * 0.3], [x - 0.215, 0, z + dir * h * 0.66], tip],
+    [
+      [x - CHORD, 0, under(x - CHORD, dir, SINK)],
+      [x - 0.185, 0, z + dir * h * 0.3],
+      [x - 0.215, 0, z + dir * h * 0.66],
+      tip,
+    ],
   ];
 };
 
 export function dorsal2(lod: Lod): Mesh {
-  const [lead, trail] = sickle(xOf(0.5), topZ(0.5) - SINK, 1, HEIGHT.dorsal2 + SINK);
+  const [lead, trail] = sickle(START.dorsal2, 1, HEIGHT.dorsal2);
   return median(
     lod,
     lead,
@@ -61,7 +85,7 @@ export function dorsal2(lod: Lod): Mesh {
 }
 
 export function anal(lod: Lod): Mesh {
-  const [lead, trail] = sickle(xOf(0.545), belowZ(0.545) + SINK, -1, HEIGHT.anal + SINK);
+  const [lead, trail] = sickle(START.anal, -1, HEIGHT.anal);
   return median(
     lod,
     lead,
@@ -80,11 +104,15 @@ export function anal(lod: Lod): Mesh {
 
 function finlet(t: number, dir: 1 | -1, size: number, lod: Lod): Mesh {
   const x = xOf(t);
-  const z = dir > 0 ? topZ(t) - 0.006 : belowZ(t) + 0.006;
+  const z = under(x, dir, 0.006);
   const tip: Vec3 = [x - size * 1.15, 0, z + dir * size * 0.72];
   return finPlate({
     lead: curve3([[x, 0, z], [x - size * 0.5, 0, z + dir * size * 0.45], tip]),
-    trail: curve3([[x - size * 0.75, 0, z], [x - size * 0.9, 0, z + dir * size * 0.34], tip]),
+    trail: curve3([
+      [x - size * 0.75, 0, under(x - size * 0.75, dir, 0.006)],
+      [x - size * 0.9, 0, z + dir * size * 0.34],
+      tip,
+    ]),
     thick: (u) => 0.0035 * (1 - u) + 0.0008,
     us: even(0, 0.98, lod === 0 ? 3 : 1),
     sides: lod === 0 ? 6 : 4,
@@ -97,10 +125,14 @@ function finlet(t: number, dir: 1 | -1, size: number, lod: Lod): Mesh {
 /** One finlet far away: a wedge of three faces standing in the back, open where it is sunk. */
 function farFinlet(t: number, dir: 1 | -1, size: number): Mesh {
   const x = xOf(t);
-  const z = dir > 0 ? topZ(t) - 0.008 : belowZ(t) + 0.008;
+  const z = under(x, dir, 0.008);
   const lead: Vec3 = [x, 0, z];
   const tip: Vec3 = [x - size * 1.15, 0, z + dir * size * 0.95];
-  const root = (side: 1 | -1): Vec3 => [x - size * 0.8, side * 0.004, z];
+  const root = (side: 1 | -1): Vec3 => [
+    x - size * 0.8,
+    side * 0.004,
+    under(x - size * 0.8, dir, 0.008),
+  ];
   const [l, r] = [root(1), root(-1)];
   const faces: [Vec3, Vec3, Vec3][] = [
     [lead, tip, l],

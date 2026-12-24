@@ -4,7 +4,8 @@
 // bleeds rust from the riveted nodes in short streaks down the front of the girder and the posts;
 // splash and moss climb the footings. Pure colour/decal work: shape stays in signal_gantry.ts.
 
-import { box, type Mesh, merge, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
+import { type Bleed, bleeding } from '../_lib/finish/bleeds.ts';
 
 export type Shade = (p: Vec3, n: Vec3, c: Vec3) => Vec3;
 
@@ -94,45 +95,31 @@ export function footWear(rng: Rng): Shade {
   };
 }
 
-/** One rust bleed: a riveted node on a face whose outward normal is ±X or ±Y (`axis`, `s`). */
-export interface Bleed {
-  readonly at: Vec3;
-  readonly s: 1 | -1;
-  readonly axis?: 'x' | 'y';
-  /** Add the narrow drip under the head (default true); off where webs cross the face below. */
-  readonly drip?: boolean;
-  /** Lowest z it may run to (the bottom of the member it runs down). */
-  readonly floor: number;
+/** What node rust comes to over a whole member. */
+const MEAN = 0.24;
+
+/** Rust that starts at the riveted nodes and creeps along the bars: a bar has its corners there, so it fades out
+ *  toward its middle by itself. Every node has its own share of it, two in five hardly any. Without nodes (a far member stands for many) it takes the mean of them. */
+export function nodeRust(rng: Rng, nodes: readonly Vec3[], reach: number, under: Shade): Shade {
+  if (nodes.length === 0) return (p, n, c) => mix(under(p, n, c), RUST, MEAN);
+  const share = nodes.map(() => (rng.next() < 0.45 ? 0.08 : rng.range(0.4, 0.9)));
+  return (p, n, c) => {
+    let k = 0;
+    nodes.forEach((q, i) => {
+      const d = dmath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+      if (d < reach) k = Math.max(k, (share[i] ?? 0) * (1 - d / reach));
+    });
+    return mix(under(p, n, c), RUST, k);
+  };
 }
 
-/**
- * Rust streaks as thin iron_rust slivers 3 mm proud of an X face (bedded 1 mm in): a wide head under the rivet and
- * a narrow drip, seeded lengths; about a third of the nodes stay clean.
- */
-export function rustBleeds(rng: Rng, from: readonly Bleed[]): Mesh {
-  const out: Mesh[] = [];
-  for (const b of from) {
-    if (rng.next() < 0.35) continue;
-    const len = Math.min(rng.range(0.25, 0.8), b.at[2] - b.floor);
-    if (len < 0.08) continue;
-    const w = rng.range(0.03, 0.055);
-    const [x, y, z] = b.at;
-    // 4 mm thick: the back face 1 mm into the steel (a face contact), 3 mm proud.
-    const onY = b.axis === 'y';
-    const face = (onY ? y : x) + b.s * 0.001;
-    const runs: (readonly [number, number, number])[] = [[w, 0, len * 0.4]];
-    if (b.drip !== false) runs.push([w * 0.45, len * 0.4, len]);
-    for (const [ww, l0, l1] of runs)
-      out.push(
-        box({
-          size: onY ? [ww, 0.004, l1 - l0] : [0.004, ww, l1 - l0],
-          at: onY ? [x, face, z - l1] : [face, y, z - l1],
-          color: RUST,
-          strip: 'iron_rust',
-          // Face and back only: the 4 mm edges are never seen.
-          omit: onY ? ['top', 'bottom', 'front', 'back'] : ['top', 'bottom', 'left', 'right'],
-        }),
-      );
-  }
-  return merge(out);
+/** Rust under the rivets of a finished plate or angle `m`: runs of the steel itself, tinted
+ *  (finish/bleeds.ts). A third of them stay clean. */
+export function rustBleeds(rng: Rng, m: Mesh, from: readonly Bleed[]): Mesh {
+  const runs = from.flatMap((b): Bleed[] =>
+    rng.next() < 0.35
+      ? []
+      : [{ ...b, long: b.long * rng.range(0.4, 1), by: (b.by ?? 0.9) * rng.range(0.7, 1) }],
+  );
+  return bleeding(m, runs, RUST, rng, { deep: 0.008 });
 }

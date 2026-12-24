@@ -1,7 +1,7 @@
 {
   "asset": "street_lamp",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -34,11 +34,11 @@
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Rust under the lantern, round the vase and on the foot, with dust on the base: it stands outdoors now, where it looked new before. The rust runs round each ring evenly, like a painted band, and nothing drips from it.",
+      "score": 6.9,
+      "reason": "Rust sits on the side the rain comes from, under the lantern and on the vase, and leaves the lee nearly black; the foot is rubbed and dusty (hero.png). Nothing runs down the shaft.",
       "fixes": [
-        "rust that is stronger on one side, with two or three runs down the shaft",
-        "dirt in the bottom of the globe"
+        "two or three runs down the shaft",
+        "dirt in the bottom of the globe that shows"
       ]
     },
     "lod": {
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "1d409018570d4e2c6d6d5b3b9b3963dcb6d607a12702bb72d71d1b0db8a5be4f",
-    "sheet.png": "42f0438365f2a9692ffba895681e67f5ed39e5799427480ce5f36230ff1f54aa",
-    "raking.png": "4ce29079106e2a5fcf2c2813efd7fa0759f24cc8150261990762c6f56e5c186d",
-    "raking_detail.png": "c6656feedaa8646f6d66cc0e065755e49644fe633d6b4465aa09f556cd180da5",
-    "lods.png": "007128bd1055578f94e2045e3f56a05579c971a3d607d0037fd3e281a37011b9",
+    "hero.png": "20b609518131480b5cb5dc6733039f32311fae3f3472f9600fc60d79b636ba89",
+    "sheet.png": "97b8a5a059e9187a89d0efce94fd2e7566cbab261eea4b1395454a7e2466eed1",
+    "raking.png": "6ffd9b539737d297ea5841098ce9550285fc74515748ac78744abf7945d707f4",
+    "raking_detail.png": "0fa2d47f2990a5acc09de405e11abd754b8f5793fd5470f4ba290d420036bd90",
+    "lods.png": "8ff7792eee320277604ccef79c06825846b7829cce931e18599accf9dcb5fa60",
     "silhouette.png": "87e993e9ba0601406beb7b0646df7148125a8f5480ef66863d41e7cf3023f605",
-    "value.png": "c717b5ad3384c6812c9b8113a80587d96a8f8337f38bf900c6c61bd392cc0ce9",
-    "detail.png": "73c4e888be4027b4782a1cca0468528d9ebd79804bc9098c6fc6301cc19eb737"
+    "value.png": "7459808dd4b54ebe5ab65de7ac4791092ef596433e359e74a9afa7d155e36f11",
+    "detail.png": "17ef25ddadf20c261da2a37b03f14e32a429abae60a996a699f0d8749c37cc41"
   },
   "metrics": {
     "silhouette": [
@@ -93,11 +93,11 @@
       "top": [
         {
           "part": "lantern",
-          "share": 0.672
+          "share": 0.668
         },
         {
           "part": "globe",
-          "share": 0.328
+          "share": 0.332
         }
       ],
       "declared": []

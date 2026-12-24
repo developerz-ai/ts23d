@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.6k / 13.4k / 3.25k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.7k / 13.4k / 3.25k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -63,7 +63,7 @@ under the clothes, no cut face, folds that fall, real thread, far colours) and
 | Piece | Strip (../_lib/bust/cloth-strips.ts) | What it carries |
 |---|---|---|
 | shirt | `bust_linen` | grey sacking, seen on the chest and through the vest's armholes |
-| vest | `bust_hide` | hide in three panels (left front, right front and back, the armholes open between them), ragged neck, raw edges whipped over with twine (LOD0), laced across the chest through horn toggles |
+| vest | `bust_hide` | hide in three panels (left front, right front and back, the armholes open between them), ragged neck, raw edges whipped over with twine (LOD0), a tear in the right front closed with it, laced across the chest through horn toggles |
 | scarf | `bust_wool` | red wool wound twice round the neck, a knot left of centre, two hanging tails |
 
 ## LODs and budget

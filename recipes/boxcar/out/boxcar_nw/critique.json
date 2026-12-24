@@ -34,11 +34,11 @@
       ]
     },
     "wear": {
-      "score": 6.8,
-      "reason": "The rust runs under the roof hang at nearly even distances and are banded in tan and dark brown with hard edges; along the sill only a few orange triangles are left, under the brackets of the door rail (raking_detail.png). Grime climbs from the sill and the treads of the wheels are bright.",
+      "score": 6.9,
+      "reason": "One dark and one washed, brighter run come down beside the door from guide and eave and melt into the boards, where stickers hung before; grime climbs from the sill and the treads are bright. The runs are quiet: at the hero's distance one has to look for them (hero.png), and half of the car has none.",
       "fixes": [
-        "one rust tone that fades out, with uneven distances between the runs",
-        "dust on the trucks"
+        "dust on the trucks",
+        "two runs a side that read from ten metres"
       ]
     },
     "lod": {
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "3d8c5b55ec89bde5785a20ecfcd2383da2d1c1c90480878b30b2de65d5e03291",
-    "sheet.png": "e08f670d08e59fb97f2334048eef3ca932ad221bcc46a74486d83f43916b3ebd",
-    "raking.png": "fca6106398797cb36739f25eb63ddefee506b12e16f7080aaa4cdb653d2da068",
-    "raking_detail.png": "27e5d0e5b24a2440762ec79ce2ee86d4903243d1a2b02ca2666822aa25942ee3",
-    "lods.png": "4aa350cf672aa5269b4215ffa3cac7c5413edf05f15e97bbc28be923d7e4f2b4",
+    "hero.png": "4f239af711d2a6d9152b2dd616c9971e0bf03f4e3555dcc616faf3e63b6b1e72",
+    "sheet.png": "383fb55e9698162168a79978c83a91195cc325c0385318f49f0c9493485442c4",
+    "raking.png": "b6cd2a9f55fe9d706df868bd7452e654f7a7fe952c9c861ab6ab321889e27730",
+    "raking_detail.png": "13437c0e51bd6e68ad45e3a77f2415703db0f822e5795fda58e0af64c97a4f3a",
+    "lods.png": "3a40a2d875e19363a8c50f32c0a7fa4b4697f420378334034213b31efc821779",
     "silhouette.png": "566e70b3bc285edcb05fbf76346fb29276e0c31415c824c3a2d6ad2681f0b10a",
-    "value.png": "97673c51c5a6f32999f3d89c7eebe64a1a4d421bd1bcf2eff020baea86da1123",
-    "detail.png": "e40c8fd60240fc9e01460e5491509071e1622957ffc86abe4df34db9302557da"
+    "value.png": "cf319ef5eee4eabb28747ce5ff2aecc0ffa2b42bdc76aaf4788f901fb5a827c2",
+    "detail.png": "6a1d59de18a17778fbd7709bd68fe04b26ed4856d3a86c972eb195d2cc8c9b39"
   },
   "metrics": {
     "silhouette": [

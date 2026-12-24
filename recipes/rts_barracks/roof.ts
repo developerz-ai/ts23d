@@ -777,7 +777,8 @@ export function tower(
   // Coursed masonry in the profile itself: every 0.5 m course is chamfered back 2.5 cm at its
   // bed joint (LOD0), so the drum reads as laid blocks under raking light, not a pipe. LOD1 is
   // seen from too far for a 2.5 cm chamfer.
-  // LOD1 keeps the courses as bands of two shades: a plain drum beside the hall's stones was a pipe.
+  // LOD1 cuts the drum at every course, so that `laidDrum` can lay its painted stone blocks on it: a plain
+  // drum beside the hall's stones was a pipe.
   const courses: Vec2[] = [];
   const top = cap ? height - 0.4 : height;
   if (lod === 0)

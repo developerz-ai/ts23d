@@ -5,6 +5,7 @@
 import { dmath } from '@developerz.ai/ts23d';
 import { HIDE, LINEN, WOOL } from '../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../_lib/bust/drape/cloth.ts';
+import { marked, mended } from '../_lib/bust/drape/mend.ts';
 import {
   both,
   type Chart,
@@ -94,7 +95,11 @@ export const GOBLIN_OUTFIT: Outfit = {
           fold(s, [148, 0.3, 152, 0.55, 150, 0.98], 8, -3.6, [0.3, 0.1]),
         ]),
       ),
-      color: dyed(t, 'vest', { color: VEST, dust: 0.1, edge: 0.75, soil: 0.4, relief: 0.004 * s }),
+      color: marked(
+        t,
+        [{ at: [deg(-70), 0.42], r: 0.02, color: mul(VEST, 1.8), by: 0.45 }],
+        dyed(t, 'vest', { color: VEST, dust: 0.1, edge: 0.75, soil: 0.4, relief: 0.004 * s }),
+      ),
       size: t.pick([
         [cols, 20],
         [Math.round(cols / 2), 10],
@@ -114,6 +119,23 @@ export const GOBLIN_OUTFIT: Outfit = {
     );
     const pieces: Piece[] = [{ mesh: clothPatch(form, shirt), strip: LINEN }];
     for (const c of [left, right, back]) pieces.push({ mesh: clothPatch(form, c), strip: HIDE });
+    pieces.push(
+      ...mended(
+        t,
+        form,
+        right,
+        {
+          path: [
+            [deg(-56), 0.5],
+            [deg(-50), 0.6],
+            [deg(-49), 0.71],
+          ],
+          slit: mul(VEST, 0.12),
+          thread: TWINE,
+        },
+        LINEN,
+      ),
+    );
 
     // The scarf: two turns of twisted cloth.
     const rise = (a: number): number => 1 - near(a, 0, deg(150));

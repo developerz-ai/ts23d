@@ -23,6 +23,7 @@ import {
   type PartOptions,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { clotCards, clotPatches, clotSpots, fringeOf } from './clots.ts';
 import { farLimbs } from './far-limbs.ts';
 import { peltBody, peltHead } from './far-pelt.ts';
 import { boxed } from './wild-box.ts';
@@ -86,7 +87,12 @@ export function recolour(mesh: Mesh, at: Vec3, f: (p: Vec3, n: Vec3, c: Vec3) =>
 function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void {
   const ctx = run.real;
   const lod = ctx.lod;
-  const spec = typeof wild.wear === 'function' ? wild.wear(info) : wild.wear;
+  const worn = typeof wild.wear === 'function' ? wild.wear(info) : wild.wear;
+  const bare = run.held.find((h) => h.name === info.parts.body)?.mesh;
+  const spots = wild.clots && bare ? clotSpots(bare, fringeOf(info.bones), wild.clots) : [];
+  const spec = wild.clots
+    ? { ...worn, patches: [...(worn.patches ?? []), ...clotPatches(spots, wild.clots)] }
+    : worn;
   const wear = wearPaint(spec, lod === 2);
   const keepAt = wild.cardWear ? wearKeep(spec, wild.cardWear) : null;
   const keep = keepAt ? (p: Vec3): number => keepAt(p) : undefined;
@@ -167,6 +173,10 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
         coat = groom(mesh, flow, plan.body, ctx.rng.fork('groom'), plan.box, (m) =>
           info.rig.pieces(m, 'body', at),
         );
+      }
+      if (h.name === info.parts.body && wild.clots) {
+        const hung = clotCards(mesh, info, lod, ctx.rng.fork('clots'), spots, wild.clots);
+        coat = coat && hung ? joinSkinned(coat, hung) : (coat ?? hung);
       }
       if (h.name === info.parts.head && plan?.head) {
         // The head part is pitched about the atlas: layers and comb speak head-local.

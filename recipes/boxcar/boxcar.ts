@@ -57,8 +57,6 @@ const ROAD_CENTRE = -3.8;
 /** Clear of the tops of its letters. */
 const NAME_TOP = 2.95;
 const DOOR_W = 1.83;
-/** Clear of the tops of the stencils right of the door. */
-const DATA_TOP = 3.4;
 /** The stencils right of the door, by bay (0 at the corner): capacity of a 50-ton car, light weight
  *  (`real.mass`, 21 t, to the hundred pounds) and the inside dimensions of the dossier, ft-in. */
 const DATA = [
@@ -786,7 +784,8 @@ const usra = defineFamily({
           uf.push(bx(d * x - 0.08, d * x + 0.08, -1.3, 1.3, 0.8, 1.1, steel)); // crossbearers
     }
     // Rolled channels and plate (≈ 12 mm), not solid bars: weighed as hollow shells.
-    ctx.part('underframe', wear.gear(merge(uf)), { shell: 0.012 });
+    const under = wear.gear(merge(uf));
+    ctx.part('underframe', under, { shell: 0.012 });
 
     // Body: horizontal boards behind the steel frame; steel ends.
     const side = { half: XB, y: SHEATH_Y, z0: BOARDS_Z0, z1: EAVE_Z };
@@ -812,7 +811,8 @@ const usra = defineFamily({
       ),
     );
     // Boards and their inner face are sheathing timber (≈ 600 kg/m³), not untyped paint.
-    ctx.part('body', merge([wear.painted(boards, { boards: true }), dirt(merge(innerM))]), {
+    const wall = wear.painted(boards, { boards: true });
+    ctx.part('body', merge([wall, dirt(merge(innerM))]), {
       paint: 'body',
       density: 600,
     });
@@ -928,13 +928,13 @@ const usra = defineFamily({
         fr.push(merge(pts.map((at) => place(rivet, { at }))));
         const rivetRng = ctx.rng.fork(`rivet_runs_${s}`);
         for (const at of pts)
-          if (at[2] > 3 && rivetRng.next() < 0.5)
+          if (at[2] > 3 && rivetRng.next() < 0.05)
             runs.push({
               at: [at[0], s * FRAME_Y, at[2] - 0.02],
               s,
               floor: 1.25,
-              reach: 0.9,
-              width: 0.07,
+              reach: 1.3,
+              width: 0.08,
             });
       }
     }
@@ -985,7 +985,8 @@ const usra = defineFamily({
     // The steel end sheets go with the frame (¼ in plate), split so the grime gradient has
     // vertices to live on.
     const endSheets = lod === 2 ? ends : tessellate(ends, lod === 0 ? 0.6 : 0.9);
-    ctx.part('body_framing', dirt(merge([...fr, endSheets])), { paint: 'body', shell: 0.00635 });
+    const framing = dirt(merge([...fr, endSheets]));
+    ctx.part('body_framing', framing, { paint: 'body', shell: 0.00635 });
 
     // Roof: low steel gable with seam caps; running board on saddles; laterals at the corners.
     const roofOv = 0.04;
@@ -1338,18 +1339,19 @@ const usra = defineFamily({
       // Runs stop short of the road name: one down a D's stem left a bracket.
       const lettered = (x: number, s: number): boolean => x * s > 0;
       const long: Run[] = [];
+      const sill: Run[] = [];
       for (const s of [-1, 1]) {
         for (const x of [-(DOOR_W / 2 + 0.055), DOOR_W / 2 + 0.055])
           long.push({
             at: [x, s * FRAME_Y, DOOR_Z1 - 0.01],
             s,
             floor: 1.25,
-            reach: 1.8,
-            width: 0.06,
+            reach: 1.9,
+            width: 0.1,
           });
         // Under the guide where the open door stands: on the boards, between the posts.
-        for (let x = -(DOOR_W * 1.5); x < -(DOOR_W / 2 + 0.2); x += 0.3) {
-          const at = x + pick.range(-0.06, 0.06);
+        for (let x = -(DOOR_W * 1.5); x < -(DOOR_W / 2 + 0.2); x += 1) {
+          const at = x + pick.range(-0.15, 0.15);
           if (posts.some((q) => Math.abs(Math.abs(at) - q) < postW / 2 + 0.06)) continue;
           long.push({
             at: [at, s * SHEATH_Y, DOOR_Z1 + 0.03],
@@ -1359,42 +1361,44 @@ const usra = defineFamily({
           });
         }
         if (lod > 0) continue;
-        // Under the side plate, away from the door.
-        for (let x = -XB + 0.4; x < XB - 0.3; x += 0.75) {
-          const at = x + pick.range(-0.2, 0.2);
-          if (Math.abs(at) < DOOR_W * 1.6 && at < DOOR_W / 2 + 0.2) continue;
-          if (posts.some((q) => Math.abs(Math.abs(at) - q) < postW / 2 + 0.06)) continue;
+        // Under the side plate, in the two bays that carry no lettering: by the door and at the end.
+        for (const x of s < 0 ? [1.85, 5.5] : [-5.5])
           runs.push({
-            at: [at, s * SHEATH_Y, EAVE_Z - 0.16],
+            at: [x + pick.range(-0.15, 0.15), s * SHEATH_Y, EAVE_Z - 0.16],
             s,
-            // Nor into the stencils of the two bays right of the first.
-            floor: lettered(at, s)
-              ? NAME_TOP
-              : Math.abs(at) > (posts[3] ?? 0) && Math.abs(at) < (posts[1] ?? 0)
-                ? DATA_TOP
-                : 1.4,
-            reach: 0.9,
+            floor: 1.4,
+            reach: 1.7,
           });
-        }
         // Off the bottom door track onto the side sill: a few, where a joint or a bolt lets water through.
         // (One every 45 cm, all alike, they were a row of teeth.)
-        for (let x = -(DOOR_W * 1.5); x < DOOR_W / 2; x += pick.range(0.3, 1.1))
-          runs.push({
+        for (let x = -(DOOR_W * 1.5); x < DOOR_W / 2; x += pick.range(0.7, 1.6))
+          sill.push({
             at: [x + pick.range(-0.1, 0.1), s * (FRAME_Y - 0.01), 1.08],
             s,
             floor: 0.955,
-            reach: pick.range(0.06, 0.2),
-            width: pick.range(0.02, 0.11),
+            reach: pick.range(0.08, 0.2),
+            width: pick.range(0.04, 0.16),
           });
       }
-      const tint = hex('#c9a48c');
+      // On the boards they start under what stands before them; the steel carries its own.
+      const onSteel = (r: Run): boolean => Math.abs(Math.abs(r.at[1]) - FRAME_Y) < 0.02;
+      const all = [...long, ...runs];
       ctx.part(
         'rust_streaks',
         merge([
-          rustRuns(ctx.rng.fork('streaks_long'), long, tint, true),
-          rustRuns(ctx.rng.fork('streaks'), runs, tint, false),
+          rustRuns(
+            ctx.rng.fork('streaks_long'),
+            wall,
+            all.filter((r) => !onSteel(r)),
+            paint,
+          ),
+          rustRuns(ctx.rng.fork('streaks'), framing, all.filter(onSteel), paint),
         ]),
+        { paint: 'body' },
       );
+      // (Bare iron: this rust is no paint's.)
+      if (sill.length)
+        ctx.part('sill_rust', rustRuns(ctx.rng.fork('sill'), under, sill, [0.3, 0.12, 0.045]));
     }
 
     // Knuckle couplers on the centre sill, MCB height.

@@ -5,6 +5,7 @@ import { dmath } from '@developerz.ai/ts23d';
 import { HIDE, LINEN, WOOL } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../../_lib/bust/drape/cloth.ts';
 import { tooth } from '../../_lib/bust/drape/fittings.ts';
+import { marked } from '../../_lib/bust/drape/mend.ts';
 import {
   both,
   type Chart,
@@ -28,6 +29,8 @@ const PATCH: V = [0.085, 0.09, 0.075];
 const TWINE: V = [0.42, 0.33, 0.2];
 const BONE: V = [0.66, 0.58, 0.4];
 
+/** What it last ate. */
+const GRAVY: V = [0.055, 0.028, 0.013];
 const torn = (a: number): number =>
   0.12 + 0.12 * near(a, 0, deg(70)) + 0.014 * dmath.sin(a * 9 + 1) * dmath.sin(a * 23);
 
@@ -54,14 +57,22 @@ export const SCAVENGER: Outfit = {
           fold(s, [156, 0.32, 160, 0.6, 158, 0.98], 15, 5.5, [0.25, 0.1]),
         ]),
       ),
-      color: dyed(t, 'sack', {
-        color: SACK,
-        dust: 0.1,
-        edge: 0.4,
-        soil: 0.7,
-        mud: 1,
-        relief: 0.005 * s,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-3), 0.5], r: 0.028, color: GRAVY, by: 0.7, rim: mul(GRAVY, 0.5) },
+          { at: [deg(9), 0.64], r: 0.014, color: GRAVY, by: 0.7 },
+          { at: [deg(-14), 0.7], r: 0.011, color: GRAVY, by: 0.6 },
+        ],
+        dyed(t, 'sack', {
+          color: SACK,
+          dust: 0.1,
+          edge: 0.4,
+          soil: 0.7,
+          mud: 1,
+          relief: 0.005 * s,
+        }),
+      ),
       size: t.pick([
         [116, 24],
         [64, 12],

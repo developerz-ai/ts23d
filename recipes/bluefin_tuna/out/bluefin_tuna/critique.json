@@ -57,28 +57,28 @@
     }
   },
   "renders": {
-    "hero.png": "40f2002dbfddb9fd7e81f41725daeddb1069a9c0d9af246a4d60e7f86f2d7674",
-    "sheet.png": "03b661a6582336569335071a5a16e397b1fdd37c53ea2610316cfe485dd151f6",
-    "raking.png": "631551a6a9a4fd30124b7e739111e56054e558fab00b50b3a9f691da4d227909",
-    "raking_detail.png": "49b59fccda120172bae0570261f261d46819e77a8f8952fc86a6b1a84b3afed8",
-    "lods.png": "a6ef32b3c04215189828e961d23d5dff2da9dded5919234dd7d15e0a18a31b0d",
-    "silhouette.png": "50e347197a8ebd5426ab5b21ba7f552fa609f1f6a10c21c3ba9131abe3c5da43",
-    "value.png": "732a8a1482ae5cabca8b6df760c4fc4be55834bc69ede371f7d77f2ac0c8f0f5",
-    "detail.png": "ce48216ce1dbc3183467c25d3866a6b4654956d1dfe4e4f202536a41111d5164"
+    "hero.png": "31a4478dc691e05255f65e9c2d3ca006d25dc74341f42ec57553bfeb28c4360e",
+    "sheet.png": "b70021b9f5e4b0cfb39299af70ef1034eaabe9d4dcfa049223d0b3eedeca7586",
+    "raking.png": "04b292c5fbbf80c0d6c9f10a139c7595ad78420aa69c67a95464864306e9e822",
+    "raking_detail.png": "486040bd0bdc5dd14b731bdeaba1b5ce39fc474833771efbccd31be3254b59ee",
+    "lods.png": "1e806e13afddbc11b1a687607dc3914e083d1e70c58aad0544e83f21f9222049",
+    "silhouette.png": "0b47c5b3884e9d908227300a829e3ce0b2e09e1441351d2eca80e45069905f78",
+    "value.png": "75e021a7c485f6ab0e75f9aad6b66b3c45c71dcb0910c404269a6c7596b9b7c5",
+    "detail.png": "e52a4c094a9b0e246893b548176382633a930705f244e46448663c39fbfa4f17"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.932
+        "iou": 0.93
       },
       {
         "view": "side",
-        "iou": 0.916
+        "iou": 0.911
       },
       {
         "view": "3/4",
-        "iou": 0.917
+        "iou": 0.914
       }
     ],
     "focal": {
@@ -92,28 +92,28 @@
       "top": [
         {
           "part": "body",
-          "share": 0.53
+          "share": 0.532
         },
         {
           "part": "pectoral_fin_r",
-          "share": 0.209
+          "share": 0.206
         },
         {
           "part": "fins_small",
-          "share": 0.116
+          "share": 0.123
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.808,
-      "spread": 0.551,
+      "share": 0.809,
+      "spread": 0.548,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.57,
-      "straightShare": 0.461,
-      "taper": 0.299,
+      "acuteShare": 0.603,
+      "straightShare": 0.45,
+      "taper": 0.298,
       "shape": "aggressive"
     }
   }

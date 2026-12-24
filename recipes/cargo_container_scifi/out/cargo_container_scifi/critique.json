@@ -34,11 +34,10 @@
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Short rust runs under bolts and louvres stop short of the owner code, one soft rust patch spreads beside OK 7 on the right door, and the roof is dull. The white frame is almost clean, and the runs are straight slivers (hero.png).",
+      "score": 7.3,
+      "reason": "Rust grows out of single bolts and from under the vents and fades into the teal film, beside rubbed cam handles and dirt at the sill (raking_detail.png). A few heads start with a flat upper edge.",
       "fixes": [
-        "ragged ends on the rust runs",
-        "a dent or two in the side panels"
+        "a round start round the bolt"
       ]
     },
     "lod": {
@@ -57,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "e13428762f92c4e4c7f2d8f9e96bf6c1e0bb0d3f818fd8e4b822d9dc816274ef",
-    "sheet.png": "59f8b819c0c7920118050b39780d0ccbaad209686f6f4bb268110f11c1c94562",
-    "raking.png": "9e58d60e80996e076f777c8d3efdc760110b3cc6c9b4ba6b8d3eb7751c3d689d",
-    "raking_detail.png": "5b3187103c533ef94f63f62b1fd4f6d3b1a43b2e8a8acfe354b3663aa04d9ccc",
-    "lods.png": "a174298828dee450090a43828c17c3be8363da533b26a894d07203520593fad0",
+    "hero.png": "ce2ad38e10b380c54cdf141686d48f9542c4e8caa7e60486d57facbf491da8f2",
+    "sheet.png": "59ce1a9508d7c50a675798ec6586f0b77bf23575cef76dd86abf865bc8fc58bb",
+    "raking.png": "cd1fa310ea96945f55cae76c76037d2d4ffa56dad4d12135aab726e8c9872f81",
+    "raking_detail.png": "b2194fc82431e34a7a068141d8a384a87ec605a5f9568cdb4e2a0d85d31bb2ef",
+    "lods.png": "2e20e1202710258f3188117e3103b00c0f0cff15cabb8263cbbecb3bbcb39c5f",
     "silhouette.png": "7d37525598f29f1dd86716a88057c2394c015088381faa624ebf530e9cbc9936",
-    "value.png": "714300e6371a7ca876b010941a1777f52d3cb496e793c0827745ec29f2789817",
-    "detail.png": "e56daabc8b13c73dfd3d2d8baeeec34dcdedfbe312a95d0a8ffc3731ef9399df"
+    "value.png": "e622bd4523fd8b6d53cbfe2ae92f2328e65d4e64f11cb88b0c79e4b3a3e25192",
+    "detail.png": "2cb2621bb97a15fce71940785befb3523e5f2b588c0e8165db33f7fb58fd28d5"
   },
   "metrics": {
     "silhouette": [
@@ -92,11 +91,11 @@
       "top": [
         {
           "part": "frame",
-          "share": 0.449
+          "share": 0.453
         },
         {
           "part": "body",
-          "share": 0.169
+          "share": 0.165
         },
         {
           "part": "status_light",

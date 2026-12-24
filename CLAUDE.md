@@ -40,7 +40,7 @@ Find any page by task: [docs/README.md](docs/README.md).
 | Refresh committed `recipes/*/out/` | `bun run shots [name…]` (the `renders` step fails on stale ones) |
 | Fill a recipe's model outputs | `bun run t3d neural run <recipe>` (paid above 50 credits needs `--yes-spend`) |
 | Prove a refactor moved no byte | `bun run fingerprint --save` before, `bun run fingerprint [name…]` after |
-| One test file · lint fix · gallery | `bun test <file>` · `bun run lint:fix` · `bun run site:dev` |
+| One test file (a folder needs `--timeout 120000`) · lint fix · gallery | `bun test <file>` · `bun run lint:fix` · `bun run site:dev` |
 | Plan, then build, a big change | `/planx <goal>` → `/feature <overview.md>` |
 
 Steps and stored passes: [CONTRIBUTING.md](CONTRIBUTING.md#the-gate).

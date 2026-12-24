@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>8.99k / 4.05k / 950 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
-| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.3k / 5.74k / 1.4k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
+| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>9.06k / 4.05k / 950 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
+| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.4k / 5.74k / 1.4k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -53,7 +53,8 @@ the bare lamp shone white (tested by looking into each lamp, straight on and fro
   soot over each track from the knee braces up through the girder's lower metre, thinning to the
   deck (1.3 m either side of the track centre, clean steel between the tracks) and black soot plates on
   the plank soffit over each track, a pale worn tread path down the middle of the walkway, rust
-  bleeds down the left post's outer corner angle, moss and splash on the footings. The walkway
+  that starts at the riveted nodes and creeps along the lacing (`nodeRust`, at no triangles; LOD2 takes its mean), runs of it
+  down the gussets and the left post's outer corner angle, moss and splash on the footings. The walkway
   timber and galvanised rail take no paint wear.
 - Detail: up-and-down rods from each mechanism case, cranks, a rod run along the walkway, then
   galvanised 1 in pipe rods down the front of the right post's outer face to a crank on the

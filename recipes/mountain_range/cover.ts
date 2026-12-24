@@ -17,12 +17,15 @@ import {
 import { drainage, drained } from '../_lib/terrain/fluvial.ts';
 import { boxBlur, type Cover, cellSize, gridMap, ramp } from '../_lib/terrain/maps.ts';
 import { type Geology, unitsUp } from '../_lib/terrain/strata.ts';
+import { screeFans } from './scree.ts';
 
 const FOREST = hex('#2f4527');
 const FOREST_DRY = hex('#4a5a30');
 const MEADOW = hex('#6f7f42');
 const ALPINE = hex('#8a8858');
 const SCREE = hex('#a8a6a0');
+/** Stones that broke off lately: no lichen on them yet. */
+const FRESH = hex('#cdc8bc');
 const DAMP = hex('#4b4a40');
 const GRAVEL = hex('#b3aea2');
 
@@ -91,6 +94,8 @@ export function groundCover(rng: Rng, o: CoverInput): RockCover {
     for (let k = 0; k < 3; k++) c[k] = (c[k] ?? 0) + ((to[k] ?? 0) - (c[k] ?? 0)) * w;
   };
   const unitAt = unitsUp(o.geology.units);
+  const fray: Noise2 = fbm(gradientNoise2(rng.fork('fans')), { scale: 38, octaves: 3 });
+  const fans = screeFans({ grid: g, slope, wet, river: o.river }, fray);
   // Snow lies in drifts: the wind packs it in long swells, blue behind each.
   const drift: Noise2 = fbm(gradientNoise2(rng.fork('drift')), { scale: 85, octaves: 3 });
   const shade = gridMap(g, (x, y, k) => {
@@ -106,7 +111,8 @@ export function groundCover(rng: Rng, o: CoverInput): RockCover {
     const alt = z + o.datum + 200 * (north[k] ?? 0) + 90 * p;
     const convex = z - (wide[k] ?? z);
     // Rock of the unit that crops out here.
-    [c[0], c[1], c[2]] = weathered(unitAt(z - o.geology.foot(x, y)).color);
+    const rock = weathered(unitAt(z - o.geology.foot(x, y)).color);
+    [c[0], c[1], c[2]] = rock;
     seen = 1;
     // Plants hold on what is not steep; higher up they give way to stony ground.
     const soil = 1 - ramp(0.72, 1.0, s + 0.12 * p);
@@ -120,13 +126,19 @@ export function groundCover(rng: Rng, o: CoverInput): RockCover {
     mix(MEADOW, soil);
     mix(ALPINE, soil * ramp(o.treeline - 60, o.treeline + 260, alt));
     mix(SCREE, soil * high * 0.8);
-    const wooded = trees * (1 - open) * ramp(half + 14, half + 40, river);
+    const fan = fans[k] ?? 0;
+    const wooded = trees * (1 - open) * ramp(half + 14, half + 40, river) * (1 - fan);
     mix(p > 0 ? FOREST : FOREST_DRY, wooded * 0.92);
     // Scree cones and aprons, washed out where a torrent runs through them.
     const loose = (g.deposit?.[k] ?? 0) * ramp(0.22, 0.38, s) * (1 - ramp(0.95, 1.15, s));
     mix(SCREE, Math.min(1, loose * 1.8) * (1 - 0.35 * wooded));
+    // Where a gully ends, a fan of the wall's own stone.
+    mix(
+      [0, 1, 2].map((i) => 0.5 * (rock[i] ?? 0) + 0.5 * (FRESH[i] ?? 0)) as unknown as Vec3,
+      0.92 * fan,
+    );
     // Torrent beds: damp gravel in the gullies.
-    mix(DAMP, 0.6 * ramp(0.5, 0.8, wet[k] ?? 0) * ramp(0.12, 0.3, s));
+    mix(DAMP, 0.6 * (1 - fan) * ramp(0.5, 0.8, wet[k] ?? 0) * ramp(0.12, 0.3, s));
     // The river's gravel: a washed strip along each bank, wide bars here and there.
     const bar = 70 * Math.max(0, field(x * 1.7 + 300, y * 1.7 - 200) - 0.05);
     mix(GRAVEL, 0.8 * Math.min(1, bar / 8) * (1 - ramp(half + bar * 0.6, half + bar + 9, river)));

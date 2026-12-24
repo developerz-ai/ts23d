@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.9k / 11.2k / 1.49k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
+| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>38k / 11.2k / 1.49k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

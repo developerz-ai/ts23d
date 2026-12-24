@@ -1,7 +1,7 @@
 {
   "asset": "face_human",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -32,11 +32,11 @@
       ]
     },
     "wear": {
-      "score": 5.6,
-      "reason": "The tunic is dirty toward its foot and paler on the shoulders; strap, laces and brass are new.",
+      "score": 6.3,
+      "reason": "The tunic has a long tear on the right breast, closed with pale thread, is dirty toward its foot and rubbed where the strap lies. The tear is below the hero's frame; laces and brass are new.",
       "fixes": [
-        "a rubbed shoulder under the strap",
-        "tarnish on the brass"
+        "tarnish on the brass",
+        "a tear high enough for the hero"
       ]
     },
     "lod": {
@@ -48,21 +48,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 59,412 / 16,074 / 3,859 triangles in 4 draws.",
+      "reason": "No QA findings at 59,554 / 16,100 / 3,859 triangles in 4 draws.",
       "fixes": [
         "thin the LOD1 tunic and spend it on hair locks"
       ]
     }
   },
   "renders": {
-    "hero.png": "4f950e6f733ef0943050958f5551c97cfc8c2eac17340d6f85ea395557507b3e",
-    "sheet.png": "9ea0d275860575892403aae37e0ebc7c2ad54258cf1347e6634c2c0fbc9d648d",
-    "raking.png": "c58cd53e6e8f4624c99a068b42d11115da376be7afab2c2735428ef70b872d10",
-    "raking_detail.png": "827ccab5daf9729e666de0a981fe8eb9927cd2e82f09b7a10f65a8c8b7eddd85",
-    "lods.png": "6b4f8b2ccfdff033594b747984af536f18eb06b2f5bbd6b412d5d2c915a94cad",
+    "hero.png": "76d639e22e614641cd4a8b094d80ccd5e6afab86d5d903442d8b93700f7c7e68",
+    "sheet.png": "76f1a0ca0fa0213f6f5dad3b6e868da75a68a2a06c75bc8d8a99e23a10140a95",
+    "raking.png": "8f05f83d2ccf89c4fb2e5274adaa76bf1f27ee16cf158b387c27d886d52ed744",
+    "raking_detail.png": "5343bd03ca6e25b4ce673f3bf503d6de00b948f743eaac195d864225f8bebdb9",
+    "lods.png": "1e93d642e1db4a2922c45d3957e4e52528a6b919783727a09d6e17820abb7915",
     "silhouette.png": "6fa4d36c43c81c4ab1f56f24a5d37a716f9390bbafc1d2be719bbdb678da6923",
-    "value.png": "2f49e803482153ee3acf02659e0759e7704dee3b5cbab2fec197267c16a64357",
-    "detail.png": "ea3f4aab6b8a374deb53fd2e5cadfc05fa4b93eb70dc24d2c472ca98ecac46e6"
+    "value.png": "fa2931242e3346d0471af5b93f20381efbd6494c288e26616d524477d31f1b76",
+    "detail.png": "19f719a6edbb1d45299117e57fc3413d0e281addfebbcd1b23de254f3590b592"
   },
   "metrics": {
     "silhouette": [
@@ -111,10 +111,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.056,
+      "rise": 0.054,
       "bands": [
-        0.293,
-        0.412,
+        0.294,
+        0.414,
         0.424,
         0.443,
         0.334

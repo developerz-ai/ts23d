@@ -5,28 +5,30 @@ const base = {
   fresh: true,
   mode: 'studio',
   playing: false,
-  swims: false,
+  moves: false,
   reduced: false,
 } as const;
 
+// Failure first (D1438): only what lives in water played, so the ranger and the dragon stood in their rest
+// pose and were reported as having no animations.
 describe('playback when a subject arrives on screen', () => {
   test('switching the tier while a Scene plays keeps the scenario playing', () => {
     // ranger in Scene mode, playing; the tier toggle makes the arrival fresh but stays in Scene.
     expect(playingOnArrival({ ...base, mode: 'scene', playing: true })).toBe(true);
-    expect(playingOnArrival({ ...base, mode: 'scene', playing: true, swims: true })).toBe(true);
+    expect(playingOnArrival({ ...base, mode: 'scene', playing: true, moves: true })).toBe(true);
     expect(playingOnArrival({ ...base, mode: 'scene', playing: false })).toBe(false);
   });
 
-  test('a fresh Studio subject plays only when it swims (water + a clip), motion allowed', () => {
-    expect(playingOnArrival({ ...base, swims: true })).toBe(true);
+  test('a fresh Studio subject moves by itself when it has a clip and motion is allowed', () => {
+    expect(playingOnArrival({ ...base, moves: true })).toBe(true);
     expect(playingOnArrival({ ...base, playing: true })).toBe(false);
-    expect(playingOnArrival({ ...base, swims: true, reduced: true })).toBe(false);
+    expect(playingOnArrival({ ...base, moves: true, reduced: true })).toBe(false);
   });
 
   test('the same subject again (another LOD, a mode switch) keeps what the visitor chose', () => {
     for (const mode of ['studio', 'scene'] as const)
       for (const playing of [true, false])
-        expect(playingOnArrival({ ...base, fresh: false, mode, playing, swims: true })).toBe(
+        expect(playingOnArrival({ ...base, fresh: false, mode, playing, moves: true })).toBe(
           playing,
         );
   });

@@ -2,7 +2,7 @@
 // band, and its triangles are wider than the band, so flank and neck were upright streaks; the legs lay on
 // the blank strip and shone like rubber.
 import { describe, expect, it } from 'bun:test';
-import { cross, dmath, type Mesh, STRIP_H, type Vec3 } from '@developerz.ai/ts23d';
+import { cross, dmath, dot, type Mesh, STRIP_H, sub, type Vec3 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { brown_bear } from '../../brown_bear/brown_bear.ts';
 import { fox } from '../../fox/fox.ts';
@@ -34,8 +34,6 @@ function smeared(m: Mesh, long: number, most: number): number {
     m.positions[v * 3 + 1] ?? 0,
     m.positions[v * 3 + 2] ?? 0,
   ];
-  const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   for (let t = 0; t < m.indices.length; t += 3) {
     const [i = 0, j = 0, k = 0] = [0, 1, 2].map((n) => m.indices[t + n] ?? 0);
     const [p, q] = [sub(at(j), at(i)), sub(at(k), at(i))];
@@ -70,9 +68,11 @@ describe.each(ANIMALS)('the far %s', (_, asset) => {
   it('wears its coat undistorted, on body and head', () => {
     // A row holds 12 units along and, less its margins, one across.
     const long = 12 * (3 / 4);
-    for (const name of ['body', 'head'])
-      expect(partOf(asset, name).mapped?.map(({ id }) => id)).toContain(PELT);
-    expect(smeared(partOf(asset, 'body'), long, 5)).toBeLessThan(0.2);
+    for (const name of ['body', 'head']) {
+      const m = partOf(asset, name);
+      expect(m.mapped?.map(({ id }) => id)).toContain(PELT);
+      expect(smeared(m, long, 5)).toBeLessThan(0.2);
+    }
   });
 
   it('has locks on the trunk and plain strands down the legs', () => {

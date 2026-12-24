@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.4k / 3.05k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.5k / 20.4k / 3.05k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -76,7 +76,7 @@ under the clothes, no cut face, folds that fall, real thread, far colours) and
 |---|---|---|
 | shirt | `bust_linen` | a stand collar with a slit neck, creases drawn in to the slit |
 | tunic | `bust_wool` | blue wool with a deep neckline and a placket, edged in a gold braid band, between two cords and with covered buttons at LOD0 and LOD1; drag folds from the shoulders to the breastbone, held flat under the braid |
-| mantle | `bust_wool` | 5 mm red wool over both shoulders, parting to the front, pipe folds down to the socle, rubbed pale edges |
+| mantle | `bust_wool` | 5 mm red wool over both shoulders, parting to the front, pipe folds down to the socle, rubbed pale edges, a sewn tear on the right |
 | cord and brooches (LOD0 and LOD1) | `bust_wool`, `brass` | two twisted wool cords slung between two brass brooches |
 
 Face (2026-11): lid and nasolabial folds a fifth deeper (`forms.lines`), sun on nose, cheekbones

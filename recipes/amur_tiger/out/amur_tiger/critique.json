@@ -1,7 +1,7 @@
 {
   "asset": "amur_tiger",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7.3,
@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Dark damp paws and a notched ear; the healed rakes need a close look to find.",
+      "score": 6.5,
+      "reason": "Brown locks hang in the white belly fringe and the paws are dark and damp (hero.png); the mud is thin and close in tone to the shaded belly. Notched ear and healed rakes need a close look.",
       "fixes": [
-        "mud clotted in the belly fringe"
+        "a broad brown stain on the white belly round the clots"
       ]
     },
     "lod": {
@@ -50,27 +50,27 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 149,622 / 29,508 / 2,988 triangles, inside the band.",
+      "reason": "No QA findings at 149,324 / 29,664 / 2,988 triangles, inside the band.",
       "fixes": [
         "LOD0 and LOD1 are at their ceilings"
       ]
     }
   },
   "renders": {
-    "hero.png": "16596ce02c832c56d6efe35a928d8256e7a3459d9bb7a24cf0c947414448d668",
-    "sheet.png": "eea95101e68bbe5e9db435071108d7da0822adfdd6ca9fa5df14958a3e5260f1",
-    "raking.png": "3f8c05060a841c71329a73d8e76ad838adc0e0e2513291b7f032911f80c43965",
-    "raking_detail.png": "614663cfe4baad8517038b2698f119cf14f9674038dee17aea1ea77aca45419f",
-    "lods.png": "abb2ada51ef912e72856d23b2764cea1a45fb4b58d8b631b8b0809aa2a9eb8ec",
-    "silhouette.png": "2e6f49b7015a24b229df96c013d9c4b8e82d6eb5457b0d2cdc9a2b4bd72b6f6e",
-    "value.png": "779d2489506ae23c9e35964b18fbf160b14eb8b6620fc321f0d4f49fa430ec62",
-    "detail.png": "66cc48764d3ea74f1d8e23461821ee5abcfbf09c2eeebda337f1330d6fe2eb85"
+    "hero.png": "81737248422fb5ccba3dc2020bb76fef2f42a02521a260937f8012d7f9d5772c",
+    "sheet.png": "52d56d1a9b80c3ecc1ea177171cbc6e8dd2c87f898dbc4a91f0280a6ed3b0862",
+    "raking.png": "5e6ab65f56535e9046152305866d0fde821b5ad19b5fe083464bc3c6452b6094",
+    "raking_detail.png": "a8a682ad65d34d98f559b752b525e78228e30c950ff5b6c82caded02766c21f4",
+    "lods.png": "edb767932f73be79ea977056f47acf5348fd9768e926be1e10b987025e22b50d",
+    "silhouette.png": "6ba7fd19851bcc0a3d2c79ddbd25ec1a2e3a8f06e9fe3ef70a800fecaf041019",
+    "value.png": "f8e2c1bd943c17228ef8495407562343aa6130991d1c6c9590bfc658a863b4eb",
+    "detail.png": "a6508f276a0563bd3e079e78dd95aebf220e851f30b4e3fa2c75290d763d58a7"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.929
+        "iou": 0.928
       },
       {
         "view": "side",
@@ -78,29 +78,29 @@
       },
       {
         "view": "3/4",
-        "iou": 0.943
+        "iou": 0.942
       }
     ],
     "focal": {
       "peakPart": "head_fur",
       "peak": [
-        541,
-        186
+        543,
+        185
       ],
-      "focalShare": 0.409,
+      "focalShare": 0.399,
       "focalArea": 0.213,
       "top": [
         {
           "part": "fur",
-          "share": 0.524
+          "share": 0.525
         },
         {
           "part": "head_fur",
-          "share": 0.351
+          "share": 0.34
         },
         {
           "part": "body",
-          "share": 0.059
+          "share": 0.061
         }
       ],
       "declared": [
@@ -109,23 +109,23 @@
     },
     "rest": {
       "share": 0.016,
-      "spread": 0.249,
+      "spread": 0.25,
       "min": 0.25
     },
     "grounded": {
       "rise": 0.244,
       "bands": [
         0.312,
-        0.33,
-        0.349,
-        0.442,
-        0.499
+        0.329,
+        0.347,
+        0.441,
+        0.5
       ]
     },
     "shape": {
       "acuteShare": 0.048,
-      "straightShare": 0.434,
-      "taper": -0.486,
+      "straightShare": 0.445,
+      "taper": -0.485,
       "shape": "friendly",
       "declared": "friendly"
     }

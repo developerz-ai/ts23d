@@ -1,7 +1,7 @@
 {
   "asset": "human_head",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -34,11 +34,10 @@
       ]
     },
     "wear": {
-      "score": 6.1,
-      "reason": "The mantle is bleached on the shoulders and dirty toward the foot, the shirt's neck is worn, and the brooches are dark in their grooves with tarnish on the dome (hero.png). The cord between them and the beard are still new.",
+      "score": 6.5,
+      "reason": "The mantle has a sewn tear on the right, is bleached on the shoulders and dirty toward the foot, and the brooches are tarnished. The tear lies below the hero's frame; the cord and the beard are still new.",
       "fixes": [
-        "a grubby stretch in the cord where hands take it",
-        "a few grey hairs in the beard"
+        "a grubby stretch in the cord where hands take it"
       ]
     },
     "lod": {
@@ -50,18 +49,18 @@
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 68,388 / 20,352 / 3,054 triangles, 5 draws.",
+      "reason": "No QA findings at 68,490 / 20,370 / 3,054 triangles, 5 draws.",
       "fixes": [
         "thin the LOD1 mantle under the braid and spend it on the lids"
       ]
     }
   },
   "renders": {
-    "hero.png": "0beaaafeace27f013fdf215ac7cadc2a9878b600e23a363302e641d706a0a32c",
-    "sheet.png": "68765b5a1684496f84e77c2fc90e92291ad9f557ab982c51fc725d4874b1dc29",
-    "raking.png": "e204fd7b21eb223dde1f71f41839b1e3169d8ef9515fbf86f13d70fa0a8021d0",
+    "hero.png": "30fc90d4b10e7d12c653da25817d72d9f95eb04e48cd7da3eb8bf14cf2ea3234",
+    "sheet.png": "e1bba959d8088be4e09171f43a67c2a06ab5bbd86639a5ddd20c413598c0076e",
+    "raking.png": "8b5b4e02df2f520792cb742ba2162c42954fcf180a343eabafe6b4a39a2715fb",
     "raking_detail.png": "5bae39993d8ee2f28b2beb121a324387317341cc20ad34a147144bafc03ad412",
-    "lods.png": "1c5a8412366b210b3925bf4de00205a2ab5723ba8ccd058afe1df5b142009a17",
+    "lods.png": "e676f176686238c7d0aa9d35f762c63bcdba0d0b2e2b91e29cfde32c760117cc",
     "silhouette.png": "b52baf16b41219ad6f75457fcedbdcd9d3384c632993be4fd4b02be9f27a7bda",
     "value.png": "ad2d42fd9f04427d906ec9e51e58bdff339be551c9592d7b192e59b11f45acca",
     "detail.png": "56696fccb9b04587c2ff94302020050b596dcd73856249ce6ec36a50c9e455a9"

@@ -1,7 +1,7 @@
 {
   "asset": "import_demo",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 5.8,
-      "reason": "The cloak is bleached where it faces up and dirty at its foot, the shirt's neck is worn and the brooch is dark in its groove; the stitching is new.",
+      "score": 6.5,
+      "reason": "A tear across the breast of the cloak is closed with coarse thread and shows in the hero; the cloak is bleached on top and muddy at its foot, the brooch dark in its groove (hero.png).",
       "fixes": [
-        "a darker hem"
+        "one stitch that has come loose"
       ]
     },
     "lod": {
@@ -50,21 +50,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 37,906 / 11,187 / 1,487 triangles, 3 draws.",
+      "reason": "No QA findings at 37,992 / 11,203 / 1,487 triangles, 3 draws.",
       "fixes": [
         "bake the scan's pores and drop 3k at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "ccdc9adcd7719bf05bd41c29712a03318c432c59e2ff16d8c9a52187c7be7661",
-    "sheet.png": "9dbe5854fea79a9fb4c56ed4555184179b592b8dce241ff101fcd7b921581991",
-    "raking.png": "afa2ca93c2874ddbcd3a0c1f14133a5733450143b4d040b316fad01154747f8c",
-    "raking_detail.png": "616961308612d5dd9f8892c140c71aef272cde0fcbcc65b5144d3c4ada1497f3",
-    "lods.png": "aac368b3302e1ddb3cd0fb4f6afb46a1a7f51aea004443be689b1360ff57836c",
+    "hero.png": "53f7724cf0958dc42c4876b8a6c98cfcea1f78950ca30e41089abb5f47d7a91a",
+    "sheet.png": "e7032d99d23133d3ec8115706204796865b0eeee1949df20a12d2e7b2fec26b6",
+    "raking.png": "66e2577315ee5411b2d0e17f86cd83229de6946979c92ad847158b2782b8eb84",
+    "raking_detail.png": "7af4ec76be67302fc04463ab69119d6a9b7b1ff53a964222999196c5b9faa1fa",
+    "lods.png": "263e2be8619e7d00ac800dc7f93309eb11d9daa8c724ff77d48fcf1362632931",
     "silhouette.png": "ec21f973a0c47602a92b6632da5f7c5e596c15b4a25d6ba76d74c2e9b33670cc",
-    "value.png": "7d118294d5b4dea811c2a70e2c0f22f23bc30e10b183adc4ed7cf5ea13e32863",
-    "detail.png": "673c50abf97f3d1740457d3d443088efe04f64b64bb838ed17ed797b77bd12a9"
+    "value.png": "5cd6ce04dfaf08c85189bd872b0d364b50f68b6532a13a44ff200e3c595356f1",
+    "detail.png": "ce392b1be36b7ef6917aae200f8e5c87f41b5c5d40df1efa2f8b1e11adc8f7e6"
   },
   "metrics": {
     "silhouette": [
@@ -74,7 +74,7 @@
       },
       {
         "view": "side",
-        "iou": 0.973
+        "iou": 0.972
       },
       {
         "view": "3/4",
@@ -106,13 +106,13 @@
       "declared": []
     },
     "rest": {
-      "share": 0.616,
-      "spread": 0.609,
+      "share": 0.615,
+      "spread": 0.611,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.143,
-      "straightShare": 0.429,
+      "straightShare": 0.43,
       "taper": 0.266,
       "shape": "friendly"
     }

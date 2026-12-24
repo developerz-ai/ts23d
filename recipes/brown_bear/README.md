@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>143k / 29.6k / 3.86k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
+| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>146k / 30k / 3.86k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
 <!-- /t3d:preview -->
 
 *Ursus arctos arctos*. The grey wolf's **ursid family member** (plan 101 slice 16):
@@ -66,6 +66,7 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
 ## Coat and field wear (`groom.ts`, `BEAR_WILD` in `wild.ts`, through `recipes/_lib/creature/wild.ts`)
 - The groom's locks carry the wear (`cardWear`): grown off the worn skin, they keep 0.8 of their
   length in the river clay and 0.12 on the scars (parted to the skin); matted locks stay full length (shortened, they stood as dark stubs).
+  River mud glues the long hair of belly and elbows into hanging locks (`_lib/creature/clots.ts`).
   Plantigrade leg landmarks under the coat through `options.body` (`limb-marks.ts`, 0.85 × size):
   elbow point, broad wrist and carpal pad, patella, the heel and broad hock, five split toes, the shaft drawn in above the wrist and the heel.
 - The spec sets `cards: false`: the kind's even card coat spent 54 000 triangles and left the
