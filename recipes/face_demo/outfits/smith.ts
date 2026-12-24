@@ -5,6 +5,7 @@
 import { HIDE, LINEN, WOOL } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../../_lib/bust/drape/cloth.ts';
 import { buckle } from '../../_lib/bust/drape/fittings.ts';
+import { marked } from '../../_lib/bust/drape/mend.ts';
 import {
   both,
   type Chart,
@@ -29,6 +30,9 @@ const MADDER: V = [0.26, 0.055, 0.035];
 const LEATHER: V = [0.1, 0.052, 0.028];
 const BRASS: V = [0.72, 0.56, 0.3];
 const THREAD: V = [0.5, 0.36, 0.2];
+/** Sparks off the anvil: leather burnt pale in the middle, black round it; wool only black. */
+const ASH: V = [0.3, 0.2, 0.12];
+const CHAR: V = [0.022, 0.014, 0.01];
 /** Quilted channels round the body. */
 const CHANNELS = 38;
 
@@ -59,14 +63,21 @@ export const SMITH: Outfit = {
       lift: 0.006 * s,
       thick: 0.004 * s,
       relief: t.lod < 2 ? both(puff, drag) : drag,
-      color: dyed(t, 'coat', {
-        color: MADDER,
-        dust: 0.22,
-        soil: 0.5,
-        mud: 0.3,
-        soot: 0.6,
-        relief: 0.005 * s,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-66), 0.62], r: 0.018, color: CHAR, by: 0.9 },
+          { at: [deg(-14), 0.74], r: 0.012, color: CHAR, by: 0.85 },
+        ],
+        dyed(t, 'coat', {
+          color: MADDER,
+          dust: 0.22,
+          soil: 0.5,
+          mud: 0.3,
+          soot: 0.6,
+          relief: 0.005 * s,
+        }),
+      ),
       size: t.pick([
         [CHANNELS * 5, 20],
         [CHANNELS * 2, 7],
@@ -86,14 +97,22 @@ export const SMITH: Outfit = {
           fold(s, [128, 0.06, 130, 0.18, 132, 0.3], 14, 2.2),
         ]),
       ),
-      color: dyed(t, 'yoke', {
-        color: LEATHER,
-        dust: 0.12,
-        edge: 0.55,
-        soil: 0.1,
-        sweat: 0.8,
-        soot: 0.85,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-48), 0.24], r: 0.017, color: ASH, by: 0.85, rim: CHAR },
+          { at: [deg(-33), 0.32], r: 0.011, color: ASH, by: 0.8, rim: CHAR },
+          { at: [deg(52), 0.27], r: 0.014, color: ASH, by: 0.85, rim: CHAR },
+        ],
+        dyed(t, 'yoke', {
+          color: LEATHER,
+          dust: 0.12,
+          edge: 0.55,
+          soil: 0.1,
+          sweat: 0.8,
+          soot: 0.85,
+        }),
+      ),
       size: t.pick([
         [112, 9],
         [50, 3],

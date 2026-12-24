@@ -1,7 +1,7 @@
 {
   "asset": "face_orc",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -34,11 +34,10 @@
       ]
     },
     "wear": {
-      "score": 5.8,
-      "reason": "The tusks are stained brown up from the gum and rust sits on the iron bosses (hero.png); the hide is darker in its folds and paler at its edges. The chain is nearly clean, and the leather has no cut or mend.",
+      "score": 6.6,
+      "reason": "A gash in the jerkin is laced shut with rawhide, the best mend of the five; the tusks are stained and rust sits on the bosses. The hero cuts the gash off, and the chain is nearly clean.",
       "fixes": [
-        "rust where the links rub",
-        "a cut and a stitched mend in the mantle"
+        "rust where the links rub"
       ]
     },
     "lod": {
@@ -50,21 +49,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 60,585 / 16,480 / 3,368 triangles in 4 draws.",
+      "reason": "No QA findings at 60,655 / 16,492 / 3,368 triangles in 4 draws.",
       "fixes": [
         "the mantle's 170 columns could be 120, and the crest have them"
       ]
     }
   },
   "renders": {
-    "hero.png": "2fd68a2645523f2816eba27e16ca97e0ce0a68c04065b08d9c4dabed9255b2a1",
-    "sheet.png": "5cdf28153ed9f5d849c585d02646f3ca23180c0ce3ed19dfb33ef00d69344abc",
-    "raking.png": "8c4497312f4a3b3bda9e854af8814a07c375c9b21bfbb8f2150b0f89d787c2ea",
-    "raking_detail.png": "015cd86c510e543c00bff829cf2a280ba77954584ccc124535048b7a84582608",
-    "lods.png": "f08150530044f0d0f9ffbb2a9f8a28a7041584281c4f834260175ef26fa09136",
+    "hero.png": "dbc5a566aa7deaa5fc630a490f006e3dbe1252472c2617545d25d1123ab33d74",
+    "sheet.png": "f025cd7aef3116db3c40d79a19001fb6db8de87dff44dfd4dcdfb91dbbfebb01",
+    "raking.png": "b90d9cc6cc19ab02bdf0455d21a8a317316e0cf7946661ad20d2f8e2de10cb62",
+    "raking_detail.png": "56fff3f50c5d522b760d6cf07ce7d0480b53e52fee1b6908e6c2c60aa83a120b",
+    "lods.png": "af023c9f7fa30313a400456e797650572f434821e14596d04002ac654a7b7f46",
     "silhouette.png": "1359b206115cf4090f2b3b458b5e25221498ba2f40f217020dbe552b5c56380b",
-    "value.png": "24ef0344538ed97788a8380c8ccd0d9d4648215a3ac415a09beb837c0980820d",
-    "detail.png": "db1a51dbe8670d727a080deff1a3c75504d870ecaee124c1fc0de3fc9c69dfa1"
+    "value.png": "094c0f7ba706cb8ad51636599f957a60c853213b741860e44cec398487daa3d9",
+    "detail.png": "b80964176faa6fe5b868f54adfcfa3bf799821fb9d61a315dacdac6c5442056e"
   },
   "metrics": {
     "silhouette": [

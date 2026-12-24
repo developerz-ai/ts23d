@@ -188,6 +188,20 @@ export const WOLF_WILD: Wild = {
   // whole cards, a clump), mud-clotted short on the paws, the regrowth along the scars a
   // little over half as long as the coat round it (at a third the shoulder read as bald there). Matted cards stay full length: shortened, they stood as stubs.
   cardWear: { mud: 0.8, scar: 0.6 },
+  // Clay thrown up by the feet, dried into the fringe: more on the side it lay on.
+  clots: {
+    spots: [
+      [0.02, -1, 0.13],
+      [0.4, -1, 0.1],
+      [0.8, -1, 0.14],
+      [0.12, 1, 0.1],
+      [0.65, 1, 0.12],
+    ],
+    colour: hex('#93836c'),
+    length: 0.075,
+    width: 0.028,
+    density: 2600,
+  },
   // Pale guard-hair tips catching the light.
   sheen: [0.12, 0.11, 0.09],
 };

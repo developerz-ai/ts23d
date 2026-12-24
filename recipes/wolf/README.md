@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>137k / 28.3k / 3.81k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
+| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>139k / 28.5k / 3.81k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
 <!-- /t3d:preview -->
 
 *Canis lupus lupus* (Eurasian wolf). The proof recipe of the `creature` kind
@@ -137,6 +137,7 @@ the skin under its root (not from where its tip hangs) and keeps 0.8 of its leng
 | Mark | Where | How |
 |---|---|---|
 | Thaw mud | caked wet and near-black on the paws, graded up the legs in runs narrower than the leg to ≈ 0.26 m, splashed in flecks to the elbows | `recipes/_lib/creature/wild-paint.ts` mud layer (graded from the toes, never paler than the clay), world-space hash noise; `grime` ground grade under it |
+| Mud in the fringe | five spots along the belly's edge, more on the right | locks glued to a shared tip, wet at the root, dried pale at the point (`recipes/_lib/creature/clots.ts`) |
 | Wet fur | darker to the wrists and hocks (0.26 m) and under the belly | damp layer |
 | Dried and wet clay | a grey-brown crust on the right haunch and the point of the right shoulder; wet dark mud on the right lower flank and brisket where it lay down, each a hand or two across | `patches` |
 | Matted coat | flank, breeches, behind the shoulder | dark clumped streaks 2 cm wide along gravity |

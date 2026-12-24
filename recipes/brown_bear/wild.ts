@@ -139,6 +139,20 @@ export const BEAR_WILD: Wild = {
   // about 0.9, and the guard hairs are painted darker than the skin (D481; the renderer's own
   // part, strand shading at 0.7 of a matte surface, is fixed in D476).
   cardLift: 1.45,
+  // The river bank, dried into the long hair of belly and elbows.
+  clots: {
+    spots: [
+      [0.02, -1, 0.15],
+      [0.45, -1, 0.11],
+      [0.85, -1, 0.15],
+      [0.1, 1, 0.12],
+      [0.7, 1, 0.14],
+    ],
+    colour: hex('#6b5a48'),
+    length: 0.085,
+    width: 0.026,
+    density: 1900,
+  },
   // Grizzled tips: the pale sheen a brown bear's coat shows against the light.
   sheen: [0.09, 0.07, 0.05],
 };

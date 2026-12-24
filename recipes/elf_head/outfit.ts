@@ -6,6 +6,7 @@ import { dmath } from '@developerz.ai/ts23d';
 import { SILK, WOOL } from '../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf, type OnCloth } from '../_lib/bust/drape/cloth.ts';
 import { leaf } from '../_lib/bust/drape/fittings.ts';
+import { marked } from '../_lib/bust/drape/mend.ts';
 import {
   type Chart,
   calm,
@@ -32,6 +33,9 @@ const tunicTop = (a: number): number => 0.03 + 0.2 * near(a, 0, deg(52));
 /** The capelet's front edges: they meet at the clasp and part below it. */
 const parting = (t: number): number => deg(3 + 46 * ramp(t, 0.28, 0.95));
 const capeTop = (a: number): number => 0.08 + 0.2 * near(a, 0, deg(68));
+
+/** Dried mud on the points that drag through wet grass. */
+const CLAY: V = [0.27, 0.21, 0.14];
 
 /** The capelet's hem: nine shallow points, longest at the back. */
 const POINTS = 9;
@@ -152,15 +156,29 @@ export const ELF_OUTFIT: Outfit = {
       from: (k) => parting(open(k)),
       to: (k) => 2 * Math.PI - parting(open(k)),
       lift: (_a, k) => (0.0155 + 0.003 * ramp(k, 0.3, 0.6)) * s,
-      color: dyed(t, 'cape', {
-        color: C.cloak,
-        dust: 0.2,
-        edge: 0.2,
-        soil: 0,
-        mud: 0.5,
-        sun: 0.35,
-        relief: 0.004 * s,
-      }),
+      color: marked(
+        t,
+        [1, 3, 5, 7].flatMap((k) =>
+          [-1, 1].map((side) => {
+            const a = (side * k * Math.PI) / POINTS;
+            return {
+              at: [a, hem(a) - 0.03] as const,
+              r: 0.024 + 0.004 * (k % 4),
+              color: CLAY,
+              by: side < 0 ? 0.85 : 0.65,
+            };
+          }),
+        ),
+        dyed(t, 'cape', {
+          color: C.cloak,
+          dust: 0.2,
+          edge: 0.2,
+          soil: 0,
+          mud: 0.5,
+          sun: 0.35,
+          relief: 0.004 * s,
+        }),
+      ),
       size: t.pick([
         [128, 20],
         [78, 12],

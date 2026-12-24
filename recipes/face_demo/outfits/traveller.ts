@@ -5,6 +5,7 @@
 import { dmath } from '@developerz.ai/ts23d';
 import { HIDE, LINEN, WOOL } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../../_lib/bust/drape/cloth.ts';
+import { marked, mended } from '../../_lib/bust/drape/mend.ts';
 import {
   type Chart,
   deg,
@@ -88,14 +89,21 @@ export const TRAVELLER: Outfit = {
       lift: 0.0085 * s,
       thick: 0.004 * s,
       relief: folded(t, tunicFolds(s)),
-      color: dyed(t, 'tunic', {
-        color: WOOL_C,
-        dust: 0.3,
-        soil: 0.45,
-        mud: 1,
-        sun: 0.4,
-        relief: 0.005 * s,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-74), 0.33], r: 0.035, color: mul(WOOL_C, 1.9), by: 0.5 },
+          { at: [deg(-30), 0.44], r: 0.02, color: mul(WOOL_C, 1.8), by: 0.4 },
+        ],
+        dyed(t, 'tunic', {
+          color: WOOL_C,
+          dust: 0.3,
+          soil: 0.45,
+          mud: 1,
+          sun: 0.4,
+          relief: 0.005 * s,
+        }),
+      ),
       size: t.pick([
         [132, 30],
         [72, 15],
@@ -106,6 +114,21 @@ export const TRAVELLER: Outfit = {
     const pieces: Piece[] = [
       { mesh: clothPatch(form, shirt), strip: LINEN },
       { mesh: clothPatch(form, tunic), strip: WOOL },
+      ...mended(
+        t,
+        form,
+        tunic,
+        {
+          path: [
+            [deg(-74), 0.52],
+            [deg(-64), 0.6],
+            [deg(-58), 0.71],
+          ],
+          slit: mul(WOOL_C, 0.12),
+          thread: THREAD,
+        },
+        LINEN,
+      ),
     ];
     // The leather binding on the tunic's neckline, whipped down both edges.
     const round =

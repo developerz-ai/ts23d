@@ -6,10 +6,10 @@
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
 | [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.8k / 16.5k / 3.39k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
-| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>71.3k / 16.4k / 4.29k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
+| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>71.4k / 16.4k / 4.29k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
 | [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>41.1k / 11.3k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
-| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.4k / 16.1k / 3.86k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
-| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.6k / 16.5k / 3.37k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
+| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.6k / 16.1k / 3.86k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
+| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.7k / 16.5k / 3.37k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
 <!-- /t3d:preview -->
 
 **One CC0 anatomical head (MakeHuman hm08), five original characters: a human, an orc, an elf, a
@@ -133,7 +133,8 @@ level framing the head and shoulders (crown to upper chest), the face filling th
 
 The clothes' dye knows where cloth is worn (`dyed`, `../_lib/bust/drape/tailor.ts`): paler on a
 fold's ridge and a rubbed edge, darker in a valley, dusty on what faces up, soiled toward the socle.
-Each character's age and trade sit in the garments themselves: the scavenger's patches, the smith's
+Each character's age and trade sit in the garments themselves (`_lib/bust/drape/mend.ts`): the traveller's and the warden's sewn
+tears, the raider's gash closed with rawhide, sparks burnt into the smith's yoke, the scavenger's patches and last meal, the smith's
 studded yoke, the raider's cut fringe.
 
 Marks are few on purpose: 3–5 seeded moles per face (`molesOf`), never a noise-driven rash;

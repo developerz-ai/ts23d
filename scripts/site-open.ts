@@ -33,6 +33,8 @@ export interface Seen {
   readonly live: boolean;
   /** The model wears its trim sheet, or needs none (the switch is disabled then). */
   readonly sheet: boolean;
+  /** Its clip plays, or it has none (Play is disabled then). */
+  readonly moves: boolean;
   /** What the page says in its status lines. */
   readonly said: readonly string[];
 }
@@ -44,12 +46,14 @@ export function verdict(seen: Seen, logs: readonly string[]): string | undefined
   const thrown = logs.find((l) => /^(uncaught|error):/.test(l));
   if (thrown) return thrown;
   if (seen.live && !seen.sheet) return 'the model shows without its texture';
+  if (seen.live && !seen.moves) return 'the model has a clip and stands still';
   return seen.live ? 'live' : undefined;
 }
 
 const LOOK = `({
   live: document.querySelector('[data-viewer-poster]')?.hidden === true,
   sheet: ((t) => t?.checked === true || t?.disabled === true)(document.querySelector('[data-textures]')),
+  moves: ((p) => p?.disabled === true || p?.getAttribute('aria-pressed') === 'true')(document.querySelector('[data-play]')),
   said: [...document.querySelectorAll('[role=status],[role=alert]')].map((e) => e.textContent ?? ''),
 })`;
 

@@ -5,6 +5,7 @@
 
 import { LINEN, WOOL } from '../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf, type OnCloth } from '../_lib/bust/drape/cloth.ts';
+import { mended } from '../_lib/bust/drape/mend.ts';
 import {
   type Chart,
   calm,
@@ -147,6 +148,21 @@ export const HERO_OUTFIT: Outfit = {
       { mesh: clothPatch(form, shirt), strip: LINEN },
       { mesh: clothPatch(form, tunic), strip: WOOL },
       { mesh: clothPatch(form, mantle), strip: WOOL },
+      ...mended(
+        t,
+        form,
+        mantle,
+        {
+          path: [
+            [deg(-58), 0.55],
+            [deg(-66), 0.64],
+            [deg(-70), 0.75],
+          ],
+          slit: mul(C.mantle, 0.12),
+          thread: THREAD,
+        },
+        WOOL,
+      ),
     ];
     // Woven braid: a lozenge every 7 mm, gold on brown.
     const braid = (

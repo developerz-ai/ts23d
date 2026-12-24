@@ -151,6 +151,8 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     norm(along(along(lens, turn, 0.32), [0, 0, 1], 0.3)),
     norm(along([0, 0, 1], turn, rng.range(-0.7, 0.7))),
     norm(along([-lens[0], -lens[1], 0.2], turn, rng.range(-0.6, 0.6))),
+    // The youngest: turned to the lens, beside the first basin, where its rays have ground to run over.
+    norm(along(along(lens, turn, -0.36), [0, 0, 1], -0.16)),
   ];
   const scale = Math.min(size[1], size[2]) / 3;
   const craters = Array.from({ length: 13 }, (_, i): Crater => {

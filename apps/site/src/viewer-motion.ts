@@ -3,7 +3,7 @@
 // skinned assets (three's SkeletonHelper in the redline colour). The viewer owns the clock and
 // the Play state; this binds the chosen clip on its mixer and keeps the controls in step. A skinned
 // asset's travelling loops play on the spot, so the model neither walks away nor snaps back. The
-// model keeps its rest pose until Play (a water asset starts on open, unless motion is reduced);
+// first clip starts on open, unless motion is reduced (autoplay.ts);
 // a clip that carries it outside the framed rest pose (a reared snake lying down to crawl) is
 // reported once, posed, so the viewer can pull back.
 
@@ -11,12 +11,14 @@ import {
   type AnimationClip,
   type AnimationMixer,
   Box3,
+  LoopPingPong,
+  LoopRepeat,
   type Object3D,
   type Scene,
   SkeletonHelper,
   SkinnedMesh,
 } from 'three';
-import { firstClip, inPlace } from './scenarios/clips.ts';
+import { firstClip, inPlace, repeats } from './scenarios/clips.ts';
 import { token } from './theme.ts';
 
 export interface MotionUi {
@@ -53,6 +55,7 @@ export class Motion {
   private model: Object3D | null = null;
   private helper: SkeletonHelper | null = null;
   private framed = false;
+  private bones = false;
 
   constructor(
     private readonly ui: MotionUi,
@@ -60,7 +63,7 @@ export class Motion {
     /** Told when the visitor picks a clip (the viewer starts playing it). */
     onPick: () => void,
     /** Told the posed bounds the first time a bound clip runs. */
-    private readonly onPose: (bounds: Box3) => void,
+    private readonly onPose: (bounds: Box3, skinned: boolean) => void,
   ) {
     ui.clip.addEventListener('change', () => {
       this.play(ui.clip.value);
@@ -81,6 +84,7 @@ export class Motion {
     const bones = hasBones(model);
     this.clips = mixer ? clips.map((c) => (bones ? inPlace(c) : c)) : [];
     const first = firstClip(this.clips);
+    this.bones = bones;
     this.ui.clip.replaceChildren(
       ...this.clips.map((c) => new Option(c.name, c.name, false, c === first)),
     );
@@ -96,7 +100,7 @@ export class Motion {
     if (!this.framed && this.model && this.has) {
       this.framed = true;
       this.mixer.update(0);
-      this.onPose(posedBounds(this.model));
+      this.onPose(posedBounds(this.model), this.bones);
     }
     this.mixer.update(dt);
   }
@@ -106,7 +110,8 @@ export class Motion {
     if (!clip || !this.mixer) return;
     this.framed = false;
     this.mixer.stopAllAction();
-    this.mixer.clipAction(clip).play();
+    const loop = repeats(clip) ? LoopRepeat : LoopPingPong;
+    this.mixer.clipAction(clip).setLoop(loop, Number.POSITIVE_INFINITY).play();
   }
 
   private showSkeleton(on: boolean): void {

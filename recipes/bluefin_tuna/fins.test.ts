@@ -5,7 +5,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
-import { anal, dorsal2, finlets, pectoral, pectoralBase, upperLobe } from './fins.ts';
+import { compiled } from '@developerz.ai/ts23d/testing';
+import { rootDepths } from '../_lib/creature/rooted.ts';
+import { bluefin_tuna } from './bluefin_tuna.ts';
+import { anal, dorsal1, dorsal2, finlets, pectoral, pectoralBase, upperLobe } from './fins.ts';
 
 /** The worst agreement (dot) between a vertex normal and the mean of its faces' normals,
  *  over vertices off the two sharp edges (where the normal lies in the plate on purpose). */
@@ -97,5 +100,31 @@ describe('the pectoral fin', () => {
     }
     expect(foot.length).toBeGreaterThan(3);
     expect(foot.reduce((s, p) => s + p, 0) / foot.length).toBeGreaterThan(0.25);
+  });
+});
+
+describe('the fins on the midline', () => {
+  /** From the front corner of a fin's root, `long` metres back. */
+  const root = (m: Mesh, long: number): [number, number] => {
+    const front = Math.max(...m.positions.filter((_, i) => i % 3 === 0));
+    return [front - long, front - 0.001];
+  };
+  it.each([0, 1, 2] as const)('sit in the body along their whole root at LOD%i', (lod) => {
+    // Failure first (D1437): on a level root the second dorsal hung 21 mm clear at its rear corner, the anal
+    // fin 30 mm and fifteen of the seventeen finlets up to 6 mm. Their front halves touched, so QA passed.
+    const body = compiled(bluefin_tuna, lod).parts.find((p) => p.name === 'body')?.mesh;
+    if (!body) throw new Error('no body');
+    const least = (m: Mesh, up: 1 | -1, long: number): number =>
+      Math.min(...rootDepths(m, body, up, root(m, long)));
+    expect(least(dorsal1(lod), 1, 0.32)).toBeGreaterThan(0.01);
+    expect(least(dorsal2(lod), 1, 0.199)).toBeGreaterThan(0.01);
+    expect(least(anal(lod), -1, 0.199)).toBeGreaterThan(0.01);
+    const rows = finlets(lod);
+    expect(rows).toHaveLength(17);
+    rows.forEach((m, i) => {
+      // Nine on the back, eight below, shrinking from 62 to 38 mm.
+      const [k, up] = i < 9 ? ([i / 8, 1] as const) : ([(i - 9) / 7, -1] as const);
+      expect(least(m, up, (0.062 - 0.024 * k) * 0.74)).toBeGreaterThan(0.002);
+    });
   });
 });

@@ -29,10 +29,11 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import type { Bleed } from '../_lib/finish/bleeds.ts';
 import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
 import { HULL_ENAMEL } from '../_lib/hull/enamel.ts';
 import { facePainted } from '../_lib/surface/face-paint.ts';
-import { type Bleed, footWear, rustBleeds, type Shade, shade, steelWear } from './wear.ts';
+import { footWear, nodeRust, rustBleeds, type Shade, shade, steelWear } from './wear.ts';
 
 const FT = 0.3048;
 const TRACK_CENTRES = 13 * FT; // 3.962
@@ -538,6 +539,7 @@ const bridge = defineFamily({
     // The arms' red and white paint fades on its top edge only: the same wear, sides kept.
     const armWear = steelWear(ctx.rng.fork('steel-wear'), { ...steelAt, sideFade: 0.1 });
     const footed = footWear(ctx.rng.fork('foot-wear'));
+    const rusty = ctx.rng.fork('rust');
     /** Every part through the material library, its wear story (painted steel fades and soots by
      *  default), then dust on top faces and ground splash; all read at the asset-space position,
      *  `origin` being where a pivot-local mesh's frame sits. */
@@ -547,16 +549,17 @@ const bridge = defineFamily({
       o?: Parameters<typeof ctx.part>[2],
       wear: Shade | null = sooty,
       origin: Vec3 = [0, 0, 0],
+      nodes: readonly Bleed[] = [],
     ): void => {
       if (!m) {
         ctx.part(name, null, o);
         return;
       }
       const mat = restrip(m, RULES);
-      const worn = wear ? shade(mat, wear, origin) : mat;
+      const clean = wear ? shade(mat, wear, origin) : mat;
+      const worn = nodes.length ? merge([clean, rustBleeds(rusty, clean, nodes)]) : clean;
       ctx.part(name, weather(worn, { dust: 0.2, mud: 0.6, mudStrength: 0.5, at: origin }), o);
     };
-    const rusty = ctx.rng.fork('rust');
     const section = lod === 0 ? 'angle' : 'square';
 
     // ---- posts on footings: box lattice (LOD0/1), plain columns far away.
@@ -595,25 +598,39 @@ const bridge = defineFamily({
               color: steel,
               strip: 'iron',
             });
+      // Rust from the riveted nodes: along the lacing bars, and down the broad outer face of the front corner
+      // angle. (The lattice turns its angles round the box: only the left post's shows its face outward.)
       const bleeds: Bleed[] = [];
-      if (lod === 0) {
-        // Rust bleeds from the riveted nodes down the broad outer face of the front corner
-        // angle. The lattice turns its angles round the box, so only the left post's front
-        // angle shows its broad face outward (+Y); the right post's angles show edges there.
-        const bays = 16;
-        if (s > 0)
-          for (let i = 1; i < bays; i++)
-            bleeds.push({
-              at: [POST_D / 2, y + POST_W / 2 + 0.045, FOOT_H + ((top - FOOT_H) * i) / bays],
-              s: 1,
-              axis: 'y',
-              floor: FOOT_H + 0.05,
-            });
+      const nodes: Vec3[] = [];
+      const bays = ctx.pick([16, 9, 0]);
+      for (let i = 0; i <= bays && bays > 0; i++) {
+        const z = FOOT_H + ((top - FOOT_H) * i) / bays;
+        for (const [ex, ey] of [
+          [1, 1],
+          [1, -1],
+          [-1, 1],
+          [-1, -1],
+        ] as const)
+          nodes.push([(ex * POST_D) / 2, y + (ey * POST_W) / 2, z]);
+        if (lod === 0 && s > 0 && i > 0 && i < bays)
+          bleeds.push({
+            at: [POST_D / 2, y + POST_W / 2 + 0.045, z],
+            out: [0, 1, 0],
+            width: 0.08,
+            long: 0.75,
+          });
       }
       // The 4 cm base plate is below a pixel far away: LOD2 stands the frame on the footing.
       const plate =
         lod < 2 ? [box({ size: [0.75, 0.6, 0.04], at: [0, y, FOOT_H], color: steelDark })] : [];
-      part(`post_${side}`, dirt(merge([post, ...plate, rustBleeds(rusty, bleeds)])));
+      part(
+        `post_${side}`,
+        dirt(merge([post, ...plate])),
+        undefined,
+        nodeRust(rusty, nodes, 0.45, sooty),
+        undefined,
+        bleeds,
+      );
       // Knee braces from the post into the girder soffit, front and back faces.
       const knees = kneeEnds(y, s).map(([from, to]) =>
         beam({
@@ -672,7 +689,31 @@ const bridge = defineFamily({
           );
       }
     }
-    part('girder', merge([girder, ...gussets]));
+    // The girder rusts from its nodes along the lacing, and down its gussets.
+    const wet: Bleed[] = [];
+    const joints: Vec3[] = [];
+    if (lod < 2)
+      for (let i = 0, bays = girderBays(hs); i <= bays; i++) {
+        const y = -hs + (2 * hs * i) / bays;
+        for (const x of [-GIRDER_W / 2, GIRDER_W / 2])
+          joints.push([x, y, ZB], [x, y, ZB + GIRDER_D]);
+        if (lod === 0)
+          for (const z of [ZB - CHORD / 2 + 0.2, ZB + GIRDER_D + CHORD / 2])
+            wet.push({
+              at: [GIRDER_W / 2 + CHORD / 2 + 0.011, y, z],
+              out: [1, 0, 0],
+              width: 0.2,
+              long: 0.2,
+            });
+      }
+    part(
+      'girder',
+      merge([girder, ...gussets]),
+      undefined,
+      nodeRust(rusty, joints, 0.6, sooty),
+      undefined,
+      wet,
+    );
     const deck: Mesh[] = [
       box({
         size: [GIRDER_W + 0.1, 2 * hs + 0.45, 0.05],

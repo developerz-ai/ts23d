@@ -1,7 +1,14 @@
 // The road name stands whole on the boards. Failure first: painted straight across the frame it
 // broke at every post and brace ("CLIN(HFI ELD", "NORF( LK & WESTERM").
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, createRng, type Mesh, measureText, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  createRng,
+  type Mesh,
+  measureText,
+  planar,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { boxcar, boxcar_nw } from './boxcar.ts';
 import { type Face, type Line, type Span, setLine } from './lettering.ts';
@@ -144,7 +151,7 @@ describe('the boxcar at LOD1', () => {
 });
 
 describe('boxcar rust runs', () => {
-  it('narrow as they fall and end in a point, no two alike', () => {
+  it('narrow as they fall and end thin, no two alike', () => {
     // Failure first: two slivers with straight sides, one on the other, read as a stack of bricks.
     const from = [0, 1, 2, 3, 4, 5].map((k) => ({
       at: [k, -1.33, 3.6] as Vec3,
@@ -152,36 +159,44 @@ describe('boxcar rust runs', () => {
       floor: 1.3,
       reach: 1.6,
     }));
-    for (const drip of [true, false]) {
-      const m = rustRuns(createRng(7), from, [0.6, 0.4, 0.3], drip);
-      const ends = new Set<string>();
-      for (const { at } of from) {
-        const run: [number, number][] = [];
-        for (let v = 0; v < m.positions.length; v += 3) {
-          const [x = 0, , z = 0] = m.positions.subarray(v, v + 3);
-          if (Math.abs(x - at[0]) < 0.3) run.push([x, z]);
-        }
-        const foot = Math.min(...run.map(([, z]) => z));
-        const wide = (lo: number, hi: number): number => {
-          const xs = run
-            .filter(
-              ([, z]) => (at[2] - z) / (at[2] - foot) >= lo && (at[2] - z) / (at[2] - foot) <= hi,
-            )
-            .map(([x]) => x);
-          return Math.max(...xs) - Math.min(...xs);
-        };
-        expect(wide(0.999, 1)).toBeLessThan(0.002);
-        expect(wide(0.4, 0.9)).toBeLessThan(0.95 * wide(0, 0.001));
-        ends.add(foot.toFixed(2));
+    const wall = planar({
+      points: [
+        [-1, -1.33, 1],
+        [6, -1.33, 1],
+        [6, -1.33, 4],
+        [-1, -1.33, 4],
+      ],
+      color: [0.23, 0.05, 0.026],
+    });
+    const m = rustRuns(createRng(7), wall, from, [0.23, 0.05, 0.026]);
+    const ends = new Set<string>();
+    for (const { at } of from) {
+      const run: [number, number][] = [];
+      for (let v = 0; v < m.positions.length; v += 3) {
+        const [x = 0, , z = 0] = m.positions.subarray(v, v + 3);
+        if (Math.abs(x - at[0]) < 0.3) run.push([x, z]);
       }
-      expect(ends.size).toBeGreaterThan(3);
+      const foot = Math.min(...run.map(([, z]) => z));
+      const wide = (lo: number, hi: number): number => {
+        const xs = run
+          .filter(([, z]) => {
+            const t = (at[2] - z) / (at[2] - foot);
+            return t >= lo && t <= hi;
+          })
+          .map(([x]) => x);
+        return Math.max(...xs) - Math.min(...xs);
+      };
+      expect(wide(0.999, 1)).toBeLessThan(0.25 * wide(0, 0.001));
+      expect(wide(0.25, 0.35)).toBeLessThan(0.95 * wide(0, 0.001));
+      ends.add(foot.toFixed(2));
     }
+    expect(ends.size).toBeGreaterThan(3);
   });
 });
 
 it('no two rust runs on the sill are alike', () => {
   // Failure first: one every 45 cm, as long as the sill is high, was a row of orange teeth.
-  const m = compiled(boxcar, 0).parts.find((p) => p.name === 'rust_streaks')?.mesh;
+  const m = compiled(boxcar, 0).parts.find((p) => p.name === 'sill_rust')?.mesh;
   const feet: number[] = [];
   for (let v = 0; m && v < m.positions.length; v += 3) {
     const [, y = 0, z = 0] = m.positions.subarray(v, v + 3);

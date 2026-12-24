@@ -9,7 +9,7 @@ import { bluefin_tuna, CLIPS, PLAN } from './bluefin_tuna.ts';
 import { scaleLossAt } from './colour.ts';
 import { finlets, pectoralTip } from './fins.ts';
 import { SKIN } from './material.ts';
-import { FL, plainPoint, topZ, xOf, Z0 } from './shape.ts';
+import { belowZ, FL, plainPoint, topZ, xOf, Z0 } from './shape.ts';
 
 const lod0 = compiled(bluefin_tuna, 0);
 const mesh = (name: string): Mesh => {
@@ -101,7 +101,6 @@ function gillCoverX(m: Mesh): number {
   expect(Math.abs(carved - painted)).toBeLessThan(0.012);
   return carved;
 }
-const FIN_ROOT = 0.018;
 const inside = (v: number, lo: number, hi: number): void => {
   expect(v).toBeGreaterThanOrEqual(lo);
   expect(v).toBeLessThanOrEqual(hi);
@@ -113,11 +112,14 @@ describe('proportions, % of fork length (FAO synopsis 62)', () => {
     const body = mesh('body');
     inside(percent(maxOf(body, 0) - gillCoverX(body)), 23, 26);
   });
-  // A fin's mesh runs SINK below the skin at its root: what shows is the span without it.
+  // A fin stands as high as its tip is off the skin where it starts; its root runs on down in the body.
   it('second dorsal 14 to 17', () => {
-    inside(percent(span(mesh('fin_dorsal_2'), 2) - FIN_ROOT), 14, 17);
+    inside(percent(maxOf(mesh('fin_dorsal_2'), 2) - topZ(0.5)), 14, 17);
   });
-  it('anal 13 to 16', () => inside(percent(span(mesh('fin_anal'), 2) - FIN_ROOT), 13, 16));
+  it('anal 13 to 16', () => {
+    const fin = mesh('fin_anal');
+    inside(percent(belowZ(0.545) - (maxOf(fin, 2) - span(fin, 2))), 13, 16);
+  });
   it('first dorsal stands 11', () => {
     const top = span(mesh('fin_dorsal_1'), 2);
     expect(percent(top)).toBeGreaterThan(10);

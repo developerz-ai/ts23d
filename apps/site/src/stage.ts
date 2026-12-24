@@ -142,9 +142,11 @@ export class Stage {
   /**
    * A clip took the content well outside its framed rest pose: back the camera off along its view
    * until `box` fits and aim `target` at it. The baked contact shadow belongs to the rest pose, so
-   * it goes; the key light's shadow stays. Does nothing for a pose that still fits.
+   * it goes, as it does under any `skinned` model, whose feet leave it behind; the key light's shadow
+   * stays. A pose that still fits keeps the camera.
    */
-  frame(box: Box3, target: Vector3): void {
+  frame(box: Box3, target: Vector3, skinned: boolean): void {
+    if (skinned) this.contact.plane.visible = false;
     const sphere = box.getBoundingSphere(new Sphere());
     if (sphere.radius <= this.radius * OUTGROWN) return;
     this.coverShadow(sphere.radius);

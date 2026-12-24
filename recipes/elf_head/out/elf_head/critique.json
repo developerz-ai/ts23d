@@ -1,7 +1,7 @@
 {
   "asset": "elf_head",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 5.5,
-      "reason": "The capelet is paler on the shoulders and darker in its folds, and the silver leaves have dulled; the hem and the gold cord are as new.",
+      "score": 6.1,
+      "reason": "Dried mud clings to the points of the capelet, which is paler on the shoulders, and the silver has dulled. The gold cord on the same points is as new, and the hero cuts the mud off.",
       "fixes": [
-        "mud on the capelet's points",
+        "mud on the cord too",
         "a frayed stitch"
       ]
     },
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "325caa36d2333eeadcc6bd5427add0441f840404c216fef8ea508f4ba9930735",
-    "sheet.png": "7547cdb4f406094d2af9a6fac75d5eccc977f1d16fb593e31c8483bb6664cef4",
-    "raking.png": "00f17a3354b816c6936f736176d86b0c75c19b64c61e4c844a7aefdd9c261878",
+    "hero.png": "e47a7dbdce8406ccaa83675aa3278b15813e0d15cc804249f7b6767ba8dd1147",
+    "sheet.png": "162b8d2d27cb50762daaa686ee0df3fe42b1f6e7d1268b0023f2154a7d72c96b",
+    "raking.png": "0087c931669bf87fb5cc62eba94ea471c2bcd67a3012bec58e8f75f44b81fcca",
     "raking_detail.png": "888d30b6c005a1a3679620afe906608801a2eef8309686ef787bde3499aacbf1",
-    "lods.png": "3bc77c304c58c105a6d3f70abe2031162271f8579d5cf03cf3dd94b0cc1573a2",
+    "lods.png": "7f8f93d2adfd2f34e257eaa5831e57f80a7486acd786ce58b1ced93d145409aa",
     "silhouette.png": "1b86fcb7c570e14f657661193851545707a497a2b4e9800699e306c814c2c35e",
-    "value.png": "9debf1522e87b989731efe5e0dd599be86e773bd80fcfd19af67c70186ff2457",
-    "detail.png": "84ec2e71faef2e07f927544b4708e8e64bdc1893a453c0f896de4a3d4b694e19"
+    "value.png": "a50c8d8b765dcc84e7f3378f6e62868a865d27976237b0067b5e8856f8ec6dba",
+    "detail.png": "79a1429aacc7c58309f973e67c0c3630162a8ecda8de245e737aee2a6cecee97"
   },
   "metrics": {
     "silhouette": [

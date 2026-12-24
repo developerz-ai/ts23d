@@ -35,10 +35,10 @@
       ]
     },
     "wear": {
-      "score": 6.2,
-      "reason": "Patches, fray and dirt toward the foot give it a past, and the hood is grimy at the neck; the cloth between is flat tan.",
+      "score": 6.4,
+      "reason": "Patches, fray and dirt toward the foot, and dark smears of food down the chest, which the folds nearly hide.",
       "fixes": [
-        "food and grime down the chest"
+        "one clear drip from the mouth of the hood to the cord"
       ]
     },
     "lod": {
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "f46de057b7eec0b8d785b2e8168a5a099cdfff03c140a8771c80609946af42b2",
-    "sheet.png": "f2ad0dbcf2b2df505e501049db2797ef61a09f95626b94d4263aba7186d4c511",
+    "hero.png": "20a7317fa6f81fae5a1268498099e3e4b458995222e8492c8fe08d1566b533d6",
+    "sheet.png": "00c5c8639f69416e70de5a9fabf4413680daef3eb6b42d9e2c1cf2291a015b52",
     "raking.png": "d5718447e8475ca17661220d8b3832aa26608ef61434c745f34dcabfc4cacb70",
     "raking_detail.png": "c52438802e0413a68927d3d0c1365476e2dda7fd1ed31e209dfbbd8c1b5b1b13",
-    "lods.png": "242dcc7f5c7a22072de99f97953ba8b084896c79fe470edfb91d92b209b06ea8",
+    "lods.png": "36fc76e5a9889751bd7f46afec34c780ea2b0bb0e6ceca68d3dda516bed3269c",
     "silhouette.png": "9645456d0073bd87852124aafe713896724bec540fe47bd55b30b2d801a690d6",
-    "value.png": "6f631cf04a9b0732a5538294d31ef5153bf70bab23b1d1c77f5ca288953d5394",
-    "detail.png": "ff70a1f87a3768f8684e90d25f9a75a5a8d38a78ddfe22f3297e66f31456561e"
+    "value.png": "0c62252e5cab0610e30747ffaba196ee2a2e73609b51495305a06d5af0cc120c",
+    "detail.png": "1bd7e69a14f311b77beedc6dacb61f3e0c5ab814083f6664a18f8ba8a11407d8"
   },
   "metrics": {
     "silhouette": [
@@ -88,20 +88,20 @@
         413,
         428
       ],
-      "focalShare": 0.381,
+      "focalShare": 0.349,
       "focalArea": 0.487,
       "top": [
         {
           "part": "clothes",
-          "share": 0.597
+          "share": 0.631
         },
         {
           "part": "skin",
-          "share": 0.381
+          "share": 0.349
         },
         {
           "part": "teeth",
-          "share": 0.023
+          "share": 0.021
         }
       ],
       "declared": [
@@ -114,9 +114,9 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.301,
+      "rise": 0.312,
       "bands": [
-        0.32,
+        0.309,
         0.358,
         0.345,
         0.404,

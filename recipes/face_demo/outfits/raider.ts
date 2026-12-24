@@ -6,6 +6,7 @@ import { dmath } from '@developerz.ai/ts23d';
 import { HIDE } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../../_lib/bust/drape/cloth.ts';
 import { buckle, chain, tooth } from '../../_lib/bust/drape/fittings.ts';
+import { marked, mended } from '../../_lib/bust/drape/mend.ts';
 import {
   beneath,
   type Chart,
@@ -28,6 +29,8 @@ import { mul, type V } from '../../_lib/bust/kit.ts';
 
 const RUST_HIDE: V = [0.17, 0.066, 0.034];
 const DARK: V = [0.05, 0.03, 0.021];
+/** Run out of the chain's rings into the hide under them. */
+const RUST: V = [0.2, 0.062, 0.018];
 const IRON: V = [0.12, 0.115, 0.11];
 const BONE: V = [0.72, 0.62, 0.42];
 
@@ -67,14 +70,21 @@ export const RAIDER: Outfit = {
           fold(s, [150, 0.5, 156, 0.75, 152, 0.98], 18, 5, [0.3, 0.1]),
         ]),
       ),
-      color: dyed(t, 'jerkin', {
-        color: RUST_HIDE,
-        dust: 0.12,
-        edge: 0.45,
-        soil: 0.55,
-        mud: 0.9,
-        relief: 0.005 * s,
-      }),
+      color: marked(
+        t,
+        [
+          { at: [deg(-30), 0.36], r: 0.016, color: RUST, by: 0.7 },
+          { at: [deg(30), 0.36], r: 0.016, color: RUST, by: 0.7 },
+        ],
+        dyed(t, 'jerkin', {
+          color: RUST_HIDE,
+          dust: 0.12,
+          edge: 0.45,
+          soil: 0.55,
+          mud: 0.9,
+          relief: 0.005 * s,
+        }),
+      ),
       size: t.pick([
         [120, 22],
         [64, 12],
@@ -110,6 +120,24 @@ export const RAIDER: Outfit = {
     const pieces: Piece[] = [
       { mesh: clothPatch(form, jerkin), strip: HIDE },
       { mesh: clothPatch(form, mantle), strip: HIDE },
+      ...mended(
+        t,
+        form,
+        jerkin,
+        {
+          path: [
+            [deg(-47), 0.44],
+            [deg(-37), 0.5],
+            [deg(-30), 0.6],
+          ],
+          slit: mul(RUST_HIDE, 0.1),
+          thread: mul(RUST_HIDE, 3),
+          // Rawhide thong, through punched holes.
+          long: 0.014,
+          every: 0.0095,
+        },
+        HIDE,
+      ),
     ];
     // The lames on the left shoulder, each lapped over the one below.
     const lames = t.lod === 2 ? 1 : 3;

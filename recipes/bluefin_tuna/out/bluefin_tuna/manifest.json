@@ -204,9 +204,9 @@
     },
     {
       "bone": "spine_15",
-      "radius": 0.053041,
-      "height": 0.03524,
-      "coverage": 0.9623
+      "radius": 0.05293,
+      "height": 0.035351,
+      "coverage": 0.9624
     },
     {
       "bone": "caudal_upper_0",
@@ -270,15 +270,15 @@
       "source": "https://www.fao.org/4/ap889e/ap889e.pdf"
     },
     {
-      "label": "second dorsal height, 15.5 % FL (14 to 17), root sunk 2 cm",
-      "spec": 0.328,
-      "measured": 0.326819,
+      "label": "second dorsal height, 15.5 % FL (14 to 17), and its root down to the rear corner",
+      "spec": 0.367525,
+      "measured": 0.366344,
       "source": "https://www.fao.org/4/ap889e/ap889e.pdf"
     },
     {
-      "label": "anal height, 14.5 % FL (13 to 16), root sunk 2 cm",
-      "spec": 0.308,
-      "measured": 0.306891,
+      "label": "anal height, 14.5 % FL (13 to 16), and its root up to the rear corner",
+      "spec": 0.357039,
+      "measured": 0.35593,
       "source": "https://www.fao.org/4/ap889e/ap889e.pdf"
     }
   ],

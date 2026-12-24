@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Snow gathers in bowls, trees climb the gullies and gravel lies in the bends; no slope shows a slide or a scree cone.",
+      "score": 7,
+      "reason": "Scree lies in fans under the grey walls, snow gathers in bowls and gravel in the bends (hero.png). No slope shows a slide.",
       "fixes": [
-        "one avalanche track through the forest with scree at its foot"
+        "one avalanche track through the forest"
       ]
     },
     "lod": {
@@ -50,27 +50,27 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 136,288 / 38,234 / 3,786 triangles for a 2 km tile.",
+      "reason": "No QA findings at 136,288 / 38,234 / 3,809 triangles for a 2 km tile.",
       "fixes": [
         "spend a few far triangles on the ribs of the walls"
       ]
     }
   },
   "renders": {
-    "hero.png": "0c51c26a1fa37303b42ac922773c40f20e8dcca67b44f754ece5b76091a1405f",
-    "sheet.png": "b980df221fadf32e0809209ad7dcd9e3ec50b5413775331a125f557584355b1c",
-    "raking.png": "13fed12c28b04843b1d2b9fe503e178f661d71274f514ad95df23fdc3c5fdf18",
-    "raking_detail.png": "28450f0f94ccb7e4a4dfd3374c880e046d02f8e4b0a420437797799f9c9b1bdb",
-    "lods.png": "d58796088496dcf0795cce66bb553acd359b2c05d3834206609d7156b445f252",
+    "hero.png": "58072ae9c90663bba69d60d80df7ef2ab1d6ede34fb613eebaacd2384488a5cd",
+    "sheet.png": "a3533f96203eba85c1423cf894ddaa38bf35cb66fff8e6112731a77b0697ca85",
+    "raking.png": "9f67d5aa3e9065a891e973e1f41f169463745fc4fc4051819d1ddb684d1545f9",
+    "raking_detail.png": "cc1af5b8958fc641ebe1c77bb169ac8bfb2d704f7dd9bb9f6924f34594ed12a5",
+    "lods.png": "b53813f19a0f56c5a707f0c99ca7046f8d31a4180499c133bf9d1cc5abffb2ff",
     "silhouette.png": "ee5838b70759e8d317fe2181ff99fa798ea059afd4e2441b6035465c82e761dc",
-    "value.png": "c2994f68b39106afa910592e36531582ba1d314545692bbc2dd173ea32a29287",
-    "detail.png": "4051ba21942f3dc84603ce49da77651e7f519e8352a9570a18680e7073e8f0d8"
+    "value.png": "6497ef58035923947e0d83fe835679da6d7073cb38e7da0e785e0165cc17eb68",
+    "detail.png": "a339061a5aa2a04f0f0aa7a14bcd5b3ab71adac0f78665c8c4f585ad0b853616"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.964
+        "iou": 0.963
       },
       {
         "view": "side",
@@ -78,13 +78,13 @@
       },
       {
         "view": "3/4",
-        "iou": 0.986
+        "iou": 0.985
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        176,
+        174,
         182
       ],
       "focalShare": 0,
@@ -92,23 +92,23 @@
       "top": [
         {
           "part": "terrain",
-          "share": 0.974
+          "share": 0.966
         },
         {
           "part": "forest",
-          "share": 0.026
+          "share": 0.034
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.29,
-      "spread": 0.794,
+      "share": 0.288,
+      "spread": 0.793,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.026,
-      "straightShare": 0.704,
+      "straightShare": 0.705,
       "taper": 0.531,
       "shape": "stable"
     }

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>150k / 29.5k / 2.99k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
+| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>149k / 29.7k / 2.99k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
 <!-- /t3d:preview -->
 
 *Panthera tigris altaica* (now *P. t. tigris*, mainland lineage): the largest living cat and the
@@ -154,7 +154,7 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   the elbow and stifle is drawn in towards the trunk's middle (drawn in across alone, a corner stood on the
   shoulder as an open box edge; a low cuff is still to be seen there); every vertex takes the coat at
   its own point (white inner faces), where one colour per ring painted whole segments dark.
-- Wear is vertex colour only (mud, damp, matting and scars in `field.ts`): no displaced mud
+- Brown mud glues the pale belly fringe into locks (`_lib/creature/clots.ts`). All other wear is vertex colour only (mud, damp, matting and scars in `field.ts`): no displaced mud
   cake or puckered scar relief.
 - Eye sockets are checked by ray probes in the test (enclosure, open pupil, lid cover, gaze), not
   a `socket` joint: the joints gate compares the head's whole section with the 3 cm eye.
@@ -176,7 +176,7 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   bite 3.4 cm across subtracted from the outer rim). The far mesh takes only the broad layers
   (`worn(…, far)`): flecks and scars alias on 8 cm cells.
 - Coat: strand cards over the painted sculpt (`fur` part, cutout): a dense short undercoat on the trunk
-  and legs (6 200 cards per m², 3 cm long, 1.8 cm down the legs, and 7.8 mm wide, each a quarter lighter or darker than the skin it grows
+  and legs (5 870 cards per m², 3 cm long; 6 200 of 1.8 cm down the legs, and 7.8 mm wide, each a quarter lighter or darker than the skin it grows
   from: at 760 in the skin's own value the hide read as orange plastic, 3 380 of 14.5 mm were paper
   triangles on a smooth hide), clumped guard hair on the nape, throat, chest, belly fringe,
   elbows and breeches, short and close along the back (a smooth topline); the cheek ruff's

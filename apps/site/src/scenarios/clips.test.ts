@@ -11,7 +11,9 @@ afterAll(() => {
 });
 
 const { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } = await import('three');
-const { burstClip, firstClip, inPlace, isLoop, swimClip, travelOf } = await import('./clips.ts');
+const { burstClip, firstClip, inPlace, isLoop, repeats, swimClip, travelOf } = await import(
+  './clips.ts'
+);
 
 const TIMES = [0, 0.5, 1, 1.5, 2];
 /** Forward 3 m per loop, with a sideways recoil that returns to 0. */
@@ -118,6 +120,21 @@ describe('swimClip', () => {
   });
 });
 
+describe('repeats', () => {
+  // A lid turned from shut (0) to open about Y.
+  const lid = (name: string): Clip =>
+    new AnimationClip(name, 1, [
+      new VectorKeyframeTrack('root.position', [0, 1], [0, 0, 0, 0, 0, 0]),
+      new QuaternionKeyframeTrack('lid.quaternion', [0, 1], [0, 0, 0, 1, 0, 0.6, 0, 0.8]),
+    ]);
+
+  test('a lid that opens is played back, a machine runs on, and a loop starts over (D1438)', () => {
+    expect(repeats(lid('open'))).toBe(false);
+    expect(repeats(lid('run'))).toBe(true);
+    expect(repeats(new AnimationClip('idle', 1, []))).toBe(true);
+  });
+});
+
 describe('firstClip', () => {
   const named = (...names: string[]): Clip[] => names.map((n) => new AnimationClip(n, 1, []));
 
@@ -128,6 +145,11 @@ describe('firstClip', () => {
   test('cruise before idle, and a ground gait waits to be picked', () => {
     expect(firstClip(named('idle', 'bite', 'cruise'))?.name).toBe('cruise');
     expect(firstClip(named('slither', 'sidewind', 'idle'))?.name).toBe('idle');
+  });
+
+  test('wings and walkers show themselves moving, not breathing (D1438)', () => {
+    expect(firstClip(named('idle', 'look', 'walk', 'flap'))?.name).toBe('flap');
+    expect(firstClip(named('idle', 'walk', 'jog'))?.name).toBe('walk');
   });
 
   test('a mechanical run still wins, and idle beats an arbitrary first clip', () => {

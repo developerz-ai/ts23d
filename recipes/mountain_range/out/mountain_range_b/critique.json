@@ -1,7 +1,7 @@
 {
   "asset": "mountain_range_b",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -34,11 +34,10 @@
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Gullies and gravel bars explain the valley. The largest snow patch hangs on a steep wall, where it would slide off, and no scree lies below the cliffs (hero.png).",
+      "score": 7,
+      "reason": "Scree fans spread from the gullies at the foot of the big wall and keep the forest away (hero.png). The largest snow patch still hangs on a steep wall, where it would slide off.",
       "fixes": [
-        "snow only in hollows and on ledges",
-        "paler scree cones under the gullies"
+        "snow only in hollows and on ledges"
       ]
     },
     "lod": {
@@ -51,27 +50,27 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 136,597 / 38,390 / 3,932 triangles for a 2 km tile.",
+      "reason": "No QA findings at 136,597 / 38,390 / 3,904 triangles for a 2 km tile.",
       "fixes": [
         "cut the far rock along the red beds instead of across them"
       ]
     }
   },
   "renders": {
-    "hero.png": "8610b9d90c4b439611abd5e1842796ffc6f82d4e2589268f0e10e59c458e35af",
-    "sheet.png": "65f5def5052f5473a2399c3b8073ce3a8810277196d420a04300093c81ea1784",
-    "raking.png": "d9df870b9e3d0cfef3a120ea35f3059131df219c48aaa24028c4ad02d361bf41",
-    "raking_detail.png": "11572c6d3a67ce41240ebe43c63f13e75552e81e883cc49a6f27cb2e8ae8b1fb",
-    "lods.png": "8d00949a2d4ee39dcf3e83262abf552b8ca40916ca0a4e0bc447d4bdd30e6489",
-    "silhouette.png": "84ba7ba919e58dff5abdc3eab3ebca44861b4202b487b394c5f144f3511f5dc1",
-    "value.png": "43d28d1062ef4ba7cf64bd05d9304924a1dbaa1b51ce546eb704e775ff7c8fbd",
-    "detail.png": "106d548db94d22bc61ab33220acc231c763e36889eff45cafc22a81d405996af"
+    "hero.png": "7e4adf59b418f01c98b8232f36001180c9d3e1384542d8ba88d586e0b1218750",
+    "sheet.png": "397714355a171fd04830921888cf552b30d4edc34b355eefe1fb1ba800421392",
+    "raking.png": "bf5737bbf14c606f558fae63a2917592be19f4ed47b0043ff5471fda1251e3bd",
+    "raking_detail.png": "7084a22c69a7c97171e1cf7a8ef98ded76f55c67512ba8613f2a22998883ce0f",
+    "lods.png": "6635cb658cf49c25df505c72c813d38c5757a56e2b986e465a241b0cc5b14264",
+    "silhouette.png": "a4b0883daf710f8f945be5f3b5d2c6b739f225b3fcd98efc1208ec1fcf70ccf5",
+    "value.png": "e3a1bf171409e0a968be5fb4a7d1a38a2ad3a2c198cc9632c4de75e37ac2fd41",
+    "detail.png": "f82022ac492d6413f305cd4469e66933709dfe10fb00ef508987d1f3fb4e0b61"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.97
+        "iou": 0.969
       },
       {
         "view": "side",
@@ -79,25 +78,25 @@
       },
       {
         "view": "3/4",
-        "iou": 0.985
+        "iou": 0.987
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        253,
-        184
+        251,
+        189
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.919
+          "share": 0.875
         },
         {
           "part": "forest",
-          "share": 0.077
+          "share": 0.121
         },
         {
           "part": "river",
@@ -107,13 +106,13 @@
       "declared": []
     },
     "rest": {
-      "share": 0.298,
-      "spread": 0.814,
+      "share": 0.3,
+      "spread": 0.812,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.179,
-      "straightShare": 0.638,
+      "acuteShare": 0.149,
+      "straightShare": 0.634,
       "taper": 0.696,
       "shape": "stable"
     }

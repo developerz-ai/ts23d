@@ -1,7 +1,7 @@
 {
   "asset": "face_elf",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 5.8,
-      "reason": "Dust and bleach on the mantle's shoulders, grime in the twist of the gold cord, duller silver at the clasp; the robe is new.",
+      "score": 6.3,
+      "reason": "A neat green darn on the mantle and dried mud at its front edges sit beside dust on the shoulders and duller silver. The darn is almost the mantle's own green and below the hero's frame.",
       "fixes": [
-        "a scuffed hem on the mantle"
+        "a darn a shade paler"
       ]
     },
     "lod": {
@@ -49,21 +49,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 71,265 / 16,394 / 4,295 triangles in 4 draws.",
+      "reason": "No QA findings at 71,431 / 16,422 / 4,295 triangles in 4 draws.",
       "fixes": [
         "trim the far collar's lining and give the eyes what it frees"
       ]
     }
   },
   "renders": {
-    "hero.png": "6602fa88cc32cafdadb8c19662d4661bbbf9194e16d2f6053ade3bfb80e9a49c",
-    "sheet.png": "54d859dccc129d1a28e1f41bc50c3124791d262b583e29ee04bc91fc584acf13",
-    "raking.png": "52bd661350a32a1d72119d62ae1b16bdbcfd6e1439def61f7dcb0a8ca95fc41d",
-    "raking_detail.png": "c8e464da9d06b0cebb4fd01fc2c96b3a42b876ded940e0076a93358062e86477",
-    "lods.png": "6b5b9a46d5bb23ad53e41785ae2547ff86fc4d3612f2d192473f13eacbc31119",
+    "hero.png": "80c352119ea6a76e079d3eca3123c8f81d336b068a3e6e07d39fdef741686127",
+    "sheet.png": "def56db08f3cf3afdad709f74fb93005e6bff696e1b3d00f915c7273fd562e16",
+    "raking.png": "a837af98cb8f29137845bb81af2b47ac38f7f09ae896bf15d6dcc5c876d9d9e6",
+    "raking_detail.png": "82e5853a9e57974f6d1602236c1756df8b286ab4bfdce0d01a59695d5c2c56e5",
+    "lods.png": "3dc871643ddebcdb1b3ff94fe5d3bd071fb4b6fa020394519e9bc023a106e675",
     "silhouette.png": "c2e831463e9f27c9658b1b434c295c5dd16c161ef8ee73ee0542a209121b718f",
-    "value.png": "f7545aaa21ca9e8876852b9f46d1c91854652c71a659251ece0e11e12c00bf02",
-    "detail.png": "40cf4da987838dffae36712b84290eb0e686c614335aba50b73a40694683945a"
+    "value.png": "59afb4ed9b70bc9b25a8bdd94881bf66af7a50c1d19c39dd7f2ca09b3dbfe2c4",
+    "detail.png": "8873da2d368a764878b03adc4a42e8596da8e68cde553873e523ec62b71f3a23"
   },
   "metrics": {
     "silhouette": [
@@ -107,8 +107,8 @@
       ]
     },
     "rest": {
-      "share": 0.676,
-      "spread": 0.6,
+      "share": 0.675,
+      "spread": 0.601,
       "min": 0.25
     },
     "grounded": {

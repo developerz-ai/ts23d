@@ -34,11 +34,10 @@
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Short rust runs under bolts and louvres stop short of the owner code, one soft rust patch spreads beside OK 7 on the right door, and the roof is dull. The white frame is almost clean, and the runs are straight slivers (hero.png).",
+      "score": 7.3,
+      "reason": "Rust grows out of single bolts and from under the vents and fades into the teal film, beside rubbed cam handles and dirt at the sill (raking_detail.png). A few heads start with a flat upper edge.",
       "fixes": [
-        "ragged ends on the rust runs",
-        "a dent or two in the side panels"
+        "a round start round the bolt"
       ]
     },
     "lod": {
@@ -50,21 +49,21 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 16.1k / 6.7k / 170 and 5 draws; LOD0 and LOD1 are still over the class ceiling (ratcheted).",
+      "reason": "QA PASS at 16.0k / 6.7k / 170 and 5 draws; LOD0 and LOD1 are still over the class ceiling (ratcheted).",
       "fixes": [
         "a bake to vertex colour on fewer, larger cells"
       ]
     }
   },
   "renders": {
-    "hero.png": "e13428762f92c4e4c7f2d8f9e96bf6c1e0bb0d3f818fd8e4b822d9dc816274ef",
-    "sheet.png": "59f8b819c0c7920118050b39780d0ccbaad209686f6f4bb268110f11c1c94562",
-    "raking.png": "9e58d60e80996e076f777c8d3efdc760110b3cc6c9b4ba6b8d3eb7751c3d689d",
-    "raking_detail.png": "5b3187103c533ef94f63f62b1fd4f6d3b1a43b2e8a8acfe354b3663aa04d9ccc",
-    "lods.png": "a174298828dee450090a43828c17c3be8363da533b26a894d07203520593fad0",
+    "hero.png": "57892e09cb5eb2b37133ef391dc082bd94e491d17c951e53c868df8419373e8e",
+    "sheet.png": "40037a57139c57c22fa8594030c407aff0eaa3bdc254a13d4247d48ae0965f00",
+    "raking.png": "8cd468c107428e2f78dffcc0fe94b73208c7266ee29fcbd31b288a14f514feda",
+    "raking_detail.png": "1fb99f6be847fb396c4174363a7dcb67d8865204b58e7fdf36a2ca5bed5414bd",
+    "lods.png": "dbf948cdcc080029c4f1833ba06082091aa14ed25246088a3cb9c4d5bcc88203",
     "silhouette.png": "7d37525598f29f1dd86716a88057c2394c015088381faa624ebf530e9cbc9936",
-    "value.png": "714300e6371a7ca876b010941a1777f52d3cb496e793c0827745ec29f2789817",
-    "detail.png": "e56daabc8b13c73dfd3d2d8baeeec34dcdedfbe312a95d0a8ffc3731ef9399df"
+    "value.png": "06675f1dfcf060aa519df1e4bccba72f3fccdca1d59a6b199b74a7da5c31e221",
+    "detail.png": "ac01a99e36b5c6bfa6ec8342c221272ee57e20e5667746744a04fd73be0e36c9"
   },
   "metrics": {
     "silhouette": [
@@ -92,11 +91,11 @@
       "top": [
         {
           "part": "frame",
-          "share": 0.449
+          "share": 0.451
         },
         {
           "part": "body",
-          "share": 0.169
+          "share": 0.168
         },
         {
           "part": "status_light",

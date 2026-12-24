@@ -89,10 +89,14 @@ export const burstClip = (clips: readonly AnimationClip[]): AnimationClip | null
   loops(clips).find((c) => c.name === 'burst') ?? null;
 
 /**
- * Studio's first choice, best first: the mechanical show, a swimmer's cruise, then the idle; a
- * ground gait like `slither` waits to be picked.
+ * Studio's first choice, best first: the mechanical show, a swimmer's cruise, wings, a walk, then the
+ * idle. An idle alone moves 2 to 4 % of a fox's or a dragon's picture and passed for a still.
  */
-const FIRST = ['run', 'cruise', 'idle'] as const;
+const FIRST = ['run', 'cruise', 'flap', 'walk', 'idle'] as const;
+
+/** Whether a player starts `clip` over at its end. One that ends elsewhere (a lid opening, a strike) is
+ *  played back instead of snapping shut; a machine's `run` turns on, though its parts end out of step. */
+export const repeats = (clip: AnimationClip): boolean => clip.name === 'run' || isLoop(clip);
 
 /** The clip the Studio binds first: the best name in FIRST, else the first clip. */
 export function firstClip(clips: readonly AnimationClip[]): AnimationClip | null {

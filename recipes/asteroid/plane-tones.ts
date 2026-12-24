@@ -2,7 +2,8 @@
 // however it is cut: near by, blocks, scars and dust each have their own shade, and far off a plane stands for
 // them. It takes the rock's colour where it lies: blended from corner to corner, a metre and a half apart, red
 // and black blocks came out one brown.
-// In a crater the shade is the crater's: dust and shadow in the bowl, the scoured rim round it.
+// In a crater the shade is the crater's: dust and shadow in the bowl, the scoured rim round it. The youngest one
+// is pale from its floor to past its rim: nothing has settled in it yet.
 
 import type { Mesh, Rng, Vec3 } from '@developerz.ai/ts23d';
 import type { Crater } from './body.ts';
@@ -37,6 +38,7 @@ export function planeTones(
   rng: Rng,
   craters: readonly Crater[],
   colour: (p: Vec3, n: Vec3) => Vec3,
+  young?: { readonly crater: Crater; readonly color: Vec3 },
 ): Mesh {
   const plane = Int32Array.from({ length: m.positions.length / 3 }, (_, v) => v);
   const find = (v: number): number => {
@@ -70,7 +72,12 @@ export function planeTones(
   const painted = new Map<number, V>();
   for (const [id, p] of planes) {
     const own = PLANE_TONE * rng.range(-0.6, 0.6);
-    const crater = cratered(along([0, 0, 0], p.at, 1 / p.faces), craters);
+    const mid = along([0, 0, 0], p.at, 1 / p.faces);
+    if (young && len(...along(mid, young.crater.at, -1)) < FLANK * young.crater.r) {
+      painted.set(id, along([0, 0, 0], young.color, 0.85 + 0.15 * own));
+      continue;
+    }
+    const crater = cratered(mid, craters);
     const tone =
       (crater ? crater * (1 + 0.3 * own) : 1 + own) + (0.4 * PLANE_TONE * p.n[2]) / p.faces;
     painted.set(id, along([0, 0, 0], p.color, tone / p.faces));
