@@ -21,17 +21,8 @@ import {
 } from '@developerz.ai/ts23d/testing';
 import { stripLeft } from '../_lib/trees/engine-mips.ts';
 import { Cards, cross, dot, fitOf, fitted, sub } from './cards.ts';
-import { HEAD_CELL } from './grass.ts';
 import * as plants from './ground_cover.ts';
-import {
-  BERRY_HEAD,
-  BLADE,
-  BLADE_CELLS,
-  FROND,
-  FROND_CELLS,
-  frond,
-  frondOutline,
-} from './strips.ts';
+import { BERRY_HEAD, BLADE, FROND, FROND_CELLS, frond, frondOutline } from './strips.ts';
 
 const all = Object.values(plants);
 const LODS = [0, 1, 2] as const;
@@ -141,8 +132,13 @@ describe('fern frond', () => {
       for (const lod of [1, 2] as const) {
         const m = meshOf(a, lod);
         const cells = new Set<number>();
-        for (let i = 0; i < m.uvs.length; i += 2)
+        for (let i = 0; i < m.uvs.length; i += 2) {
+          // The dry frond and the crown lie on a row of their own.
+          const v = m.uvs[i + 1] ?? 0;
+          if (v < r.v0 || v > r.v1) continue;
           cells.add(Math.floor((((m.uvs[i] ?? 0) - r.u0) / (r.u1 - r.u0)) * FROND_CELLS));
+        }
+        expect(cells.size).toBeGreaterThan(0);
         for (const cell of cells) expect(painted(cell), `cell ${cell}`).toBeCloseTo(pairs, 0);
       }
     });
@@ -343,50 +339,4 @@ describe('the set', () => {
   it('grows the same plant every time', () => {
     assertDeterministic(plants.grass_tuft_seeding);
   }, 120_000);
-});
-
-describe('a far culm', () => {
-  // Failure first: the clumps hung on the bent stem's path, and far off the stem is one straight blade.
-  it('carries its clumps on the stem that is drawn', () => {
-    const m = meshOf(plants.grass_tuft_seeding, 2);
-    const r = stripRect(BLADE);
-    const at = (v: number): Vec3 => [
-      m.positions[v * 3] ?? 0,
-      m.positions[v * 3 + 1] ?? 0,
-      m.positions[v * 3 + 2] ?? 0,
-    ];
-    const cell = (v: number): number => {
-      const u = ((m.uvs[v * 2] ?? 0) - r.u0) / (r.u1 - r.u0);
-      return Math.floor((u - Math.floor(u)) * BLADE_CELLS);
-    };
-    const faces = Array.from({ length: m.indices.length / 3 }, (_, t) =>
-      [0, 1, 2].map((k) => m.indices[t * 3 + k] ?? 0).sort((a, b) => at(a)[2] - at(b)[2]),
-    );
-    // Each blade that stands up, as the line from the middle of its foot to its tip.
-    const stems = faces.flatMap(([a = 0, b = 0, c = 0]) => {
-      if (cell(a) === HEAD_CELL || at(c)[2] < 0.45) return [];
-      const [p, q] = [at(a), at(b)];
-      return [[[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2] as Vec3, at(c)] as const];
-    });
-    // The foot of each clump: the lowest corner of its lower triangle.
-    const feet = faces.flatMap(([a = 0, b = 0]) =>
-      cell(a) === HEAD_CELL && at(b)[2] - at(a)[2] > 0.02 && at(a)[2] < 0.62 ? [at(a)] : [],
-    );
-    expect(stems.length).toBeGreaterThanOrEqual(6);
-    expect(feet.length).toBeGreaterThanOrEqual(6);
-    let worst = 0;
-    for (const p of feet)
-      worst = Math.max(
-        worst,
-        Math.min(
-          ...stems.map(([foot, tip]) => {
-            const axis = sub(tip, foot);
-            const s = dot(sub(p, foot), axis) / dot(axis, axis);
-            const off = sub(p, foot);
-            return dmath.hypot(off[0] - s * axis[0], off[1] - s * axis[1], off[2] - s * axis[2]);
-          }),
-        ),
-      );
-    expect(worst).toBeLessThan(0.002);
-  });
 });

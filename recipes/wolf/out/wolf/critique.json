@@ -1,7 +1,7 @@
 {
   "asset": "wolf",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -41,11 +41,11 @@
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "The far head is a smooth hood with a visible edge on the neck, over a plain flank and four tubes for legs (lods.png). LOD1 has its fur on the head now and is close to the near wolf; mouth line, amber eye and ragged outline hold at LOD2.",
+      "score": 7.2,
+      "reason": "Far flanks, neck and head wear locks and strands instead of upright streaks, close to LOD1 (lods.png). The locks look a little like shingles, the head keeps a visible edge on the neck, and the forelegs are straight tubes; mouth line, amber eye and ragged outline hold.",
       "fixes": [
-        "darker streaks from the back down the far flank",
-        "a wrist and a hock on the far legs"
+        "carry the far head's edge under a ruff of far locks",
+        "a wrist on the far forelegs"
       ]
     },
     "technical": {
@@ -58,10 +58,10 @@
   },
   "renders": {
     "hero.png": "d9e60465db6c74957e70ff2c785fbccb7ab57c91ad18d9b81ad4c7c0896cb5fe",
-    "sheet.png": "1945d4ad4c931c84c3b4185560f42d7e2e67c9bb9493de7c37ad237a2dd53c21",
+    "sheet.png": "fe384ed9194a58262e6f5bfda9f5db416ad5c6bdf811d9c9a76db1b758de0742",
     "raking.png": "25038cbf1d4fe7045ade19ed31fb36b3a80e69c1e05da7d170fdbb040caf2769",
     "raking_detail.png": "2ef5ea41611c4bb07e4b2eca801125d3fa5fabb7cb134724a951223a63383890",
-    "lods.png": "7f7fd52b0b24c5223c38b75c225218e59b5a0ee3133fd3d168a44303ac6198a3",
+    "lods.png": "3e5f4c54d5b4fd607dffb9b47b08abe34243e7d211b248301cbc2339cf63eac6",
     "silhouette.png": "ff48126021f57aec60ce5d13660f3949cb97141c57141999646975462d80b62d",
     "value.png": "50d54131274da6f586c46f966843dd8e8466c7c490d40815f3be9e89801fe0a4",
     "detail.png": "9d8972f258ea27dd1ae58d183364030e3bb486b8053215386f841122f58f1071"

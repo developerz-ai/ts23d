@@ -1,7 +1,7 @@
 {
   "asset": "fern_male",
   "reviewer": "agent",
-  "overall": 7.5,
+  "overall": 7.6,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,17 +41,16 @@
       ]
     },
     "lod": {
-      "score": 6.2,
-      "reason": "The lacy, brown dead frond turns into a broad, olive paddle at LOD1 and a triangle at LOD2, and the scaly brown crown is gone at LOD1 (lods.png). The far fronds are fewer and broader than near, so the outline misses the metric with 0.53 to 0.64; colour and arch hold.",
+      "score": 7,
+      "reason": "The dead frond stays brown and lacy at both far levels, the brown crown stands at LOD1, and the far fronds end in a round tip (lods.png). LOD2 keeps half the fronds, so the plant is thinner, and the outline misses the metric with 0.59 to 0.63.",
       "fixes": [
-        "a narrower cut-out in the near brown for the dead frond",
-        "the crown as one brown cone at LOD1",
-        "narrow the far fronds towards the crown"
+        "one more far frond towards the back",
+        "a hint of the crown at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 2,858 / 224 / 38 triangles, one draw: fit for scattering.",
+      "reason": "No QA findings at 2,858 / 204 / 40 triangles, one draw: fit for scattering.",
       "fixes": [
         "skip the smallest tip pinnae"
       ]
@@ -59,11 +58,11 @@
   },
   "renders": {
     "hero.png": "1bd935a2a0ed125063a524f306b36a4c76949916b10e3478ea48ce44e22543cd",
-    "sheet.png": "7567ef6a34d203dfcd0e836be4822be05d84531096a344edf881462e0164e248",
+    "sheet.png": "802ea2dc94aa74ad66f218ad6cc0fef097c09e046890d70e561f6c738f45f7a1",
     "raking.png": "66d1fbe97470b1fbad24dc3dd5e374614cec743abc4565186bacba7d44939fe4",
     "raking_detail.png": "76344ffd3c294e9fb1e0fddc3532877e8dae0b418c6959e5ffeae640b8074bc7",
-    "lods.png": "b3010c7f36b99dbc72016ff7ad7e237ef790b2036fe8491e05c87bd4771bb93e",
-    "silhouette.png": "b36136d0c6f4bc101416380b3cb9e8057b2614ecbec30aa60709d0c8686eff5d",
+    "lods.png": "66b0e432766e49ecc280ba7f2b609d7fa3d01dcbfa1babe3264de608751a9a8e",
+    "silhouette.png": "a3f937138baae8237ca1eab84d7ab9c72a3a45b7f31fb0bba10b46f30deb43fe",
     "value.png": "ef7dd8371235ca43090b1a2eb0c63bfc385ea0e54e706d20c71ba00878d15d17",
     "detail.png": "5f776a3914fc90c55f806ee35a47d8880ec1dedf5c862a0e6b792d4e321d114f"
   },
@@ -71,15 +70,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.545
+        "iou": 0.609
       },
       {
         "view": "side",
-        "iou": 0.533
+        "iou": 0.587
       },
       {
         "view": "3/4",
-        "iou": 0.64
+        "iou": 0.633
       }
     ],
     "focal": {

@@ -48,7 +48,7 @@ function square(r: { rgba: Uint8Array; mask: Uint8Array }, x: number, y: number)
 
 /** `far` against `near`, square by square. */
 export function drift(near: CompiledAsset, far: CompiledAsset): Drift {
-  const sheet = sheetFor(near);
+  const sheet = sheetFor([near, far]);
   const at = VIEWS.flatMap((azDeg) => {
     const [a, b] = [near, far].map((c) =>
       renderBeauty(c, {

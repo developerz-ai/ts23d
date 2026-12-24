@@ -1,7 +1,7 @@
 {
   "asset": "rts_barracks_rubble",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -39,8 +39,8 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The burnt strips of roof on the floor turn into clean, bright red sheets at LOD1 and LOD2, the stone courses go at LOD1, and the far ruin is a tone lighter without its soot (lods.png). Corner, gate frame, tower stub and rim hold.",
+      "score": 6.6,
+      "reason": "The broken walls are laid in blocks at every level now (lods.png). The burnt strips of roof on the floor still turn into clean, bright red sheets at LOD1 and LOD2, and the far ruin is a tone lighter without its soot. Corner, gate frame, tower stub and rim hold.",
       "fixes": [
         "the near roof pieces' dark mean colour on the far sheets",
         "darken the far wall tops"
@@ -48,7 +48,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 17,513 / 3,350 / 794 triangles, inside the band for a building.",
+      "reason": "No QA findings at 17,513 / 3,382 / 794 triangles, inside the band for a building.",
       "fixes": [
         "drop the smallest chips one LOD earlier"
       ]
@@ -56,10 +56,10 @@
   },
   "renders": {
     "hero.png": "e8b7c6792a708f5bb76421e016dcd1bac320ec5e2c3fad25ca1f8257827dbeb0",
-    "sheet.png": "6140ff4311a013cd9d1d6b02a2aefbabc39f1299ef8a57d15e82fdcd9b5710a8",
+    "sheet.png": "4effd9ff4509c73204ff8a335f27aecb5d4ba2b44601ae9a2c03996995ad1195",
     "raking.png": "3b2b26641559007da78270c9941177ed50a7cdd8e09a34ee542e97f8475cb18a",
     "raking_detail.png": "2ae209ca5a78634005c6d5ad105118e179abddf8db3882d7c3bb32307dd75baa",
-    "lods.png": "64f74eaf2b47ba6e829d7b53cb34788182797c168403404a07b9df2261543bd5",
+    "lods.png": "7a6f90b358feb5fb43718a9f9fa27ea0a667812c63939cd5c657027217ecfe59",
     "silhouette.png": "064662a0d42d6500b42279a03740daa4be6947371bd24a2b37024d9b7c077fbe",
     "value.png": "8b14a38f11291139386d368c8371ae602ac40884ef774e7f69cfa768296c2846",
     "detail.png": "e1ad0451abcff739800bd734daa067727288670a619b271a61ebe6516219610b"

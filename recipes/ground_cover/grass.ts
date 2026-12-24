@@ -1,11 +1,20 @@
 // A tuft of orchard grass (Dactylis glomerata): flat blades fanning from one crown, the inner ones
 // upright, the outer ones arching over, last year's straw lying round the foot, and in the seeding
-// variant stiff culms with their one-sided clumped heads. LOD0 draws every blade; LOD1 a third of
-// them, wider; LOD2 a fifth, mostly as single triangles: solid shapes that no mip level can thin away.
+// variant stiff culms with their one-sided clumped heads. LOD0 draws every blade; the far LODs lay as
+// many (LOD2: four in ten) on cards of five and of four, painted in `spray.ts`, one blade's curve to a card.
 
 import { type BuildContext, dmath, type Mesh, type Rng, type Vec3 } from '@developerz.ai/ts23d';
 import { cellUv } from '../_lib/surface/cells.ts';
-import { add, Cards, cross, fitted, lerp, mul, type Rib, settle, unit } from './cards.ts';
+import { add, Cards, cross, dot, fitted, lerp, mul, type Rib, settle, sub, unit } from './cards.ts';
+import {
+  PANICLE_ASPECT,
+  PANICLE_CELL,
+  SPRAY,
+  SPRAY_BLADES,
+  SPRAY_CELLS,
+  STEM_CELL,
+  sprayCell,
+} from './spray.ts';
 import { BLADE, BLADE_CELLS } from './strips.ts';
 
 export interface GrassParams {
@@ -19,6 +28,8 @@ export interface GrassParams {
   readonly straw: number;
   /** Flowering culms. */
   readonly heads: number;
+  /** Cards of blades at LOD2: two triangles each on a tuft in seed, else four. */
+  readonly farCards: number;
 }
 
 const rad = (d: number): number => (d * Math.PI) / 180;
@@ -33,6 +44,8 @@ const CLUMPS: readonly (readonly [number, number, number])[] = [
   [0.9, 0.01, 0.036],
   [0.96, 0, 0.034],
 ];
+/** The stretch of the culm a painted panicle covers. */
+const PANICLE = { from: 0.69, to: 1.05 } as const;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 interface Blade {
@@ -74,37 +87,47 @@ function grow(rng: Rng, p: GrassParams): Blade[] {
   });
 }
 
-function drawBlade(c: Cards, b: Blade, segments: number, wide: number, uv: Uv): void {
-  const ribs: Rib[] = [];
+/** Width of a card of blades `t` of the way up it, as a share of its widest: a fan that stays open. */
+const fan = (t: number): number => 0.14 + 0.86 * dmath.pow(Math.min(1, t / 0.9), 0.8);
+/** Width of one blade: broadest a third of the way up, and a point at the tip. */
+const taper = (t: number): number =>
+  t === 1 ? 0 : (0.62 + 0.38 * dmath.sin(Math.PI * (0.25 + 0.6 * t))) * (1 - 0.55 * t * t);
+
+/** The curve of a blade from its foot: `segments` straight pieces, and the way each point runs on. */
+function curve(b: Blade, segments: number): { readonly at: Vec3; readonly dir: Vec3 }[] {
+  const way = (t: number): Vec3 => {
+    const ang = rad(b.lean + b.fall * dmath.pow(Math.min(1, t), 1.6));
+    const flat = dmath.sin(ang);
+    return [dmath.cos(b.yaw) * flat, dmath.sin(b.yaw) * flat, dmath.cos(ang)];
+  };
+  const out: { at: Vec3; dir: Vec3 }[] = [];
   let at = b.root;
-  const step = b.length / segments;
-  const out: Vec3 = [dmath.cos(b.yaw), dmath.sin(b.yaw), 0];
   for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const ang = rad(b.lean + b.fall * dmath.pow(t, 1.6));
-    const dir: Vec3 = [out[0] * dmath.sin(ang), out[1] * dmath.sin(ang), dmath.cos(ang)];
-    // The blade turns about its own length on the way up.
-    const flat: Vec3 = [-out[1], out[0], 0];
-    const tw = b.twist * t;
-    const face = cross(dir, flat);
-    const across = unit(add(mul(flat, dmath.cos(tw)), face, dmath.sin(tw)));
-    ribs.push({
-      at,
-      across,
-      width:
-        i === segments
-          ? 0
-          : b.width *
-            wide *
-            (0.62 + 0.38 * dmath.sin(Math.PI * (0.25 + 0.6 * t))) *
-            (1 - 0.55 * t * t),
-      along: t,
-    });
-    const next = rad(b.lean + b.fall * dmath.pow(Math.min(1, t + 0.5 / segments), 1.6));
-    at = add(at, [out[0] * dmath.sin(next), out[1] * dmath.sin(next), dmath.cos(next)], step);
+    out.push({ at, dir: way(i / segments) });
+    at = add(at, way((i + 0.5) / segments), b.length / segments);
     // Nothing sinks through the soil: a blade that reaches it lies along it.
     if (at[2] < 0.004) at = [at[0], at[1], 0.004];
   }
+  return out;
+}
+
+/** One card along the curve of `b`, `width` metres wide by `profile`. */
+function drawBlade(
+  c: Cards,
+  b: Blade,
+  segments: number,
+  width: number,
+  profile: (t: number) => number,
+  uv: Uv,
+): void {
+  // The blade turns about its own length on the way up.
+  const flat: Vec3 = [-dmath.sin(b.yaw), dmath.cos(b.yaw), 0];
+  const ribs = curve(b, segments).map(({ at, dir }, i): Rib => {
+    const t = i / segments;
+    const face = cross(dir, flat);
+    const across = unit(add(mul(flat, dmath.cos(b.twist * t)), face, dmath.sin(b.twist * t)));
+    return { at, across, width: width * profile(t), along: t };
+  });
   c.blade(
     ribs,
     (a, x) => uv(b.cell, a, x),
@@ -114,6 +137,41 @@ function drawBlade(c: Cards, b: Blade, segments: number, wide: number, uv: Uv): 
       return mul(b.tint, k);
     },
   );
+}
+
+/** Out to every side, and up. */
+const SIDES: readonly Vec3[] = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+];
+
+/**
+ * The `n` blades a far tuft follows: first the ones that reach furthest to each side and up, which give
+ * it its size, then those whose tips spread most evenly. (Every n-th fell into two wings: the near ones
+ * stand on a spiral.)
+ */
+function leaders(blades: readonly Blade[], n: number): Blade[] {
+  const paths = blades.map((b) => ({ b, points: curve(b, 6).map((p) => p.at) }));
+  const out = new Set<Blade>();
+  const most = (score: (points: readonly Vec3[]) => number): void => {
+    const free = paths.filter(({ b }) => !out.has(b));
+    const [first, ...others] = free;
+    if (!first || out.size >= n) return;
+    const best = others.reduce((a, x) => (score(x.points) > score(a.points) ? x : a), first);
+    out.add(best.b);
+  };
+  for (const side of SIDES) most((points) => Math.max(...points.map((p) => dot(p, side))));
+  const tip = (points: readonly Vec3[]): Vec3 => points.at(-1) ?? [0, 0, 0];
+  const rim = Math.max(...paths.map(({ points }) => dmath.hypot(tip(points)[0], tip(points)[1])));
+  for (let k = 0; out.size < Math.min(n, blades.length); k++) {
+    const [r, turn] = [rim * Math.sqrt((k + 0.5) / n), k * GOLDEN];
+    const spot = [r * dmath.cos(turn), r * dmath.sin(turn)] as const;
+    most((points) => -dmath.hypot(tip(points)[0] - spot[0], tip(points)[1] - spot[1]));
+  }
+  return [...out];
 }
 
 /** A culm with its panicle: spikelets crowded into dense clumps, the lower clumps on side stalks. */
@@ -135,24 +193,24 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
         along: 0.25 + 0.4 * t,
       }),
     ),
-    (a, x) => uv(i % 4, a, x),
+    (a, x) => uv(lod === 0 ? i % 4 : STEM_CELL, a, x),
     (a) => mul([1, 0.96, 0.86], 0.6 + 0.4 * a),
   );
-  if (lod === 2) {
+  if (lod > 0) {
     /** Where the straight far stem is as high as the bent near one at `t`: the bend bows off it. */
     const onStem = (t: number): Vec3 => lerp(at(0), at(1), (t * (1 - 0.06 * t)) / 0.94);
-    // Two clumps off either side of the stem, or one on every other culm (the budget): narrow and
-    // leaning, where one wide kite over the whole head was a flat diamond.
-    const clumps = [
-      [0.8, 1.04, 0.012],
-      [0.68, 0.87, -0.022],
-    ] as const;
-    for (const [from, to, off] of clumps.slice(0, i % 2 ? 1 : 2)) {
-      const push = add(mul(out, 0.6 * Math.abs(off)), side, off);
-      const heart = add(lerp(at(from), at(to), 0.5), push);
-      const wide = mul(side, 0.012);
-      c.kite(onStem(from), heart, add(at(to), push), wide, (a, x) => uv(HEAD_CELL, a, x), HEAD);
-    }
+    // The whole panicle on a card, on two that cross at LOD1; at LOD2 they stand every way by the culm.
+    const [low, up] = [onStem(PANICLE.from), sub(onStem(PANICLE.to), onStem(PANICLE.from))];
+    const half = (0.5 * dmath.hypot(...up)) / PANICLE_ASPECT;
+    for (const across of lod === 1 ? [side, out] : [side])
+      c.quad(
+        add(low, across, -half),
+        mul(across, 2 * half),
+        up,
+        (x, y) => uv(PANICLE_CELL, y, x),
+        HEAD,
+        HEAD,
+      );
     return;
   }
   for (const [k, [t, reach, size]] of CLUMPS.entries()) {
@@ -160,11 +218,11 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
     // The panicle is one-sided: every clump leans the same way, off alternate sides of the stem.
     const off = add(mul(out, 0.75), side, (k % 2 ? 1 : -1) * 0.6);
     const heart = add(o, add(mul(off, reach), [0, 0, reach * 0.8]));
-    if (reach > 0 && lod === 0) {
+    if (reach > 0) {
       const w = mul(side, 0.0014);
       c.kite(o, lerp(o, heart, 0.5), heart, w, (a, x) => uv(1, a, x), [0.9, 0.9, 0.7]);
     }
-    const n = lod === 0 ? 17 : 3;
+    const n = 17;
     for (let q = 0; q < n; q++) {
       const spin = q * GOLDEN + i;
       // Spikelets stand up and out from the clump's heart, the lowest ones widest.
@@ -172,8 +230,8 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
       const s: Vec3 = [dmath.cos(spin), dmath.sin(spin), 0];
       const dir = unit(add(mul(s, 0.75 * (1 - 0.7 * f)), [out[0] * 0.25, out[1] * 0.25, 0.85]));
       const base = add(heart, add(mul(s, 0.16 * size), [0, 0, (f - 0.45) * size]));
-      const long = size * (lod === 0 ? 0.56 : 1.2) * rng.range(0.85, 1.15);
-      const half = mul(unit(cross(dir, s)), long * (lod === 0 ? 0.19 : 0.28));
+      const long = size * 0.56 * rng.range(0.85, 1.15);
+      const half = mul(unit(cross(dir, s)), long * 0.19);
       const v = rng.range(0.78, 1);
       c.kite(
         base,
@@ -187,33 +245,39 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
   }
 }
 
-/** Most blades the far tuft bends: each costs two triangles more than a straight one. */
-const FAR_BENT = 13;
+/** How many bends a card has at LOD1 and LOD2, and the breadth of a blade on it (m). */
+const CARDS = [
+  { bends: 4, blade: 0.009 },
+  { bends: 2, blade: 0.016 },
+] as const;
 
 export function grass(ctx: BuildContext, p: GrassParams): void {
-  const uv = cellUv(BLADE, BLADE_CELLS);
-  // One list of blades; a farther LOD keeps every n-th, wider and with fewer bends.
+  const near0 = cellUv(BLADE, BLADE_CELLS);
   const draw = (blades: readonly Blade[], rng: Rng, lod: number): Mesh => {
     const c = new Cards(0.25);
-    // Dry grass is all thin arching blades: more of them far off, and narrower, or it was a few straps.
-    const arching = p.droop > 90;
-    const every = [1, 3, arching ? 4 : 5][lod] ?? 1;
-    const wide = [1, 2.4, arching ? 4.2 : 6][lod] ?? 1;
-    let bent = 0;
-    blades.forEach((b, i) => {
-      if (i % every !== 0) return;
-      const bends = Math.min(8, 4 + Math.floor((b.length * b.fall) / 9));
-      // Far off a blade is one triangle, unless it falls so far that a straight one would lie flat. How
-      // many do is the seed's choice, up to what the budget holds: on a tuft in seed, whose heads take
-      // the rest of it, none may.
-      const far = b.fall > 85 && p.heads === 0 && bent < FAR_BENT ? 2 : 1;
-      if (far === 2) bent++;
-      drawBlade(c, b, [bends, 2, far][lod] ?? 1, wide, uv);
-    });
+    const far = CARDS[lod - 1];
+    const uv = far ? cellUv(SPRAY, SPRAY_CELLS) : near0;
+    if (!far)
+      for (const b of blades) {
+        const bends = Math.min(8, 4 + Math.floor((b.length * b.fall) / 9));
+        drawBlade(c, b, bends, b.width, taper, uv);
+      }
+    else {
+      const count = SPRAY_BLADES[lod - 1] ?? 1;
+      const cards = lod === 1 ? Math.round(blades.length / count) : p.farCards;
+      // A tuft in seed spends its triangles on the heads: fewer bends.
+      const bends = Math.max(1, far.bends - (p.heads > 0 ? 1 : 0));
+      // Three fifths of a card are blade, the rest shows between them.
+      const width = (count * far.blade) / 0.6;
+      for (const [i, b] of leaders(blades, cards).entries()) {
+        const cell = sprayCell(lod, b.cell >= BLADE_CELLS - 2, i);
+        drawBlade(c, { ...b, cell, twist: 0.4 * b.twist }, bends, width, fan, uv);
+      }
+    }
     const heads = rng.fork('heads');
     // A stream each: how many spikelets a LOD draws must not move the next culm.
     for (let i = 0; i < p.heads; i++) culm(c, heads.fork(`culm_${i}`), p, i, lod, uv);
-    return c.build(BLADE);
+    return c.build(far ? SPRAY : BLADE);
   };
   // The published size is measured on the near tuft; every LOD uses its factors.
   const { near, blades, fit, rng } = settle(ctx.rng, 'tuft', p.size, (r) => {

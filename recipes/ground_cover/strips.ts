@@ -17,7 +17,7 @@ const G = {
 } as const;
 
 /** Orchard-grass blade: pale sheath, keeled midrib, fine parallel veins, the tip going to straw. */
-const blade: CellPaint = (a, v, n, cell) => {
+export const blade: CellPaint = (a, v, n, cell) => {
   const b = Math.abs(v - 0.5) * 2;
   const veins = 0.5 + 0.5 * dmath.cos(b * Math.PI * 7);
   const keel = 1 - smooth(0.02, 0.12, b);
@@ -103,18 +103,19 @@ export const PINNA = defineMaterial({
   sources: ['https://en.wikipedia.org/wiki/Dryopteris_filix-mas'],
 });
 
-export const FROND_CELLS = 4;
 /** Half-width of a male-fern blade at `a` (0 at its lowest pinna, 1 at the tip), 0..1. */
 export const frondOutline = (a: number): number =>
   dmath.pow(dmath.sin(Math.PI * dmath.pow(clamp(0.13 + 0.87 * a), 1.25)), 0.75);
 
 /** Pinnae a side in each cell: the grown fern's count and the young one's, two cells of each. */
 export const FROND_PAIRS = [24, 24, 20, 20] as const;
+export const FROND_CELLS = FROND_PAIRS.length;
 /** Half a frond for the lower LODs: its pinnae stand off the rachis, their lobes only hinted. */
 export const frond: CellPaint = (a, v, n, cell) => {
   const pairs = FROND_PAIRS[cell] ?? 24;
   const reach = frondOutline(a) * 0.98;
-  const u = a * pairs - 1.1 * v;
+  // The pinnae lean forward, as the cut ones do.
+  const u = a * pairs - 1.9 * v;
   const c = Math.abs(u - Math.floor(u) - 0.5) * 2;
   const along = v / Math.max(0.05, reach);
   const lobes = 0.08 * dmath.cos(v * 60);

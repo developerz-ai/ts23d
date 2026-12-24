@@ -24,6 +24,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { farLimbs } from './far-limbs.ts';
+import { peltBody, peltHead } from './far-pelt.ts';
 import { boxed } from './wild-box.ts';
 import { coatCards } from './wild-coat.ts';
 import { faceOn } from './wild-far-face.ts';
@@ -216,6 +217,10 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
         headFur = null;
       }
     }
+    // Last, when nothing reads the skin's own strip any more.
+    if (mesh && lod === 2 && h.name === info.parts.body) mesh = peltBody(mesh, info.bones);
+    if (mesh && lod === 2 && h.name === info.parts.head)
+      mesh = peltHead(mesh, info.bones, (p) => unpitched(frame, p));
     if (mesh && lod === 2 && h.name === info.parts.head)
       mesh = joinSkinned(mesh, info.rig.pieces(faceOn(mesh, info), 'head', at));
     // Roughness split: wet corneas under a clear coat; the coat's sheen on the furred skin.

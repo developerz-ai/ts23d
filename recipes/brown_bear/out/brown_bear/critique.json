@@ -1,7 +1,7 @@
 {
   "asset": "brown_bear",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 7,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -40,11 +40,10 @@
       ]
     },
     "lod": {
-      "score": 6.3,
-      "reason": "The far head is a smooth ball with a pinhole for an eye and hardly a mouth, and the far legs shine like rubber boots (lods.png). LOD1 has its fur on the head now, but on the flank single tufts stand like thorns on bare skin. The shaggy outline holds at both.",
+      "score": 6.9,
+      "reason": "The far coat has broad locks down flank and shoulder, and the legs no longer shine (lods.png). The far head is still a round ball with a pinhole for an eye and hardly a mouth, and at LOD1 single tufts stand up on the flank.",
       "fixes": [
         "an eye of 8 triangles and a darker mouth line at LOD2",
-        "the coat's matt strip on the far legs",
         "lay the LOD1 tufts down along the flank"
       ]
     },
@@ -58,10 +57,10 @@
   },
   "renders": {
     "hero.png": "d13463992bd1656325c48b6b4f644bcaf3c8eff0a3684b1c117d000233149475",
-    "sheet.png": "98f75bc3e942d2757207a00ed00da8c2a6e2cd7bc73746885728eac1878ac475",
+    "sheet.png": "d456fed625ad4a5b2e9837f82e40290460f359393e08c06eb9ba5fa1f573a40b",
     "raking.png": "90c45ee59575f1518a5e928c0259ea5c3c0af90cbd6e55454eecfb03fbd8fd54",
     "raking_detail.png": "b7c4d2fdd76b62e3a5ab4b5e86d97e90fb511396abef3035b3a0526ce3efb5f0",
-    "lods.png": "d5f02230b95f6fa25f771f634a0063482fa7e978c6b7bffcd73bfb55fc2a1f72",
+    "lods.png": "c4e72f52e392c85d468cb386f33ea3e7ef2bd6d67dc0b179dc5b5482ed9fb59c",
     "silhouette.png": "33f46685fd4f1c1badf6ecc08ffa9903c4bc5957431b5b527f2db2583b9aea5d",
     "value.png": "d49cc21dd5e7ccdbfd0ed3a68a1bea5065c600472fc8a7858a3fa6d441516f53",
     "detail.png": "a721e84015a75bf6f696355f552b3bed0cb2fdced0fa1ec998d2db9ac443cd9f"

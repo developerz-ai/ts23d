@@ -124,7 +124,8 @@ Weaker than a game-ready wolf up close:
 - the trunk still reads long against the legs in a straight side view (head-body, neck and pose
   are the recipe's numbers; a shorter `neck` or a higher `pose.neck` would compact it);
 - up close the fur is cards on a painted skin: the muzzle is nearly bare paint;
-- LOD2's saddle fades into the flank where the near one ends in tufts; its flanks are smooth between the locks;
+- LOD2's saddle fades into the flank where the near one ends in tufts; its painted locks (`far-pelt.ts`) look a
+  little like shingles from close by;
 - left and right legs stand as a pair: the kind mirrors them, a leg set forward needs a pose of its own.
 
 ## Field wear (what makes it a wild wolf, not a zoo one)

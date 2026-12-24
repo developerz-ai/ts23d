@@ -1,7 +1,7 @@
 {
   "asset": "rts_barracks_scaffold_damaged",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -40,8 +40,8 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 shows the scaffold almost intact: hanging deck and leaning poles are dropped. At LOD1 the deck is a blank, pale slab and the stone courses are gone; notch, decks and rim hold (lods.png).",
+      "score": 6.5,
+      "reason": "The stone courses hold at both far levels, and soot darkens the inside at LOD1 (lods.png). LOD2 still shows the scaffold almost intact: hanging deck and leaning poles are dropped, and at LOD1 the deck is a blank, pale slab.",
       "fixes": [
         "keep the hanging deck as one far slab",
         "board joints on the deck at LOD1"
@@ -49,7 +49,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 19,947 / 3,748 / 788 triangles, inside the band for a building.",
+      "reason": "No QA findings at 19,947 / 3,850 / 788 triangles, inside the band for a building.",
       "fixes": [
         "a splintered board at the foot of the breach"
       ]
@@ -57,10 +57,10 @@
   },
   "renders": {
     "hero.png": "a932b3be1e66df8471849ad9bdad587bda617b3c95e67020b8702dd4062e8859",
-    "sheet.png": "e9745c53c9194875997c23b7fa6ee26ee6e48ca389f9bc92bdaed137ea6e8eeb",
+    "sheet.png": "5e9dcaa2596e13850368d03a717c02c3bbf9297c0188e7305dd7019218665c2b",
     "raking.png": "50e15ad9ddd0e3c9b71561a12f9971a5a94d4672a1a2a80c44597b14601229fa",
     "raking_detail.png": "844ae4b6afa11c57ee48dab08ab46386f03e7359f850ff4234f723e4ddcd768a",
-    "lods.png": "eb56aa48d5ff1c9df2d13c6b6903ae975903be17b62a48475495aeb17f69b582",
+    "lods.png": "059549ce93c635ea3fbafb97fdbf5487d42288e7ae60f97306b7393fd5f5da82",
     "silhouette.png": "34da5c5f4ca81dd6e9aab7ab9c8ec84d43734c5ff430a057d59b5a93e91d9d0e",
     "value.png": "c895cbf72fc7c3e00f6e2c56261cec13955b4fa2c89ab237ed128eec7c3154cd",
     "detail.png": "4c77f119fbd4498fbd891b9f40b4bf071a53502625ba2a61f9c0f078ec70e632"
