@@ -31,6 +31,10 @@ Find any page by task: [docs/README.md](docs/README.md).
 - **Enforce rules.** A rule without a script in `bun run verify` is a suggestion. Every defect gets a row in `docs/architecture/defect-catalogue.md` and a check that fails on it before the fix.
 - **Neutral positioning.** Never claim to beat Meshy, Tripo or others: we are the free, code-based option.
 
+## Finding code: ulsp
+
+Ask the `ulsp` MCP server before a grep and read loop: `explore` for where something is and how it works, `relations` for who calls it. Before you change a symbol run `impact`, and fix the cause its callers share. Grep stays right for strings, comments and config.
+
 ## Commands
 | Task | Command |
 |---|---|
