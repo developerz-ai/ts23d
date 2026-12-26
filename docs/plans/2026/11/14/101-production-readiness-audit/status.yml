@@ -41,7 +41,7 @@ slices:
     status: complete
     percent: 100
 evidence:                  # PR links, verify --json summaries, contact-sheet paths
-  - "baseline 2026-11-14 main@5e1180f: bun run verify --json ok; test 71471 ms, recipes 493912 ms unsharded"
+  - "baseline 2026-11-14: bun run verify --json ok; test 71471 ms, recipes 493912 ms unsharded"
   - "done 2026-11-14: bun run verify green, 11 steps; test 85186 ms (1177 tests), recipes 586738 ms unsharded (64 assets + 16 recipe test files; +19 % over baseline, above the +10 % budget: denser clash sampling + recipe tests now in the step; CI shards it 12 ways), pack 2094 ms"
 notes: >-
   Site numbers 2026-11-14 (slice 10): index chunk 741.79 kB / 189.24 kB gzip; dist/media 41 MB
