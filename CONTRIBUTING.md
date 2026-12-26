@@ -7,7 +7,7 @@ Most contributors are coding agents. These rules are written for them and apply 
 ## Setup
 
 ```sh
-git clone --filter=blob:none https://github.com/developerz-ai/ts23d && cd ts23d   # without the filter: 1 GB of old renders
+git clone --filter=blob:none https://github.com/developerz-ai/ts23d && cd ts23d   # 180 MB instead of 260 MB
 bun run setup        # checks .bun-version, installs from bun.lock, and takes over the recipe folders main has proven
 ```
 

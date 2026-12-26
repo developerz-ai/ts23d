@@ -19,7 +19,7 @@ Not shipped here: line 49 (cross-machine determinism), line 144 (`licence` check
 stub. `src/kinds/planned.ts` is empty; `localGenerator`, `kubeezImages`, `silhouetteIoU`,
 `photoMatch` stay `notImplemented()`.
 
-## Baseline (2026-11-14, `main` @ 5e1180f)
+## Baseline (2026-11-14, `main` before the history was rewritten on 2026-12-26)
 `bun run verify --json` → all 9 steps ok. `test` 71 s, `recipes` 494 s unsharded, the rest < 1 s.
 Every finding below is a defect the green gate does not see.
 
