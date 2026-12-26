@@ -116,12 +116,18 @@ it('status publication stays atomic even when printf is delayed after opening it
 
 it('forced disposal kills the group even when stop hangs', async () => {
   const f = await fixture();
-  const dev = f.run('dev');
-  const pids = await ready(f);
-  await writeFile(join(f.root, 'bin/stop'), 'while :; do :; done\n');
-  await expect(f.dispose()).rejects.toThrow('wrapper did not exit');
-  expect(await finished(dev)).not.toBeNull();
-  await eventually(async () => (await Promise.all(pids.map(alive))).every((x) => !x));
+  let disposalStarted = false;
+  try {
+    const dev = f.run('dev');
+    const pids = await ready(f);
+    await writeFile(join(f.root, 'bin/stop'), 'while :; do :; done\n');
+    disposalStarted = true;
+    await expect(f.dispose()).rejects.toThrow('wrapper did not exit');
+    expect(await finished(dev)).not.toBeNull();
+    await eventually(async () => (await Promise.all(pids.map(alive))).every((x) => !x));
+  } finally {
+    if (!disposalStarted) await f.dispose();
+  }
 });
 
 it('stale identities never signal unrelated live PIDs, and allow a new start', async () => {
