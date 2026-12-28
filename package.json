@@ -180,7 +180,7 @@
     "provenance": true
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/bun": "1.5.0",
     "gltf-validator": "2.0.0-dev.3.10",
     "typescript": "7.0.2"
