@@ -13,14 +13,7 @@ export type BodyKind = 'static' | 'dynamic' | 'kinematic';
  *   none     — no collider (antennas, foliage cards, light cones)
  */
 export type ColliderKind =
-  | 'auto'
-  | 'box'
-  | 'sphere'
-  | 'capsule'
-  | 'cylinder'
-  | 'convex'
-  | 'mesh'
-  | 'none';
+  'auto' | 'box' | 'sphere' | 'capsule' | 'cylinder' | 'convex' | 'mesh' | 'none';
 
 /** `defineAsset({ physics })`: body kind, mass override and material overrides. */
 export interface AssetPhysics {

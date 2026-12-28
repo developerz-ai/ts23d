@@ -8,12 +8,7 @@ import type { StripId } from '../material/index.ts';
 
 /** Crown envelope: how level-1 branch length varies up the trunk (Weber–Penn `Shape`). */
 export type CrownShape =
-  | 'conical'
-  | 'spherical'
-  | 'hemispherical'
-  | 'cylindrical'
-  | 'tapered'
-  | 'flame';
+  'conical' | 'spherical' | 'hemispherical' | 'cylindrical' | 'tapered' | 'flame';
 
 /** One recursion level. Level 0 is the trunk; levels 1–3 are branches, sub-branches, twigs. */
 export interface BranchLevel {
