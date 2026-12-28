@@ -4,14 +4,7 @@
 
 /** The original eight strips: greyscale, tinted by vertex colour. */
 export type ClassicStripId =
-  | 'plain'
-  | 'brick'
-  | 'stone'
-  | 'slate'
-  | 'iron'
-  | 'wood'
-  | 'glass'
-  | 'concrete';
+  'plain' | 'brick' | 'stone' | 'slate' | 'iron' | 'wood' | 'glass' | 'concrete';
 /** Material strips with measured colour: use a near-white vertex colour (`NATURAL`) for truth. */
 export type MaterialStripId =
   | 'oak'

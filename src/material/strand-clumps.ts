@@ -6,15 +6,7 @@
 // to strand), fly (a few long strays), coarse (thick wavy strands: wiry hair, beards).
 
 export type StrandKind =
-  | 'fur'
-  | 'guard'
-  | 'hair'
-  | 'wisp'
-  | 'beard'
-  | 'mass'
-  | 'lock'
-  | 'fly'
-  | 'coarse';
+  'fur' | 'guard' | 'hair' | 'wisp' | 'beard' | 'mass' | 'lock' | 'fly' | 'coarse';
 
 export interface Clump {
   /** Strands per cell (a card shows a clump, not one hair). */

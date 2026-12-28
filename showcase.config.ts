@@ -19,16 +19,7 @@ export interface ShowcasePick {
 }
 
 export type ShowcaseTask =
-  | 'image'
-  | 'mesh'
-  | 'rig'
-  | 'texture'
-  | 'hair'
-  | 'groom'
-  | 'cloth'
-  | 'motion'
-  | 'blender'
-  | 'cad';
+  'image' | 'mesh' | 'rig' | 'texture' | 'hair' | 'groom' | 'cloth' | 'motion' | 'blender' | 'cad';
 
 /** The reference model server (`examples/neural-server`) on the maker's own GPU. */
 const SERVER = 'http (ts23d-neural-server)';

@@ -268,8 +268,7 @@ export async function runJob<T extends NeuralTask>(
 
 /** A task's model in `t3d.config.ts`: an adapter, optionally pinned to one of its models. */
 export type NeuralBinding =
-  | NeuralAdapter
-  | { readonly adapter: NeuralAdapter; readonly model?: string };
+  NeuralAdapter | { readonly adapter: NeuralAdapter; readonly model?: string };
 
 /** What `t3d.config.ts` exports as `config` (named export; the CLI loads it). */
 export interface T3dConfig {
