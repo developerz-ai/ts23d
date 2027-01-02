@@ -4,6 +4,8 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [0.23.0] - 2027-01-02
+
 Seventeen new assets and nearly every old one rebuilt to a higher bar, builds and imports several times faster, and recipe mistakes that fail where they are made.
 
 ### Added
@@ -912,7 +914,8 @@ The first published version: the asset DSL with primitives, organic sculpting, t
 - Animations: `toGlb()` exports none unless `{ animations: true }` (glTF has no autoplay flag; engines drive named pivots from code). `t3d build` bakes the `run` clip by default so viewers show play controls; `--no-animations` skips it.
 - CLI output is one folder per asset: `out/<asset>/{lod0,lod1,lod2}.glb`, `sheet.png`, `manifest.json`, plus `out/index.json`. `t3d build` renders the sheet too (`--no-shot` to skip); `t3d shot` writes sheet + manifest only.
 
-[Unreleased]: https://github.com/developerz-ai/ts23d/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/developerz-ai/ts23d/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/developerz-ai/ts23d/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/developerz-ai/ts23d/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/developerz-ai/ts23d/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/developerz-ai/ts23d/compare/v0.19.0...v0.20.0
