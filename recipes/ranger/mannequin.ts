@@ -55,13 +55,16 @@ export function mannequin(ctx: BuildContext, name: string, mass: number, width: 
     ...side((p) => p, hand),
     ...side(mirror, hand),
   ]);
+  // The cell edge is the budget knob (D1440): surface nets cost about 2 × area / resolution²,
+  // 14 mm / 24 mm meshed the figure at 31 188 / 10 580 triangles, over the 30 000 / 10 000 budget
+  // (steps.ts TRIANGLES) from the npm package, which ships no model outputs and builds this tier.
   const mesh = sdf({
     field,
     bounds: [
       [-0.4, -width, 0],
       [0.4, width, 1.9],
     ],
-    resolution: ctx.pick([0.014, 0.024, 0.042]),
+    resolution: ctx.pick([0.015, 0.025, 0.042]),
     color: GREY,
     symmetry: 'y',
   });

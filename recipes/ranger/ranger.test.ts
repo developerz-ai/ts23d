@@ -63,6 +63,20 @@ describe('ranger, CPU tier (no neural cache)', () => {
     },
     SLOW,
   );
+  it(
+    'stays inside the triangle budget at every LOD (D1440: 31 188 / 10 580 shipped over it)',
+    () => {
+      clearNeuralSources();
+      for (const a of compileLods(ranger)) {
+        const mesh = a.parts[0]?.mesh;
+        if (!mesh) throw new Error('no body mesh');
+        const triangles = mesh.indices.length / 3;
+        expect(triangles).toBeLessThanOrEqual(a.budget.triangles[a.lod]);
+        expect(runQa(a).map((f) => f.code)).not.toContain('T3D_QA_TRIANGLE_BUDGET');
+      }
+    },
+    SLOW,
+  );
 });
 
 describe('ranger, model tier (committed cache)', () => {
