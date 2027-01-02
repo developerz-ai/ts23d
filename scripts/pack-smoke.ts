@@ -8,7 +8,8 @@
 // run time (the CLI bin, the path-tracer worker); (5) `t3d hero
 // --quality path` traces on worker threads from the installed package; (6) `t3d build --watch`
 // does its first rebuild through the installed CLI entry (then is killed); (7) a PNG and a contact
-// sheet hash the same under Bun and Node (with (2), skipped when `node` is not on PATH).
+// sheet hash the same under Bun and Node (skipped without `node`); (8) installed Hydra passes QA
+// and binds its trim-sheet PNGs in default external and explicit embedded builds.
 // AGENTS.md is a symlink to CLAUDE.md, and npm and bun pack both skip symlinks: CLAUDE.md is the copy
 // agents in a consumer project read.
 // `--keep <file>` writes the tarball there once all of it has passed: release.yml publishes that file.
@@ -20,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isTs23dError, Ts23dError } from '../src/core/index.ts';
 import { command } from './lib/command.ts';
+import { packHydra } from './lib/pack-hydra.ts';
 import { type TarFile, tarFiles } from './lib/tar.ts';
 import { TIERS } from './lib/tiers.ts';
 import { mustBeNew, pack, pagesIn, saveNew } from './pack.ts';
@@ -246,6 +248,7 @@ async function smoke(keep?: string): Promise<void> {
     console.log('✔ (1) bunx t3d build: QA PASS');
     pathHero(app);
     await watchOnce(app);
+    await packHydra(app, fail);
 
     const specifiers = expectedExports().map((k) => (k === '.' ? NAME : `${NAME}/${k.slice(2)}`));
     await Bun.write(join(app, 'imports.mjs'), importScript(specifiers));
