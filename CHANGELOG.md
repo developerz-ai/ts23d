@@ -4,6 +4,12 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+Ranger fits its triangle budgets from npm again, and the release checks the documented recipes from the package it publishes.
+
+### Fixed
+- `ranger` builds from the installed npm package within its existing budgets. Its CPU mannequin exceeded the LOD0 and LOD1 triangle limits in 0.22.0 and 0.23.0 (D1440).
+- The release check builds the recipes `PUBLISHING.md` says pass from the installed tarball, not the checkout.
+
 ## [0.23.0] - 2027-01-02
 
 Seventeen new assets and nearly every old one rebuilt to a higher bar, builds and imports several times faster, and recipe mistakes that fail where they are made.

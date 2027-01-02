@@ -8,7 +8,7 @@
 // run time (the CLI bin, the path-tracer worker); (5) `t3d hero
 // --quality path` traces on worker threads from the installed package; (6) `t3d build --watch`
 // does its first rebuild through the installed CLI entry (then is killed); (7) a PNG and a contact
-// sheet hash the same under Bun and Node (with (2), skipped when `node` is not on PATH).
+// sheet hash the same under Bun and Node (skipped without Node); (8) the documented recipes build.
 // AGENTS.md is a symlink to CLAUDE.md, and npm and bun pack both skip symlinks: CLAUDE.md is the copy
 // agents in a consumer project read.
 // `--keep <file>` writes the tarball there once all of it has passed: release.yml publishes that file.
@@ -25,6 +25,7 @@ import { TIERS } from './lib/tiers.ts';
 import { mustBeNew, pack, pagesIn, saveNew } from './pack.ts';
 import { budgetProblems, PACK_BUDGET } from './pack-budget.ts';
 import { deadLinks } from './pack-links.ts';
+import { buildPackedRecipes } from './pack-recipes.ts';
 
 const NAME = '@developerz.ai/ts23d';
 const ROOT = resolve(import.meta.dir, '..');
@@ -244,6 +245,7 @@ async function smoke(keep?: string): Promise<void> {
     );
     if (!built.includes('QA PASS')) fail('1 t3d build', `no QA PASS in:\n${built}`);
     console.log('✔ (1) bunx t3d build: QA PASS');
+    buildPackedRecipes(app, await Bun.file(join(ROOT, 'PUBLISHING.md')).text(), sh);
     pathHero(app);
     await watchOnce(app);
 
